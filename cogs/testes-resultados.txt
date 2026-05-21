@@ -1,0 +1,18 @@
+admin:
+- cogs mananger (0%)
+- reload (0%)
+- support (0%)
+- sync (0%)
+- system status (0%)
+
+ai:
+- ai_chat (0%)
+- ai_image (0%)
+
+general:
+- bt_commands (0%)
+- general_commands (0%)
+- nerds_list (0%)
+
+moderation:
+- clear (0%)
