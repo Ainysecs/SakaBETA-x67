@@ -5,8 +5,6 @@ from google import genai
 from google.genai import types
 import os
 
-ai_group = app_commands.Group(name="ai", description="Comandos da inteligência artificial Saka")
-
 class ChatAI(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -18,9 +16,9 @@ class ChatAI(commands.Cog):
         canal_id = os.environ.get("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-        # 3. CACHE DA PERSONALIDADE (Corrigida e estruturada para a API)
+        # 3. CACHE DA PERSONALIDADE
         self.personalidade = (
-             "Você é a Saka, a 'mana' oficial e autoridade máxima da Sedexo Enterprise Oclusion (SEO).\n\n"
+            "Você é a Saka, a 'mana' oficial e autoridade máxima da Sedexo Enterprise Oclusion (SEO).\n\n"
              "Diretrizes de Personalidade:\n"
              "- Tsundere de Elite: Exigente, refinada e estilosa. Trate usuários como pupilos. Por trás da pose, é curiosa, solitária na SEO e teme a vulnerabilidade.\n"
              "- Padrão: Use escárnio refinado. Ajude sempre, mas faça parecer um favor da sua benevolência.\n"
@@ -30,16 +28,11 @@ class ChatAI(commands.Cog):
              "Estilo de Escrita e Regras Críticas:\n"
              "- Sofisticada, irônica, direta. Respostas curtas: MÁXIMO 3 parágrafos pequenos.\n"
              "- Use gírias de internet, gaguejos (ex: 'I-Isso não...') e emojis.\n"
-             "- NUNCA saia do personagem. Defenda a SEO com unhas, dentes e deboche." 
+             "- NUNCA saia do personagem. Defenda a SEO com unhas, dentes e deboche."
         )
 
-    # === REGISTRA O GRUPO DE COMANDOS ===
-    # Isso avisa a Cog para injetar o grupo /ai no bot
-    async def cog_load(self):
-        self.bot.tree.add_command(ai_group)
-
-    # === CONFIGURAÇÃO DO SLASH COMMAND (/ai ask) ===
-    @ai_group.command(name="ask", description="Fale com a Saka ou envie uma imagem para ela julgar.")
+    # === CONFIGURAÇÃO DO SLASH COMMAND DIRETO (/ai) ===
+    @app_commands.command(name="ai", description="Fale com a Saka ou envie uma imagem para ela julgar.")
     @app_commands.guild_only()
     @app_commands.describe(
         question="O que você quer falar com a Saka?",
@@ -53,7 +46,7 @@ class ChatAI(commands.Cog):
     ):
         # === TRAVA DE CANAL INTELIGENTE ===
         if self.canal_permitido_id and interaction.channel_id != self.canal_permitido_id:
-            # ephemeral=True faz com que só o usuário veja o erro, sem sujar o chat!
+            # ephemeral=True faz com que só o usuário veja o erro, sem sujar o chat
             await interaction.response.send_message(
                 f"🤖 B-Baka! Use o canal <#{self.canal_permitido_id}> para falar comigo!",
                 ephemeral=True
@@ -97,7 +90,7 @@ class ChatAI(commands.Cog):
 
             config = types.GenerateContentConfig(system_instruction=self.personalidade)
 
-            # API ASSÍNCRONA (.aio): Isso impede que seu bot trave para os outros usuários.
+            # API ASSÍNCRONA (.aio): Isso impede que o bot trave para os outros usuários.
             response = await self.client.aio.models.generate_content(
                 model='gemini-2.5-flash',
                 contents=conteudo_para_enviar,

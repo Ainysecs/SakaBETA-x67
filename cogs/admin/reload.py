@@ -5,8 +5,7 @@ from discord import app_commands
 
 logger = logging.getLogger('saka.cogs.reload')
 
-# === VERIFICAÇÃO DE SEGURANÇA ===
-# Impede que qualquer um que não seja VOCÊ use o comando Slash
+# Impede que qualquer um use o comando Slash
 async def is_bot_owner(interaction: discord.Interaction) -> bool:
     return await interaction.client.is_owner(interaction.user)
 
@@ -15,11 +14,11 @@ class Developer(commands.Cog):
         self.bot = bot
 
     # ==========================================
-    # 1. SLASH COMMAND COM AUTOCOMPLETE
+    # 1. SLASH COMMAND
     # ==========================================
     @app_commands.command(name="reload", description="[DEV] Recarrega os módulos da Saka.")
     @app_commands.describe(cog="Nome do módulo (ou 'all' para todos)")
-    @app_commands.check(is_bot_owner) # <--- SÓ O DONO PODE USAR
+    @app_commands.check(is_bot_owner)
     async def reload(self, interaction: discord.Interaction, cog: str = "all"):
 
         # Defer efêmero

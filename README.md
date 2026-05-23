@@ -18,5 +18,4 @@
 | :--- | :--- |
 | `/ai [texto]` | Envia perguntas ou mídias para a IA do Saka. |
 
-
 Total de Módulos: 10

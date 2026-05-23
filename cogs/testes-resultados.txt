@@ -1,18 +1,66 @@
 admin:
 - cogs mananger (0%)
-- reload (0%)
+- members (0%)
+- reload (100%)
 - support (0%)
-- sync (0%)
-- system status (0%)
+- sync (80%)
+- system status (50%)
 
 ai:
-- ai_chat (0%)
-- ai_image (0%)
+- ai_chat (100%)
 
-general:
-- bt_commands (0%)
-- general_commands (0%)
-- nerds_list (0%)
+general --- ignore tudo:
+- bt_commands (%)
+- general_commands (%)
 
 moderation:
-- clear (0%)
+- clear (99,9%)
+
+
+observações:
+admin:
+>>> cogs manager>
+----- A Armadilha do Caminho Relativo (.parts)
+----- O Estouro de Limite de Caracteres no Field (1024)
+----- A Trava da DM (Direct Message)
+
+>>> members: 0% ao cubo. ta pensando até hoje.
+----- A Armadilha Síncrona do gspread (Bloqueio do Loop de Eventos)
+----- A Limitação Estrita de Rate Limit do Google Sheets
+----- A Quebra de Limites do Embed no /member list
+
+>>> reload:
+----- A Armadilha do Auto-Reload (O Paradoxo do Desenvolvedor)
+----- O Erro Silencioso no reload_error com interaction.response
+----- O limite invisível do Autocomplete
+
+>>> support:
+-----
+-----
+-----
+
+>>> sync:
+----- funcionou bem, mas falta limitar o uso do /sync. tbm deixar travado no servidor.
+----- A Armadilha do ephemeral=True em Comandos Híbridos
+----- O perigo do Contexto de DM (Direct Message)
+
+>>> system status:
+----- A armadilha do interaction.response após o defer()
+----- redundancia de permissoes
+----- Gerenciamento do aiohttp.ClientSession() com overhead desnecessário
+
+ai:
+>>> ai_chat:
+----- quase impecavel, mas é bom limitar o uso.
+----- Valide a imagem antes de dar o defer(), ou mude o followup para não ser efêmero (removendo o ephemeral=True), o que transformará o "pensando" na resposta definitiva.
+----- Falha em Imagens Muito Grandes (Timeout de 15 minutos).
+
+moderation:
+>>> clear:
+----- veja o erro por falta de permissao
+----- adicionar esse if isinstance(error, app_commands.NoPrivateMessage): no codigo.
+
+
+extras
+no mais, tornar as mensagens do sistema efemeras.
+travar os comandos e faze-los funcionar *apenas* em servidores

@@ -8,52 +8,51 @@ class SakaCoreAdmin(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    # === O SEGURO DE VIDA: COMANDO POR PREFIXO ===
-    # hidden=True esconde este comando se alguém digitar !help
-    # aqui é usado !sync justamente se os Slash Commands não estiverem online.
-    @commands.command(name="sync", hidden=True, description="Sincroniza os comandos slash (Emergência/Manual)")
-    @commands.has_permissions(manage_guild=True) # Apenas administradores do servidor podem usar
-    async def prefix_sync(self, ctx: commands.Context):
+    # 1 hybrid_command.
+    @commands.hybrid_command(name="sync", hidden=True, description="Sincroniza os comandos slash (Emergência/Manual)")
+    @commands.has_permissions(manage_guild=True)
+    async def sync(self, ctx: commands.Context):
 
-        # ctx.typing() faz aparecer "Saka está digitando..." no chat
-        async with ctx.typing():
-            guild = ctx.guild
+        # no Slash mostra "Saka está pensando...".
+        await ctx.defer()
 
-            try:
-                logger.info(f"🔄 Sincronização manual iniciada em: {guild.name} ({guild.id})")
+        guild = ctx.guild
 
-                # Puxa os comandos da árvore (tree) e injeta no servidor atual
-                self.bot.tree.copy_global_to(guild=guild)
-                comandos = await self.bot.tree.sync(guild=guild)
+        try:
+            logger.info(f"🔄 Sincronização manual iniciada em: {guild.name} ({guild.id})")
 
-                count = len(comandos)
+            # Puxa os comandos da árvore (tree) e injeta no servidor
+            self.bot.tree.copy_global_to(guild=guild)
+            comandos = await self.bot.tree.sync(guild=guild)
 
-                # === PERSONALIDADE DA SAKA ===
-                if count == 0:
-                    msg = "🙄 Hmph! Eu sincronizei, mas não encontrei nenhum comando novo pra registrar. Me fez trabalhar à toa..."
-                else:
-                    msg = f"✨ Prontinho, seu chato! Sincronizei **{count}** comando(s) neste servidor.\nUse logo os seus `/` e não me peça pra fazer isso de novo tão cedo! 💅"
+            count = len(comandos)
 
-                # Usamos ctx.reply para ela responder marcando a mensagem de quem pediu
-                await ctx.reply(msg)
-                logger.info(f"✨ Sincronização concluída em {guild.name}: {count} comandos.")
+            # === PERSONALIDADE DA SAKA ===
+            if count == 0:
+                msg = "🙄 Hmph! Eu sincronizei, mas não encontrei nenhum comando novo pra registrar. Me fez trabalhar à toa..."
+            else:
+                msg = f"✨ Prontinho, seu chato! Sincronizei **{count}** comando(s) neste servidor.\nUse logo os seus `/` e não me peça pra fazer isso de novo tão cedo! 💅"
 
-            except discord.HTTPException as e:
-                logger.warning(f"Erro HTTP ao sincronizar {guild.id}: {e}")
-                await ctx.reply("⏳ O Discord está me limitando! Você tá fazendo isso rápido demais, b-baka!")
+            await ctx.reply(msg)
+            logger.info(f"✨ Sincronização concluída em {guild.name}: {count} comandos.")
 
-            except Exception as e:
-                logger.error(f"Erro de sincronização em {guild.id}: {e}", exc_info=True)
-                await ctx.reply("💢 Ah, ótimo! Deu um erro interno bizarro na hora de sincronizar. Vai olhar o terminal, eu não sou paga pra consertar código!")
+        except discord.HTTPException as e:
+            logger.warning(f"Erro HTTP ao sincronizar {guild.id}: {e}")
+            await ctx.reply("⏳ O Discord está me limitando! Você tá fazendo isso rápido demais, b-baka!")
 
-    # === TRATAMENTO DE ERROS DO COMANDO ===
-    @prefix_sync.error
+        except Exception as e:
+            logger.error(f"Erro de sincronização em {guild.id}: {e}", exc_info=True)
+            await ctx.reply("💢 Ah, ótimo! Deu um erro interno bizarro na hora de sincronizar. Vai olhar o terminal, eu não sou paga pra consertar código!")
+
+    @sync.error
     async def sync_error(self, ctx: commands.Context, error: commands.CommandError):
-        # Se um usuário comum tentar dar !sync, ela dá o fora nele
+        # Se um usuário comum tentar dar !sync ou /sync, ela dá o fora nele
         if isinstance(error, commands.MissingPermissions):
-            await ctx.reply("💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!")
+            # O defer precisa ser levado em conta. Como o erro acontece antes do comando rodar,
+            # não há defer(). Então ctx.reply direto funciona normalmente.
+            await ctx.reply("💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!", ephemeral=True)
         else:
-            logger.error(f"Erro não tratado no !sync: {error}", exc_info=True)
+            logger.error(f"Erro não tratado no sync: {error}", exc_info=True)
             await ctx.reply("❌ Deu algum problema ao executar isso...")
 
 async def setup(bot: commands.Bot):
