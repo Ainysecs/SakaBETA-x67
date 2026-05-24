@@ -1,17 +1,17 @@
-import os
-import logging
-import discord
-import sys
 import io
+import logging
+import os
+import sys
 from pathlib import Path
+
+import discord
 from discord.ext import commands
 from dotenv import load_dotenv
+
+from config.config import bot_config
 from keep_alive import keep_alive
 
-# Força UTF-8
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-
-# Configuração de Logging
+# Configura o sistema de logs global
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
@@ -19,8 +19,12 @@ logging.basicConfig(
 )
 logger = logging.getLogger('saka.core')
 
+# Força a saída do console para UTF-8
+sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+
 load_dotenv()
 
+# Configuração de Intents
 intents = discord.Intents.default()
 intents.message_content = True
 
@@ -31,17 +35,27 @@ class SakaBot(commands.Bot):
             intents=intents,
             help_command=None
         )
-
+        # Anexa a instância global de configurações diretamente no bot
+        self.config = bot_config
+        
     async def setup_hook(self):
+        # Loga a quantidade de configurações encontradas na pasta 'config/'
+        chaves = len(self.config.get_all())
+        logger.info(f"⚙️ Configurações prontas! {chaves} chaves carregadas da pasta 'config/'.")
+
+        # Inicia o escaneamento e carregamento dinâmico dos módulos (Cogs)
         logger.info("📂 Escaneando diretório 'cogs'...")
-        cogs_dir = Path("./cogs")
+        cogs_dir = Path("cogs")
         cogs_dir.mkdir(exist_ok=True)
 
-        # Carrega todas as Cogs
         for py_file in cogs_dir.rglob("*.py"):
-            if py_file.name.startswith("__"): continue
+            # Ignora arquivos de inicialização de pacotes Python
+            if py_file.name.startswith("__"): 
+                continue
 
-            cog_path = py_file.with_suffix("").as_posix().replace("/", ".")
+            # Converte o caminho do arquivo usando tuple parts
+            # Exemplo: ('cogs', 'moderacao', 'kick') vira 'cogs.moderacao.kick'
+            cog_path = ".".join(py_file.with_suffix("").parts)
             try:
                 await self.load_extension(cog_path)
                 logger.info(f"✅ Módulo carregado: {cog_path}")
@@ -54,14 +68,15 @@ class SakaBot(commands.Bot):
         await self.change_presence(status=discord.Status.online, activity=atividade)
 
 def main():
+    # Gerenciamento inteligente de ambiente
     if os.getenv("RENDER"):
         try:
             keep_alive()
-            logger.info("🌐 Ambiente de produção (Render) detectado. keep_alive ativado.")
+            logger.info("🌐 Ambiente de produção detectado. keep_alive ativado.")
         except Exception as e:
             logger.error(f"❌ Erro crítico ao iniciar o servidor keep_alive: {e}")
     else:
-        logger.info("💻 Ambiente local detectado. keep_alive ignorado para poupar recursos.")
+        logger.info("💻 Ambiente local detectado. keep_alive ignorado.")
 
     bot = SakaBot()
     token = os.getenv('DISCORD_TOKEN')
@@ -70,6 +85,7 @@ def main():
         logger.critical("❌ Falha de Autenticação: DISCORD_TOKEN não encontrado no .env")
         return
 
+    # Inicia o bot desativando o handler de log padrão do discord.py
     bot.run(token, log_handler=None)
 
 if __name__ == "__main__":
