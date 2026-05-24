@@ -1,5 +1,6 @@
 discord.py
 python-dotenv
+pyyaml
 google-genai
 gspread
 oauth2client
