@@ -28,7 +28,7 @@ class BotConfig:
         default_dir = base_dir if base_dir.name == "config" else base_dir / "config"
         
         self._config_dir = Path(config_path).resolve() if config_path else default_dir
-        self._exclude_files = {"config.py", "variables.txt"}
+        self._exclude_files = {"config.py", ".env.example"}
         self._exclude_dirs = {".git", ".venv", "__pycache__"} # Evita ler lixo
 
         # Isola as configurações em um dicionário privado
