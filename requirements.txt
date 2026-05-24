@@ -2,6 +2,7 @@ discord.py
 python-dotenv
 pyyaml
 pynacl
+davey
 google-genai
 gspread
 oauth2client
