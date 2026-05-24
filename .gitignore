@@ -1,33 +1,64 @@
+# ==============================================================================
+# 1. PYTHON (Caches, Compilados e Ambientes Virtuais)
+# ==============================================================================
+# Caches e compilados
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Ambientes Virtuais modernos (case-insensitive ou padrões comuns)
 .venv/
 venv/
 env/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
-htmlcov/
-.tox/
-.coverage
-.cache
-nosetests.xml
-coverage.xml
-*.mo
-*.pot
+.env/
+
+# Ferramentas de empacotamento (Poetry/Pipenv guardam caches aqui se locais)
+.pytest_cache/
+.pypoetry/
+.pipenv/
+
+# ==============================================================================
+# 2. CONFIGURAÇÕES, SEGREDOS E BANCOS DE DADOS
+# ==============================================================================
+# Arquivos de ambiente locais (Chaves e Tokens)
 .env
-*.log
-.vscode/
-.idea/
-*.swp
-*.swo
+.env.*
+!.env.example
+
+# Configurações locais que podem conter segredos
+config.json
+config.yaml
+config.yml
+config.ini
+config.toml
+!.config.example.*
+
+# Bancos de dados locais e logs
 *.db
 *.sqlite
 *.sqlite3
+*-journal
+*.log
+
+# ==============================================================================
+# 3. IDES, EDITORES E SISTEMA OPERACIONAL
+# ==============================================================================
+# VS Code (Mantém apenas compartilhamento de debugger e extensões úteis)
+.vscode/
+!.vscode/extensions.json
+!.vscode/launch.json
+.vscode/settings.json
+
+# JetBrains (PyCharm) e lixo de SO (Mac/Windows)
+.idea/
 .DS_Store
-.DS_Store?
-._*
 Thumbs.db
-ehthumbs.db
-config.json
-config.yaml
-config.ini
+
+# ==============================================================================
+# 4. QUALIDADE DE CÓDIGO E TESTES
+# ==============================================================================
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
