@@ -20,8 +20,14 @@ coverage.xml
 .idea/
 *.swp
 *.swo
+*.db
+*.sqlite
+*.sqlite3
 .DS_Store
 .DS_Store?
 ._*
 Thumbs.db
 ehthumbs.db
+config.json
+config.yaml
+config.ini
