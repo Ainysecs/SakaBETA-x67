@@ -3,7 +3,7 @@ from threading import Thread
 import os
 
 class Handler(BaseHTTPRequestHandler):
-    # Responde ao UptimeRobot sem enviar texto (O que ele exige agora)
+    # Responde ao UptimeRobot
     def do_HEAD(self):
         self.send_response(200)
         self.send_header("Content-type", "text/plain")
@@ -14,7 +14,7 @@ class Handler(BaseHTTPRequestHandler):
         self.do_HEAD() # Reaproveita a lógica do HEAD
         self.wfile.write(b"Saka is alive!")
 
-    # Silencia os logs no terminal para não poluir o console do seu bot
+    # Silencia os logs no terminal para não poluir o console
     def log_message(self, format, *args):
         pass
 
