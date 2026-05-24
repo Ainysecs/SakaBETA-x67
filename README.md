@@ -13,7 +13,7 @@
 | `/btcmd` | Painel de ferramentas do Brawl Tools. | — |
 | `/gcmd` | Painel de comandos gerais. | — |
 
-> ℹ️ **Nota de Compatibilidade:** Os comandos marcados com `⚡ Legacy` também respondem ao prefixo nativo `!` (ex: `!sync`), projetados para contingência ou servidores sem suporte a Slash Commands.
+> ℹ️ **Nota de Compatibilidade:** Os comandos marcados com `⚡ Legacy` também respondem ao prefixo nativo `!` (ex: `!sync`), projetados para contingência.
 
 ### 🌐 Área Pública (Comunitários)
 | Comando | Descrição | Escopo |
