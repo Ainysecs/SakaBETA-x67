@@ -7,16 +7,19 @@ __pycache__/
 *$py.class
 *.so
 
-# Ambientes Virtuais modernos (case-insensitive ou padrões comuns)
+# Ambientes Virtuais modernos
 .venv/
 venv/
 env/
-.env/
 
-# Ferramentas de empacotamento (Poetry/Pipenv guardam caches aqui se locais)
+# Ferramentas de empacotamento e testes
 .pytest_cache/
 .pypoetry/
 .pipenv/
+.build/
+dist/
+eggs/
+*.egg-info/
 
 # ==============================================================================
 # 2. CONFIGURAÇÕES, SEGREDOS E BANCOS DE DADOS
@@ -26,13 +29,12 @@ env/
 .env.*
 !.env.example
 
-# Configurações locais que podem conter segredos
-config.json
-config.yaml
-config.yml
-config.ini
-config.toml
-!.config.example.*
+# Configurações locais com segredos
+*.local.json
+*.local.yaml
+*.local.yml
+*.local.ini
+*.local.toml
 
 # Bancos de dados locais e logs
 *.db
@@ -44,11 +46,10 @@ config.toml
 # ==============================================================================
 # 3. IDES, EDITORES E SISTEMA OPERACIONAL
 # ==============================================================================
-# VS Code (Mantém apenas compartilhamento de debugger e extensões úteis)
-.vscode/
+# VS Code
+.vscode/*
 !.vscode/extensions.json
 !.vscode/launch.json
-.vscode/settings.json
 
 # JetBrains (PyCharm) e lixo de SO (Mac/Windows)
 .idea/
