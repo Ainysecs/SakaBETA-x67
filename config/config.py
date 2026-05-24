@@ -1,7 +1,9 @@
 import json
 import logging
 import re
+import copy
 from pathlib import Path
+from typing import Any
 import yaml
 
 try:
@@ -20,9 +22,10 @@ class BotConfig:
     def __init__(self, config_path: str | Path | None = None) -> None:
         self._config_dir = Path(config_path).resolve() if config_path else Path(__file__).resolve().parent
         self._exclude_files = {"config.py", "variables.txt"}
+        self._exclude_dirs = {".git", ".venv", "__pycache__"} # Evita ler lixo
         
-        # Isola as configurações em um dicionário privado para não poluir a classe
-        self._data: dict[str, any] = {}
+        # Isola as configurações em um dicionário privado
+        self._data: dict[str, Any] = {}
         
         if not self._config_dir.exists() or not self._config_dir.is_dir():
             logger.error(f"❌ Diretório de configuração não encontrado ou inválido: {self._config_dir}")
@@ -30,36 +33,61 @@ class BotConfig:
             
         self._load_all_configs()
 
-    def __getattr__(self, item: str) -> any:
-        """
-        Permite acessar as configs como atributos (ex: bot_config.database).
-        Isso substitui o perigoso `setattr` na instância da classe.
-        """
+    def __getattr__(self, item: str) -> Any:
+        """Permite acessar as configs como atributos (ex: bot_config.database)."""
         if item in self._data:
             return self._data[item]
         raise AttributeError(f"Configuração '{item}' não existe ou falhou ao carregar.")
 
-    def _format_key(self, filename: str) -> str:
-        """Converte o nome do arquivo para um formato Python seguro."""
-        base_name = Path(filename).stem.lower()
+    def reload(self) -> None:
+        """Limpa as configurações atuais e relê todos os arquivos do zero."""
+        logger.info("🔄 Recarregando configurações do bot...")
+        self._data.clear()
+        self._load_all_configs()
+
+    def _sanitize_name(self, name: str) -> str:
+        """Converte uma string (nome de arquivo ou pasta) para um formato Python seguro."""
+        base_name = name.lower()
         
-        # Substitui espaços e hifens por underscore
+        # Substitui espaços e hífens por underline
         base_name = re.sub(r'[\s\-]+', '_', base_name)
-        # Remove qualquer coisa que não seja letra, número ou underscore
+        # Remove qualquer caractere que não seja letra, número ou underline
         base_name = re.sub(r'[^a-z0-9_]', '', base_name)
         
+        # Variáveis em Python não podem começar com números
         if base_name and base_name[0].isdigit():
             base_name = f"config_{base_name}"
             
         return base_name
 
-    def _load_all_configs(self) -> None:
-        """Varre recursivamente a pasta processando cada extensão com segurança."""
+    def _generate_key(self, file_path: Path) -> str:
+        """
+        Gera a chave do dicionário com base na estrutura de pastas.
+        Ex: 'geral/database/prod.json' vira 'geral_database_prod'
+        """
+        # Pega o caminho do arquivo relativo à pasta raiz de configurações
+        rel_path = file_path.relative_to(self._config_dir)
         
-        # Filtra apenas os tipos suportados antes de tentar abrir
+        key_parts = []
+        # Adiciona o nome de cada subpasta higienizado
+        for part in rel_path.parent.parts:
+            key_parts.append(self._sanitize_name(part))
+            
+        # Adiciona o nome do arquivo higienizado (sem a extensão)
+        key_parts.append(self._sanitize_name(file_path.stem))
+        
+        # Junta tudo com underline, ignorando partes vazias
+        return "_".join(filter(None, key_parts))
+
+    def _load_all_configs(self) -> None:
+        """Varre a pasta processando cada extensão com segurança e suportando subpastas."""
         supported_extensions = {'.txt', '.json', '.yaml', '.yml', '.toml'}
         
         for file_path in self._config_dir.rglob('*'):
+            # Ignora se o arquivo estiver dentro de pastas ocultas ou ambientes virtuais
+            if any(part in self._exclude_dirs for part in file_path.parts):
+                continue
+                
             if not file_path.is_file():
                 continue
                 
@@ -70,26 +98,24 @@ class BotConfig:
             if suffix not in supported_extensions:
                 continue
 
-            key = self._format_key(file_path.name)
+            # Gera a chave combinando as subpastas e o nome do arquivo
+            key = self._generate_key(file_path)
 
-            # Evita chaves vazias caso o nome do arquivo fosse só caracteres especiais
             if not key:
                 logger.warning(f"⚠️ Ignorando '{file_path.name}': Nome não resultou em chave válida.")
                 continue
 
             if key in self._data:
-                logger.warning(f"⚠️ Conflito de chaves: A chave '{key}' já existe. '{file_path.name}' será ignorado.")
+                logger.warning(f"⚠️ Conflito de chaves: A chave '{key}' já existe. O arquivo '{file_path}' será ignorado.")
                 continue
 
             try:
-                # Verificação de arquivo vazio
                 raw_content = file_path.read_text(encoding="utf-8").strip()
                 if not raw_content:
-                    logger.warning(f"⚠️ Arquivo vazio ignorado: {file_path.name}")
+                    logger.warning(f"⚠️ Arquivo vazio ignorado: {file_path.relative_to(self._config_dir)}")
                     continue
 
-                # Processamento por tipo
-                content = None
+                content: Any = None
                 
                 if suffix == '.txt':
                     content = raw_content
@@ -102,27 +128,24 @@ class BotConfig:
                     
                 elif suffix == '.toml':
                     if tomllib is None:
-                        logger.error(f"❌ Não foi possível ler {file_path.name}: Biblioteca 'tomli' não instalada (necessária no Python < 3.11).")
+                        logger.error(f"❌ Não foi possível ler {file_path.name}: Biblioteca 'tomli' não instalada.")
                         continue
                     content = tomllib.loads(raw_content)
 
-                # Salva no dicionário isolado
                 self._data[key] = content
-                logger.debug(f"✅ Arquivo carregado: {file_path.name} -> bot_config.{key}")
+                logger.debug(f"✅ Carregado: {file_path.relative_to(self._config_dir)} -> bot_config.{key}")
 
-            # Capturas de erros específicas
             except UnicodeDecodeError:
-                logger.error(f"❌ Erro de codificação (UTF-8 inválido) no arquivo: {file_path.name}")
+                logger.error(f"❌ Erro de codificação (UTF-8 inválido) no arquivo: {file_path}")
             except json.JSONDecodeError as e:
-                logger.error(f"❌ Erro de sintaxe JSON no arquivo {file_path.name}: {e}")
+                logger.error(f"❌ Erro de sintaxe JSON no arquivo {file_path}: {e}")
             except yaml.YAMLError as e:
-                logger.error(f"❌ Erro de sintaxe YAML no arquivo {file_path.name}: {e}")
+                logger.error(f"❌ Erro de sintaxe YAML no arquivo {file_path}: {e}")
             except Exception as e:
-                # Para `tomllib.TOMLDecodeError` e erros de I/O imprevisíveis
-                logger.error(f"❌ Erro crítico ao ler {file_path.name}: {e.__class__.__name__}: {e}")
+                logger.error(f"❌ Erro crítico ao ler {file_path}: {e.__class__.__name__}: {e}")
 
-    def get_all(self) -> dict:
-        """Método extra para facilitar visualização de todas as configs carregadas."""
-        return self._data.copy()
+    def get_all(self) -> dict[str, Any]:
+        """Retorna uma cópia profunda (segura) de todas as configs carregadas."""
+        return copy.deepcopy(self._data)
         
 bot_config = BotConfig()
