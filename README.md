@@ -14,7 +14,7 @@
 | `/gcmd` | Painel de comandos gerais. | — |
 | `/clear` | Limpa o histórico de mensagens do chat. | — |
 
-> ℹ️ **Nota de Compatibilidade:** Os comandos marcados com `⚡ Legacy` também respondem ao prefixo nativo `!` (ex: `!sync`), projetados para contingência ou servidores sem suporte a Slash Commands.
+> ℹ️ **Nota de Compatibilidade:** Os comandos marcados com `⚡ Legacy` também respondem ao prefixo nativo `!` (ex: `!sync`), projetados para contingência.
 
 ### 🌐 Área Pública (Comunitários)
 | Comando | Descrição | Escopo |
