@@ -7,7 +7,7 @@
 | `/reload [nome/all]` | Recarrega módulos (Cogs) sem reiniciar o bot. | `⚡ Legacy` |
 | `/cogs` | Painel de controle: Lista status dos módulos. | `⚡ Legacy` |
 | `/stats` | Verifica os sinais vitais do sistema (Render/Uptime). | `⚡ Legacy` |
-| `/member [opção]` | Gerencia a planilha de membros do servidor:<br>• `add` / `remove`: Adiciona ou remove membros.<br>• `edit`: Altera a função e descrição do usuário.<br>• `list`: Exibe a listagem completa. | — |
+| `/member [opção]` | Gerencia a planilha de membros do servidor:<br>• `add` / `remove`: Adiciona ou remove membros.<br>• `edit`: Altera o nome, função e descrição do usuário.<br>• `list`: Exibe a listagem completa. | — |
 | `/clear` | Limpa o histórico de mensagens do chat. | — |
 | `/support` | Abre o canal de atendimento (SAC). | — |
 | `/nerdscmd` | Exibe o mural dos Nerds. | — |
