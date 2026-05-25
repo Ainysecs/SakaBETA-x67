@@ -11,20 +11,27 @@ class Util(commands.Cog):
 
     @app_commands.command(name="clear", description="Faz a Saka limpar a bagunça do chat.")
     @app_commands.describe(amount="Quantas mensagens você quer que eu apague? (1-100)")
-    @app_commands.guild_only()
+    # Bloqueia o uso em DMs direto na API do Discord
+    @app_commands.guild_only() 
+    # Esconde visualmente o comando de quem não tem permissão de gerenciar mensagens
+    @app_commands.default_permissions(manage_messages=True) 
+    # Trava a execução caso o usuário tente burlar a interface
     @app_commands.checks.has_permissions(manage_messages=True)
-    # === LIMITADOR NATIVO DE UI ===
-    # O app_commands.Range impede que o usuário mande números fora do limite!
     async def clear(self, interaction: discord.Interaction, amount: app_commands.Range[int, 1, 100] = 20):
 
-        # Defer efêmero: Só quem pediu a limpeza vê que a Saka está apagando
+        # Só quem pediu a limpeza vê que a Saka está processando
         await interaction.response.defer(ephemeral=True)
 
+        # Checagem de segurança redundante: Garante que estamos num servidor e num canal de texto válido
+        if not interaction.guild or not isinstance(interaction.channel, discord.abc.Messageable):
+            await interaction.followup.send("❌ Eu só posso limpar mensagens em canais de texto de servidores, baka!", ephemeral=True)
+            return
+
         try:
-            # O purge no canal (limit=amount já é suficiente no modo slash command)
+            # Executa a limpeza
             deleted = await interaction.channel.purge(limit=amount)
 
-            # === PERSONALIDADE DA SAKA ===
+            # Resposta de sucesso (Efêmera + Personalidade)
             await interaction.followup.send(
                 f"🧹 *Ugh*... Terminei de limpar a bagunça de vocês. Apaguei **{len(deleted)}** mensagens.\n"
                 f"E não se acostume com isso, seu folgado! 💅",
@@ -53,16 +60,17 @@ class Util(commands.Cog):
     # === TRATAMENTO DE ERROS DO SLASH COMMAND ===
     @clear.error
     async def clear_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        # A mensagem muda baseada no erro detectado
+        msg = "❌ Ops! Algo deu errado ao tentar executar este comando."
+
+        # Define a mensagem de erro específica
         if isinstance(error, app_commands.MissingPermissions):
             msg = "💢 Quem você pensa que é? Você não tem permissão para me dar ordens de limpeza! Hmph!!"
         elif isinstance(error, app_commands.CommandOnCooldown):
             msg = "⏳ Calma lá! Eu acabei de varrer o chão, espere um pouco para pedir de novo."
         else:
             logger.error(f"Erro não tratado no comando /clear: {error}", exc_info=True)
-            msg = "❌ Ops! Algo deu errado ao tentar executar este comando."
 
-        # Proteção para garantir que o bot não dê erro ao tentar responder um defer vencido
+        # Responde o erro de forma 100% efêmera
         if interaction.response.is_done():
             await interaction.followup.send(msg, ephemeral=True)
         else:
