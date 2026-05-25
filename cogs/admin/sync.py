@@ -35,7 +35,7 @@ class SakaCoreAdmin(commands.Cog):
     @commands.hybrid_command(name="sync", hidden=True, description="Painel de controle da árvore de comandos da Saka.")
     @app_commands.describe(escopo="Escolha o modo de manutenção da árvore de comandos")
     @commands.has_permissions(administrator=True) 
-    async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "clear"]):
+    async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "clear", "check"]):
         """
         O uso do Literal obriga o Discord a criar um menu dropdown (gaveta)
         dentro do comando /sync, mantendo o menu geral limpo.
@@ -54,6 +54,8 @@ class SakaCoreAdmin(commands.Cog):
                 await self._sync_global(ctx)
             elif escopo == "clear":
                 await self._sync_clear(ctx)
+            elif escopo == "check":
+                await self._sync_check(ctx)
                 
         except Exception as e:
             await self._handle_sync_error(ctx, e, escopo)
@@ -80,7 +82,7 @@ class SakaCoreAdmin(commands.Cog):
         synced = await self.bot.tree.sync()
 
         msg = (f"🌍 Ugh... Sincronizei **{len(synced)}** comandos **globalmente**.\n"
-               f"Lembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus em outros servidores! 💅")
+               f"Lembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus in outros servidores! 💅")
         await self._responder(ctx, msg)
 
     async def _sync_clear(self, ctx: commands.Context):
@@ -119,8 +121,22 @@ class SakaCoreAdmin(commands.Cog):
 
         msg = ("🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\n"
                "**✨ FERRAMENTAS PRESERVADAS:** Eu mantive meus comandos de `/sync` e `/reload` ativos na memória. "
-               "Você **NÃO** precisa me reiniciar no terminal! Basta usar `/reload all` agora para que eu "
+               "Você **NÃO** precisa me reiniciar no terminal! Basta usar `/reload all` (ou `!reload`) agora para que eu "
                "recarregue todos os outros módulos de uma vez só! 💅")
+        await self._responder(ctx, msg)
+
+    async def _sync_check(self, ctx: commands.Context):
+        logger.info("🔍 Verificação da árvore global solicitada.")
+        
+        # Faz a requisição direta à API do Discord para puxar os comandos reais registrados
+        tree_commands = await self.bot.tree.fetch_commands(guild=None)
+        nomes = [f"`/{cmd.name}`" for cmd in tree_commands]
+        
+        if nomes:
+            msg = f"🔍 **Comandos atualmente registrados na árvore global do Discord:**\n" + ", ".join(nomes)
+        else:
+            msg = "🔍 **A árvore global do Discord está 100% vazia!** Nossos comandos limpos foram desativados com sucesso. 🧹"
+            
         await self._responder(ctx, msg)
 
     # --- TRATAMENTO DE ERROS ---
@@ -151,7 +167,7 @@ class SakaCoreAdmin(commands.Cog):
             
         # Erro de argumento faltando (ex: apenas digitar "!sync")
         elif isinstance(error, commands.MissingRequiredArgument):
-            await _erro_seguro("💢 B-baka! Você precisa me dizer o que sincronizar! Use `!sync local`, `!sync global` ou `!sync clear`.")
+            await _erro_seguro("💢 B-baka! Você precisa me dizer o que sincronizar! Use `!sync local`, `!sync global`, `!sync clear` ou `!sync check`.")
             
         # Outros erros
         else:
