@@ -12,8 +12,14 @@ class SakaCoreAdmin(commands.Cog):
         self.bot = bot
 
     async def _responder(self, ctx: commands.Context, mensagem: str):
+        if len(mensagem) > 2000:
+            mensagem = mensagem[:1990] + "..."
+
         if ctx.interaction:
-            await ctx.interaction.followup.send(mensagem, ephemeral=True)
+            if ctx.interaction.response.is_done():
+                await ctx.interaction.followup.send(mensagem, ephemeral=True)
+            else:
+                await ctx.interaction.response.send_message(mensagem, ephemeral=True)
         else:
             try:
                 await ctx.reply(mensagem)
@@ -31,11 +37,14 @@ class SakaCoreAdmin(commands.Cog):
     @app_commands.default_permissions(administrator=True)
     @commands.has_permissions(administrator=True) 
     async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "clear", "check"]):
-        
+
         if ctx.interaction:
             await ctx.interaction.response.defer(ephemeral=True)
         else:
             await ctx.typing()
+
+        executor = ctx.author.name
+        logger.info(f"[SYNC] Comando disparado por {executor} com escopo: '{escopo}'")
 
         try:
             if escopo == "local":
@@ -57,19 +66,24 @@ class SakaCoreAdmin(commands.Cog):
         if not guild:
             return await self._responder(ctx, "❌ B-baka! Eu só posso sincronizar coisas dentro de um servidor!")
 
-        logger.info(f"🔄 Sincronização 'LOCAL' iniciada em: {guild.name} ({guild.id})")
+        logger.info(f"[SYNC LOCAL] Copiando comandos globais temporariamente para a guilda: {guild.name} ({guild.id})")
 
-        # Removido o copy_global_to()! Agora ele apenas sincroniza comandos 
-        # que foram feitos exclusivamente para este servidor, evitando duplicações fantasmas.
+        # Copia os comandos globais para este servidor específico.
+        # Isso faz com que as alterações apareçam INSTANTANEAMENTE no seu servidor de testes.
+        self.bot.tree.copy_global_to(guild=guild)
         synced = await self.bot.tree.sync(guild=guild)
 
-        msg = (f"✨ Prontinho! Sincronizei **{len(synced)}** comandos locais neste servidor.\n"
+        logger.info(f"[SYNC LOCAL SUCESSO] {len(synced)} comandos sincronizados localmente no servidor {guild.id}.")
+
+        msg = (f"✨ Prontinho! Copiei os comandos globais e sincronizei **{len(synced)}** comandos locais neste servidor para testes rápidos.\n"
                f"Use logo os seus comandos com `/` e não me irrite! 💅")
         await self._responder(ctx, msg)
 
     async def _sync_global(self, ctx: commands.Context):
-        logger.info("🔄 Sincronização 'GLOBAL' iniciada.")
+        logger.info("[SYNC GLOBAL] Iniciando sincronização na árvore global do Discord.")
         synced = await self.bot.tree.sync()
+
+        logger.info(f"[SYNC GLOBAL SUCESSO] {len(synced)} comandos sincronizados globalmente.")
 
         msg = (f"🌍 Ugh... Sincronizei **{len(synced)}** comandos **globalmente**.\n"
                f"Lembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus em outros servidores! 💅")
@@ -77,15 +91,18 @@ class SakaCoreAdmin(commands.Cog):
 
     async def _sync_clear(self, ctx: commands.Context):
         guild = ctx.guild
-        logger.info(f"🔄 Sincronização 'CLEAR' iniciada.")
+        executor = ctx.author.name
+        logger.warning(f"[SYNC CLEAR] Faxina total iniciada por {executor}.")
 
         # Zera a árvore de comandos da RAM do bot e do Discord
         if guild:
             self.bot.tree.clear_commands(guild=guild)
             await self.bot.tree.sync(guild=guild)
+            logger.info(f"[SYNC CLEAR] Comandos locais da guilda {guild.id} apagados.")
 
         self.bot.tree.clear_commands(guild=None)
         await self.bot.tree.sync(guild=None)
+        logger.info("[SYNC CLEAR] Comandos globais apagados com sucesso da API do Discord.")
 
         # O bot precisa recarregar os módulos para reescrever a árvore.
         msg = ("🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\n"
@@ -94,7 +111,7 @@ class SakaCoreAdmin(commands.Cog):
         await self._responder(ctx, msg)
 
     async def _sync_check(self, ctx: commands.Context):
-        logger.info("🔍 Verificação da árvore global solicitada.")
+        logger.info("[SYNC CHECK] Verificando comandos globais na API do Discord.")
         tree_commands = await self.bot.tree.fetch_commands(guild=None)
         nomes = [f"`/{cmd.name}`" for cmd in tree_commands]
 
@@ -108,29 +125,34 @@ class SakaCoreAdmin(commands.Cog):
     # --- TRATAMENTO DE ERROS ---
     async def _handle_sync_error(self, ctx: commands.Context, error: Exception, escopo: str):
         if isinstance(error, discord.HTTPException):
-            logger.warning(f"Erro HTTP ao sincronizar ({escopo}): {error}")
+            logger.warning(f"[SYNC HTTP ERROR] O Discord barrou a requisição ({escopo}): {error}")
             await self._responder(ctx, "⏳ O Discord está me limitando! Você tá fazendo isso rápido demais, b-baka!")
         else:
-            logger.error(f"Erro de sincronização ({escopo}): {error}", exc_info=True)
+            logger.error(f"[SYNC CRITICAL ERROR] Falha na operação '{escopo}': {error}", exc_info=True)
             await self._responder(ctx, "💢 Ah, ótimo! Deu um erro interno bizarro na hora de sincronizar. Vai olhar o terminal!")
 
     @sync.error
     async def sync_error(self, ctx: commands.Context, error: commands.CommandError):
         async def _erro_seguro(texto_erro: str):
             if ctx.interaction:
-                await ctx.interaction.response.send_message(texto_erro, ephemeral=True)
+                if ctx.interaction.response.is_done():
+                    await ctx.interaction.followup.send(texto_erro, ephemeral=True)
+                else:
+                    await ctx.interaction.response.send_message(texto_erro, ephemeral=True)
             else:
                 try:
                     await ctx.reply(texto_erro)
                 except discord.HTTPException:
                     await ctx.send(texto_erro)
 
+        executor = ctx.author.name
         if isinstance(error, commands.MissingPermissions):
+            logger.warning(f"[SYNC NEGADO] {executor} tentou usar o comando sem permissões de administrador.")
             await _erro_seguro("💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!")
         elif isinstance(error, commands.MissingRequiredArgument):
             await _erro_seguro("💢 B-baka! Você precisa me dizer o que sincronizar! Use `!sync local`, `!sync global`, `!sync clear` ou `!sync check`.")
         else:
-            logger.error(f"Erro não tratado no sync: {error}", exc_info=True)
+            logger.error(f"[SYNC ERROR HANDLER] Erro não tratado: {error}", exc_info=True)
             await _erro_seguro("❌ Deu algum problema interno bizarro.")
 
 async def setup(bot: commands.Bot):
