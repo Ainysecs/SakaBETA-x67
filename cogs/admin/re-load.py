@@ -17,7 +17,7 @@ class Developer(commands.Cog):
         inclui proteção contra internet oscilando (Erro 50035).
         """
         if len(mensagem) > 2000:
-            mensagem = mensagem[:1990] + "..."
+            mensagem = message[:1990] + "..."
 
         if ctx.interaction:
             if ctx.interaction.response.is_done():
@@ -50,9 +50,8 @@ class Developer(commands.Cog):
         cog="Nome do módulo (ou 'all' para todos)",
         sync_tree="Força o sync da tree de comandos após o reload? (Padrão: False)"
     )
-    # Esconde o comando globalmente de quem não tem permissão de Administrador
+    # Esconde o comando globalmente de quem não tem permissão de Administrador na API do Discord
     @app_commands.default_permissions(administrator=True)
-    @commands.is_owner()
     async def reload(self, ctx: commands.Context, cog: str = "all", sync_tree: bool = False):
 
         if ctx.interaction:
@@ -60,9 +59,14 @@ class Developer(commands.Cog):
         else:
             await ctx.typing()
 
+        # --- VALIDAÇÃO DE SEGURANÇA ---
+        is_bot_owner = await self.bot.is_owner(ctx.author)
+        if not is_bot_owner:
+            raise commands.NotOwner("Apenas o dono do bot pode usar este comando.")
+
         current_ext = self.__module__
         importlib.invalidate_caches()
-        
+
         executor = ctx.author.name
         logger.info(f"[RELOAD] Iniciado por {executor}. Alvo: '{cog}' | Forçar Sync: {sync_tree}")
 
@@ -81,14 +85,12 @@ class Developer(commands.Cog):
                 except Exception as e:
                     erro_real = getattr(e, 'original', e)
                     falhas.append(f"❌ `{ext}`: {type(erro_real).__name__}")
-                    # Log robusto individual por falha
                     logger.error(f"[RELOAD ERROR] Falha ao recarregar a extensão '{ext}': {e}", exc_info=True)
 
             msg = f"🔄 *Ufa...* Troquei de roupa e reiniciei **{sucessos}** módulos. (E óbvio que ignorei a mim mesma! 😉)"
             if falhas:
                 msg += "\n\n💢 M-Mas olha aqui! Alguns módulos estão quebrados, conserta isso logo:\n" + "\n".join(falhas)
-            
-            # Executa o sync opcional preventivo contra cache
+
             if sync_tree:
                 try:
                     await self.bot.tree.sync()
@@ -114,12 +116,11 @@ class Developer(commands.Cog):
         try:
             await self.bot.reload_extension(cog_path)
             msg = f"✅ Tá, tá... Recarreguei o módulo `{cog_path}`. Satisfeito, seu nerd? 🙄"
-            
-            # Sincronização opcional pós-reload de cog específico
+
             if sync_tree:
                 try:
                     await self.bot.tree.sync()
-                    msg += "\n✨ E a árvore de comandos foi limpa e atualizada!"
+                    msg += "\n✨ E a árvore de comandos foi limpa e updated!"
                     logger.info(f"[RELOAD SYNC] Árvore sincronizada após recarga de {cog_path}")
                 except Exception as e:
                     logger.error(f"[RELOAD SYNC ERROR] Falha ao sincronizar comandos após recarregar '{cog_path}': {e}", exc_info=True)
@@ -144,14 +145,14 @@ class Developer(commands.Cog):
             erro_real = e.original if hasattr(e, 'original') else e
             tb = self._formatar_traceback(erro_real)
             logger.error(f"[RELOAD FALHA CRÍTICA] Erro interno ao inicializar '{cog_path}' por {executor}: {erro_real}", exc_info=True)
-            
+
             error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{cog_path}`:\n```py\n{tb}\n```"
             await self._responder(ctx, error_msg)
 
         except Exception as e:
             tb = self._formatar_traceback(e)
             logger.error(f"[RELOAD ERRO IMPREVISTO] Instabilidade desconhecida em '{cog_path}' por {executor}: {e}", exc_info=True)
-            
+
             error_msg = f"❌ Ocorreu um erro bizarro que nem eu entendi em `{cog_path}`:\n```py\n{tb}\n```"
             await self._responder(ctx, error_msg)
 
