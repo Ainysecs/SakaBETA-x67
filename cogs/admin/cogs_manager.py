@@ -27,7 +27,7 @@ class CogsManager(commands.Cog):
         """
         try:
             # Puxando o atributo gerado dinamicamente pelo config.py
-            dados = self.bot.config.locales_pt_br_cogs_manager
+            dados = self.bot.config.locales_pt_br_admin_cogs_manager
 
             # Divide caminhos como "errors.dir_not_found" e navega nas chaves
             for chave in path.split('.'):
