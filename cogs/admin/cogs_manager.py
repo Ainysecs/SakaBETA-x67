@@ -1,5 +1,6 @@
 import logging
 import discord
+from discord import app_commands
 from discord.ext import commands
 from pathlib import Path
 from collections import defaultdict
@@ -21,24 +22,26 @@ class CogsManager(commands.Cog):
 
     def _get_msg(self, path: str) -> str:
         """
-        Navega de forma segura pelo dicionário gerado pelo seu BotConfig
+        Navega de forma segura pelo dicionário gerado pelo BotConfig
         com base no arquivo 'config/locales/pt_br/cogs_manager.yaml'.
         """
         try:
-            # O config.py gera exatamente o atributo 'locales_pt_br_cogs_manager'
-            # através da classe global bot_config injetada no bot.
+            # Puxando o atributo gerado dinamicamente pelo config.py
             dados = self.bot.config.locales_pt_br_cogs_manager
-            
-            # Divide caminhos como "errors.dir_not_found" e navega nas chaves do YAML
+
+            # Divide caminhos como "errors.dir_not_found" e navega nas chaves
             for chave in path.split('.'):
                 dados = dados[chave]
-                
+
             return str(dados)
         except (AttributeError, KeyError, TypeError) as e:
             logger.error(f"Falha ao recuperar string no cogs_manager para o caminho '{path}': {e}")
             return f"❌ [Erro de Localização: {path}]"
 
-    @commands.hybrid_command(name="cogs", description="Painel detalhado com o status de todos os módulos")
+    # Esconde do !help
+    @commands.hybrid_command(name="cogs", hidden=True, description="[DEV] Painel detalhado com o status de todos os módulos")
+    # Esconde do menu de slash commands para quem não é Administrador
+    @app_commands.default_permissions(administrator=True)
     @commands.is_owner()
     async def cogs(self, ctx: commands.Context) -> None:
         await ctx.defer(ephemeral=True)
@@ -62,13 +65,14 @@ class CogsManager(commands.Cog):
 
             total_encontrados += 1
             if modulo in carregados:
-                categorias[nome_pasta].append(f"🟢 `{modulo}`")
+                # Usa o YAML e injeta o nome do módulo dinamicamente
+                categorias[nome_pasta].append(self._get_msg("status.online").format(modulo=modulo))
                 total_online += 1
             else:
-                categorias[nome_pasta].append(f"🔴 `{modulo}`")
+                categorias[nome_pasta].append(self._get_msg("status.offline").format(modulo=modulo))
 
         embed = discord.Embed(
-            title="⚙️ Painel de Módulos (Cogs)",
+            title=self._get_msg("embeds.title"),
             color=discord.Color.blurple(),
             timestamp=discord.utils.utcnow()
         )
@@ -86,9 +90,13 @@ class CogsManager(commands.Cog):
                         break
                     valor_field += f"{mod}\n"
 
-                embed.add_field(name=f"📁 {pasta}", value=valor_field.strip(), inline=False)
+                # Injeta o nome da pasta no título do field
+                nome_field = self._get_msg("embeds.folder").format(pasta=pasta)
+                embed.add_field(name=nome_field, value=valor_field.strip(), inline=False)
 
-        embed.set_footer(text=f"Status: {total_online}/{total_encontrados} operantes. Satisfeito?")
+        # Injeta os contadores no footer
+        footer_text = self._get_msg("embeds.footer").format(online=total_online, total=total_encontrados)
+        embed.set_footer(text=footer_text)
 
         await ctx.send(
             content=self._get_msg("responses.relatorio_sucesso"),
