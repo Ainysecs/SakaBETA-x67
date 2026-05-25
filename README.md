@@ -17,6 +17,7 @@
 ### 🧩 Extras & Utilidades
 | Comando | Descrição | Escopo |
 | :--- | :--- | :--- |
+| `/help` | Mostra todos os conandos do bot. | `⚡ Hybrid` |
 | `/support` | Canal de "atendimento" (SAC). | — |
 | `/nerdscmd` | Mural de informações dos Nerds. | — |
 | `/btcmd` | Painel de ferramentas do Brawl Tools. | — |
@@ -29,3 +30,4 @@
 
 > ℹ️ **Nota de Compatibilidade:** Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
 > Se encontrar comandos duplicados, use `/sync limpar`.
+> Caso queira consultar toda a lista de comandos, use `/help`.
