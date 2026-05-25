@@ -13,11 +13,11 @@
 | :--- | :--- | :--- |
 | `/clear` | Limpeza de histórico de mensagens. | — |
 | `/member` | Gestão de membros (add, remove, edit, list). | — |
-| `/support` | Canal de atendimento técnico (SAC). | — |
 
 ### 🧩 Extras & Utilidades
 | Comando | Descrição | Escopo |
 | :--- | :--- | :--- |
+| `/support` | Canal de "atendimento" (SAC). | — |
 | `/nerdscmd` | Mural de informações dos Nerds. | — |
 | `/btcmd` | Painel de ferramentas do Brawl Tools. | — |
 | `/gcmd` | Painel de comandos gerais. | — |
