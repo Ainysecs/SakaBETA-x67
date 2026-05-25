@@ -3,6 +3,7 @@ import discord
 import aiohttp
 import os
 import asyncio
+from discord import app_commands
 from discord.ext import commands
 
 logger = logging.getLogger('saka.cogs.stats')
@@ -74,7 +75,10 @@ class Admin(commands.Cog):
             logger.error(f"Erro na API UptimeRobot: {e}")
             return self._get_msg("responses.fora_alcance")
 
-    @commands.hybrid_command(name="stats", description="Verifica os sinais vitais do bot e dos servidores")
+    # Adicionado hidden=True para esconder do !help
+    @commands.hybrid_command(name="stats", hidden=True, description="[DEV] Verifica os sinais vitais do bot e dos servidores")
+    # Esconde do menu de slash commands para quem não é Administrador
+    @app_commands.default_permissions(administrator=True)
     @commands.is_owner()
     @commands.guild_only()
     async def stats(self, ctx: commands.Context) -> None:
@@ -105,7 +109,7 @@ class Admin(commands.Cog):
     async def stats_error(self, ctx: commands.Context, error: commands.CommandError):
         if isinstance(error, commands.NotOwner):
             err_msg = self._get_msg("errors.not_owner")
-            # Tratamento para envio de erro
+            # Se um Administrador curioso tentar usar o comando, ele leva a bronca
             if ctx.interaction and ctx.interaction.response.is_done():
                 await ctx.interaction.followup.send(err_msg, ephemeral=True)
             else:
