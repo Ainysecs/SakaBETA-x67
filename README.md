@@ -10,7 +10,7 @@
 
 ### 🛡️ Moderação (Servidor)
 | Comando | Descrição | Escopo |
-| :--- | :--- | :--- |
+| :--- | :--- | :---: |
 | `/clear` | Limpeza de histórico de mensagens. | — |
 | `/member` | Gestão de membros (add, remove, edit, list). | — |
 
@@ -25,7 +25,7 @@
 
 ### 🌐 Área Pública (Comunitários)
 | Comando | Descrição | Escopo |
-| :--- | :--- | :--- |
+| :--- | :--- | :---: |
 | `/ai` | Interação com IA (texto e imagem). | — |
 
 > ℹ️ **Nota de Compatibilidade:** Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
