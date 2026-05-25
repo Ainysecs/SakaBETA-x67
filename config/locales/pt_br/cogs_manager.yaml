@@ -1,10 +1,18 @@
 responses:
-  relatorio_sucesso: "Aqui está o relatório. Tente não quebrar nada enquanto eu não estiver olhando. 🙄✨"
+  relatorio_sucesso: "Aqui está o mapa completo das minhas engrenagens. Vê se não quebra nada! 🙄"
+
+embeds:
+  title: "⚙️ Painel de Módulos (Cogs)"
+  folder: "📁 {pasta}"
+  footer: "Status: {online}/{total} operantes. Satisfeito?"
+
+status:
+  online: "🟢 `{modulo}`"
+  offline: "🔴 `{modulo}`"
 
 errors:
-  dir_not_found: "I-Isso é uma piada?! O diretório `cogs` sumiu do mapa! Como eu deveria listar algo que você nem se deu ao trabalho de criar corretamente? Me poupe da sua incompetência! 💢😳"
-  no_categories: "Hmph! Não tem absolutamente nada aqui. Você esqueceu de colocar os módulos ou só está tentando perder meu tempo? 💢"
-  not_owner: "I-I-Ih! O que você está pensando?! Esse comando é estritamente confidencial para a liderança da SEO! Isso é inaceitável para uma dama do meu calibre!! 💢😳"
-  generic_error: "Hmph! Um erro interno bizarro aconteceu. Olhe o terminal."
-  corte_lista: "\n*... (e tem mais coisa, mas cansei de listar)*"
-
+  dir_not_found: "❌ O diretório 'cogs' sumiu! O que você fez com a minha estrutura?!"
+  no_categories: "⚠️ Vazio... não encontrei nenhuma categoria ou módulo. Você deletou tudo?!"
+  corte_lista: "\n...[Lista muito longa, cortei por segurança]..."
+  not_owner: "I-I-Ih! O que você está pensando?! Isso é estritamente confidencial, você não é a liderança da SEO!! 💢😳"
+  generic_error: "❌ Ocorreu um erro interno horrível ao processar o comando. Olha o console."
