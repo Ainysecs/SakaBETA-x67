@@ -15,13 +15,21 @@ class SakaCoreAdmin(commands.Cog):
         """
         Função auxiliar para garantir que mensagens efêmeras funcionem 
         corretamente com / e evitar bugs se chamado por ! (prefixo).
+        Inclui contingência para oscilações de rede (Erro 50035).
         """
         if ctx.interaction:
-            # Se for Slash Command, responde efêmero
+            # Se for Slash Command, responde efêmero de forma segura
             await ctx.interaction.followup.send(mensagem, ephemeral=True)
         else:
-            # Se for Prefixo (!), responde no chat normal 
-            await ctx.reply(mensagem)
+            # Se for Prefixo (!), tenta responder mencionando a mensagem original.
+            # Se a conexão oscilou ou a mensagem sumiu, envia direto no chat sem quebrar.
+            try:
+                await ctx.reply(mensagem)
+            except discord.HTTPException as e:
+                if e.code == 50035 or "message_reference" in str(e).lower():
+                    await ctx.send(mensagem)
+                else:
+                    raise e
 
     # 1. COMANDO PRINCIPAL ÚNICO
     @commands.hybrid_command(name="sync", hidden=True, description="Painel de controle da árvore de comandos da Saka.")
@@ -79,20 +87,38 @@ class SakaCoreAdmin(commands.Cog):
         guild = ctx.guild
         logger.info(f"🔄 Sincronização 'CLEAR' iniciada em: {guild.name if guild else 'DM'}")
         
-        # Zera o servidor atual
+        current_ext = self.__module__  # Autodetecta o caminho deste arquivo de sync de forma dinâmica
+        
+        # 1. Zera o servidor atual
         if guild:
             self.bot.tree.clear_commands(guild=guild)
             await self.bot.tree.sync(guild=guild)
 
-        # Zera a árvore global inteira
+        # 2. Zera a árvore global inteira do cache do Discord
         self.bot.tree.clear_commands(guild=None)
+
+        # 3. Preserva os comandos vitais de manutenção reinjetando-os no cache limpo
+        try:
+            # Mantém o próprio comando de sync ativo
+            await self.bot.reload_extension(current_ext)
+            
+            # Procura e mantém o comando de reload ativo automaticamente
+            for ext in list(self.bot.extensions.keys()):
+                if "reload" in ext or "developer" in ext:
+                    await self.bot.reload_extension(ext)
+            
+            logger.info("🧠 Módulos vitais de manutenção (sync/reload) preservados com sucesso.")
+        except Exception as e:
+            logger.error(f"Erro ao tentar re-injetar comandos vitais no clear: {e}")
+
+        # Sincroniza a árvore global
         await self.bot.tree.sync(guild=None)
 
-        msg = ("🧹 Faxina completa! Apaguei todos os comandos locais e globais do cache do Discord.\n\n"
-               "**⚠️ AVISO IMPORTANTE DA SAKA:** Eu literalmente apaguei minha própria memória. "
-               "**Você PRECISA reiniciar o meu bot no terminal agora** para que eu recarregue o código e lembre dos comandos de novo, baka!")
+        msg = ("🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\n"
+               "**✨ FERRAMENTAS PRESERVADAS:** Eu mantive meus comandos de `/sync` e `/reload` ativos na memória. "
+               "Você **NÃO** precisa me reiniciar no terminal! Basta usar `/reload all` agora para que eu "
+               "recarregue todos os outros módulos de uma vez só! 💅")
         await self._responder(ctx, msg)
-
 
     # --- TRATAMENTO DE ERROS ---
 
@@ -106,31 +132,29 @@ class SakaCoreAdmin(commands.Cog):
 
     @sync.error
     async def sync_error(self, ctx: commands.Context, error: commands.CommandError):
+        # Helper interno para responder erros com segurança contra oscilações de rede
+        async def _erro_seguro(texto_erro: str):
+            if ctx.interaction:
+                await ctx.interaction.response.send_message(texto_erro, ephemeral=True)
+            else:
+                try:
+                    await ctx.reply(texto_erro)
+                except discord.HTTPException:
+                    await ctx.send(texto_erro)
+
         # Erro de permissão
         if isinstance(error, commands.MissingPermissions):
-            # O tratamento de erro não usou defer, então não passamos pelo _responder. 
-            msg = "💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!"
-            if ctx.interaction:
-                await ctx.interaction.response.send_message(msg, ephemeral=True)
-            else:
-                await ctx.reply(msg)
+            await _erro_seguro("💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!")
             
         # Erro de argumento faltando (ex: apenas digitar "!sync")
         elif isinstance(error, commands.MissingRequiredArgument):
-            msg = "💢 B-baka! Você precisa me dizer o que sincronizar! Use `!sync local`, `!sync global` ou `!sync clear`."
-            if ctx.interaction:
-                await ctx.interaction.response.send_message(msg, ephemeral=True)
-            else:
-                await ctx.reply(msg)
+            await _erro_seguro("💢 B-baka! Você precisa me dizer o que sincronizar! Use `!sync local`, `!sync global` ou `!sync clear`.")
             
         # Outros erros
         else:
             logger.error(f"Erro não tratado no sync: {error}", exc_info=True)
-            msg = "❌ Deu algum problema interno bizarro."
-            if ctx.interaction:
-                await ctx.interaction.response.send_message(msg, ephemeral=True)
-            else:
-                await ctx.reply(msg)
+            await _erro_seguro("❌ Deu algum problema interno bizarro.")
+
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(SakaCoreAdmin(bot))
