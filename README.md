@@ -16,7 +16,7 @@
 
 ### 🧩 Extras & Utilidades
 | Comando | Descrição | Escopo |
-| :--- | :--- | :--- |
+| :--- | :--- | :---: |
 | `/help` | Mostra todos os conandos do bot. | `⚡ Hybrid` |
 | `/support` | Canal de "atendimento" (SAC). | — |
 | `/nerdscmd` | Mural de informações dos Nerds. | — |
