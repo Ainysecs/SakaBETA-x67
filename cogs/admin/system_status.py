@@ -18,7 +18,7 @@ class Admin(commands.Cog):
     def _get_msg(self, path: str) -> str:
         """Navega pelo dicionário de localização do System Status."""
         try:
-            dados = self.bot.config.locales_pt_br_system_status
+            dados = self.bot.config.locales_pt_br_admin_system_status
             for chave in path.split('.'):
                 dados = dados[chave]
             return str(dados)
