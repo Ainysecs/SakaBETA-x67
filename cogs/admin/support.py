@@ -37,13 +37,13 @@ class Support(commands.Cog):
         canal_id = int(os.getenv('SUPPORT_CHANNEL_ID', '0'))
         
         if canal_id and interaction.channel.id != canal_id:
-            msg = self.bot.config.locales_pt_br_support["responses"]["erro_canal"].format(canal_id=canal_id)
+            msg = self.bot.config.locales_pt_br_admin_support["responses"]["erro_canal"].format(canal_id=canal_id)
             await interaction.response.send_message(msg, ephemeral=True)
             return
 
         embed = discord.Embed(
             title="🎯 Saka - Sistema de Suporte",
-            description=self.bot.config.locales_pt_br_support["responses"]["painel_suporte"],
+            description=self.bot.config.locales_pt_br_admin_support["responses"]["painel_suporte"],
             color=discord.Color.blue()
         )
 
