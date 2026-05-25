@@ -31,8 +31,8 @@ class Support(commands.Cog):
     async def cog_load(self):
         self.bot.add_view(ViewSAC(self.bot))
 
-    @app_commands.command(name="support", description="Inicia o painel de suporte")
-    @app_commands.checks.has_role(int(os.getenv('ADMIN_ROLE_ID', 0))) # Oculta o comando se não tiver cargo
+    @app_commands.command(name="support", description="[ADMIN] Inicia o painel de suporte")
+    @app_commands.checks.has_role(int(os.getenv('ROLE_ID', 0))) # Oculta o comando se não tiver cargo
     async def support(self, interaction: discord.Interaction):
         canal_id = int(os.getenv('SUPPORT_CHANNEL_ID', '0'))
         
@@ -52,7 +52,7 @@ class Support(commands.Cog):
     @support.error
     async def support_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
         if isinstance(error, app_commands.MissingRole):
-            await interaction.response.send_message(self.bot.config.locales_pt_br_support["errors"]["not_authorized"], ephemeral=True)
+            await interaction.response.send_message(self.bot.config.locales_pt_br_admin_support["errors"]["not_authorized"], ephemeral=True)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Support(bot))
