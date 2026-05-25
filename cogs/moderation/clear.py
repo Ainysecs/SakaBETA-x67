@@ -22,7 +22,7 @@ class Util(commands.Cog):
         # Só quem pediu a limpeza vê que a Saka está processando
         await interaction.response.defer(ephemeral=True)
 
-        # Checagem de segurança redundante: Garante que estamos num servidor e num canal de texto válido
+        # Garante que estamos num servidor e num canal de texto válido
         if not interaction.guild or not isinstance(interaction.channel, discord.abc.Messageable):
             await interaction.followup.send("❌ Eu só posso limpar mensagens em canais de texto de servidores, baka!", ephemeral=True)
             return
@@ -31,7 +31,7 @@ class Util(commands.Cog):
             # Executa a limpeza
             deleted = await interaction.channel.purge(limit=amount)
 
-            # Resposta de sucesso (Efêmera + Personalidade)
+            # Resposta de sucesso
             await interaction.followup.send(
                 f"🧹 *Ugh*... Terminei de limpar a bagunça de vocês. Apaguei **{len(deleted)}** mensagens.\n"
                 f"E não se acostume com isso, seu folgado! 💅",
@@ -57,7 +57,7 @@ class Util(commands.Cog):
                 ephemeral=True
             )
 
-    # === TRATAMENTO DE ERROS DO SLASH COMMAND ===
+    # === TRATAMENTO DE ERROS ===
     @clear.error
     async def clear_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
         msg = "❌ Ops! Algo deu errado ao tentar executar este comando."
