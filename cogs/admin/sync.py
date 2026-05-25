@@ -14,7 +14,7 @@ class SakaCoreAdmin(commands.Cog):
     @commands.hybrid_command(name="sync", hidden=True, description="Painel de controle da árvore de comandos da Saka.")
     @app_commands.describe(escopo="Escolha o modo de manutenção da árvore de comandos")
     @commands.has_permissions(administrator=True) 
-    async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "clear"]):
+    async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "limpar"]):
         """
         O uso do Literal obriga o Discord a criar um menu dropdown (gaveta)
         dentro do comando /sync, mantendo o menu geral limpo.
@@ -27,8 +27,8 @@ class SakaCoreAdmin(commands.Cog):
                 await self._sync_local(ctx)
             elif escopo == "global":
                 await self._sync_global(ctx)
-            elif escopo == "clear":
-                await self._sync_clear(ctx)
+            elif escopo == "limpar":
+                await self._sync_limpar(ctx)
                 
         except Exception as e:
             await self._handle_sync_error(ctx, e, escopo)
@@ -62,7 +62,7 @@ class SakaCoreAdmin(commands.Cog):
                f"Lembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus em outros servidores! 💅")
         await ctx.followup.send(msg, ephemeral=True)
 
-    async def _sync_clear(self, ctx: commands.Context):
+    async def _sync_limpar(self, ctx: commands.Context):
         guild = ctx.guild
         logger.info(f"🔄 Sincronização 'LIMPAR' iniciada em: {guild.name if guild else 'DM'}")
         
