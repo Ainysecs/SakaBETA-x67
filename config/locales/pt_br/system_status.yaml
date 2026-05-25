@@ -8,5 +8,4 @@ responses:
   http_error: "🔴 Erro HTTP"
 
 errors:
-  sem_cargo: "❌ I-I-Ih! O que você está pensando?! Você não tem permissão para olhar meus sinais vitais! Saia daqui!! 💢😳"
   not_owner: "I-I-Ih! O que você está pensando?! Isso é estritamente confidencial, você não é a liderança da SEO!! 💢😳"
