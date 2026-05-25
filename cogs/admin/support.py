@@ -7,64 +7,52 @@ from discord import app_commands, ui
 logger = logging.getLogger('saka.cogs.support')
 
 class ViewSAC(ui.View):
-    def __init__(self):
-        # timeout=None é obrigatório para persistência
+    def __init__(self, bot):
         super().__init__(timeout=None)
+        self.bot = bot
+
+    def _get_msg(self, path):
+        # mesma lógica de _get_msg do sistema de config
+        return self.bot.config.locales_pt_br_support.get("responses", {}).get(path, "Erro")
 
     @ui.button(label="Falar com Suporte", style=discord.ButtonStyle.green, custom_id="sac_atendente_btn_v1")
     async def confirm(self, interaction: discord.Interaction, button: ui.Button):
-        logger.info(f"🎫 {interaction.user} (ID: {interaction.user.id}) clicou em Falar com Suporte.")
-        text = "Parabéns, você ativou o meu protocolo de atendimento. Agora, faça o favor de esperar sentadinho. Se clicar de novo, só vai provar o quão desesperado você está... e a minha benevolência tem limites, ouviu? ✨"
-        await interaction.response.send_message(content=text, ephemeral=True)
+        await interaction.response.send_message(self._get_msg("atendente_ativado"), ephemeral=True)
 
     @ui.button(label="Desistir", style=discord.ButtonStyle.danger, custom_id="sac_desistir_btn_v1")
     async def cancel(self, interaction: discord.Interaction, button: ui.Button):
-        logger.info(f"💅 {interaction.user} (ID: {interaction.user.id}) desistiu do suporte.")
-        msg = "Processo encerrado! Minha nossa, que alívio... Saka agradece imensamente por você ter desistido e poupado a minha beleza desse estresse. Não volte, a menos que aprenda a ter bom gosto. 💅✨"
-        await interaction.response.send_message(content=msg, ephemeral=True)
-
+        await interaction.response.send_message(self._get_msg("desistencia"), ephemeral=True)
 
 class Support(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        self.admin_role_id = int(os.getenv('ADMIN_ROLE_ID', 0))
 
     async def cog_load(self):
-        # Registra a View globalmente para manter a persistência após reinicializações
-        self.bot.add_view(ViewSAC())
-        logger.info("✅ View persistente 'ViewSAC' registrada com sucesso.")
+        self.bot.add_view(ViewSAC(self.bot))
 
-    @app_commands.command(name="support", description="Inicia o painel de suporte do Saka")
+    @app_commands.command(name="support", description="Inicia o painel de suporte")
+    @app_commands.checks.has_role(int(os.getenv('ADMIN_ROLE_ID', 0))) # Oculta o comando se não tiver cargo
     async def support(self, interaction: discord.Interaction):
-        # 1. Validação de Dono (Owner Only)
-        if not await self.bot.is_owner(interaction.user):
-            await interaction.response.send_message(
-                "❌ I-I-Ih! O que você pensa que está fazendo?! Só o meu mestre tem autoridade para me invocar assim. Um mero mortal como você não dita as ordens por aqui, então trate de recolher a sua audácia! 💢😳",
-                ephemeral=True
-            )
-            return
-
-        # 2. Conversão segura do ID do canal
-        try:
-            canal_id = int(os.getenv('SUPPORT_CHANNEL_ID', '0'))
-        except ValueError:
-            logger.error("❌ A variável 'SUPPORT_CHANNEL_ID' no .env não é um número válido.")
-            canal_id = 0
-
-        # 3. Verificação de canal (se configurado)
+        canal_id = int(os.getenv('SUPPORT_CHANNEL_ID', '0'))
+        
         if canal_id and interaction.channel.id != canal_id:
-            await interaction.response.send_message(f"❌ Olha o tamanho desse servidor e você me chama justamente aqui? Vá para <#{canal_id}> antes que eu perca a pouca paciência que me resta. 🙄", ephemeral=True)
+            msg = self.bot.config.locales_pt_br_support["responses"]["erro_canal"].format(canal_id=canal_id)
+            await interaction.response.send_message(msg, ephemeral=True)
             return
 
-        # 4. Envio do Painel
         embed = discord.Embed(
             title="🎯 Saka - Sistema de Suporte",
-            description="Clique no botão abaixo para ser mal atendido:",
+            description=self.bot.config.locales_pt_br_support["responses"]["painel_suporte"],
             color=discord.Color.blue()
         )
 
-        await interaction.response.send_message(embed=embed, view=ViewSAC())
-        logger.info(f"📢 Painel de suporte criado por {interaction.user} em {interaction.guild.name}")
+        await interaction.response.send_message(embed=embed, view=ViewSAC(self.bot))
 
+    @support.error
+    async def support_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        if isinstance(error, app_commands.MissingRole):
+            await interaction.response.send_message(self.bot.config.locales_pt_br_support["errors"]["not_authorized"], ephemeral=True)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Support(bot))
