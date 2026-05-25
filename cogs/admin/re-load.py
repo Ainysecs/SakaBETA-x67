@@ -1,4 +1,6 @@
 import logging
+import sys
+import importlib
 import discord
 from discord.ext import commands
 from discord import app_commands
@@ -45,6 +47,12 @@ class Developer(commands.Cog):
             await ctx.typing()
 
         current_ext = self.__module__  # Autodetecta o caminho atual
+        
+        # Força o Python a limpar o cache do sistema de arquivos do HD
+        importlib.invalidate_caches()
+        
+        # Variável de controle para apontar o culpado exato em caso de erro
+        modulo_foco = cog 
 
         try:
             if cog.lower() == "all":
@@ -53,7 +61,13 @@ class Developer(commands.Cog):
 
                 for ext in extensions:
                     if ext == current_ext:
-                        continue  # Pula a si mesmo para não cortar a própria cabeça
+                        continue  # Pula a si mesmo
+                    
+                    modulo_foco = ext
+                    
+                    # Força o interpretador do Python a recompilar o arquivo alterado
+                    if ext in sys.modules:
+                        importlib.reload(sys.modules[ext])
                     
                     await self.bot.reload_extension(ext)
                     reloaded_count += 1
@@ -66,13 +80,18 @@ class Developer(commands.Cog):
 
                 # Ajusta o prefixo 'cogs.' automaticamente se esquecer de digitar usando a string limpa
                 cog_path = f"cogs.{cog_limpo}" if not cog_limpo.startswith("cogs.") else cog_limpo
+                modulo_foco = cog_path
                 
-                # Impede o reload manual deste arquivo específico para evitar suicídio lógico
+                # Impede o reload manual deste arquivo específico para evitar morte lógica
                 if cog_path == current_ext:
                     await self._responder(ctx, "💢 B-Baka! Eu não posso recarregar a mim mesma enquanto conversamos, senão eu desmaio no meio da frase! Não faça isso!")
                     return
 
-                # Tenta unicamente recarregar o módulo existente
+                # Força o interpretador do Python a recompilar o arquivo do módulo específico
+                if cog_path in sys.modules:
+                    importlib.reload(sys.modules[cog_path])
+
+                # Atualiza o estado da extensão dentro do discord.py
                 await self.bot.reload_extension(cog_path)
                 msg = f"✅ Tá, tá... Recarreguei o módulo `{cog_path}`. Satisfeito, seu nerd? 🙄"
 
@@ -80,13 +99,23 @@ class Developer(commands.Cog):
             logger.info(f"🔄 Reload concluído: {cog} por {ctx.author.name}")
 
         except commands.ExtensionNotLoaded:
-            await self._responder(ctx, f"💢 Esse módulo `{cog_path}` sequer foi carregado ainda! Não tente adivinhar nomes! Hmph!")
+            await self._responder(ctx, f"💢 Esse módulo `{modulo_foco}` sequer foi carregado ainda! Não tente adivinhar nomes! Hmph!")
+        
         except commands.ExtensionNotFound:
-            await self._responder(ctx, f"🔍 Procurei em todo o projeto e não achei nenhum módulo chamado `{cog_path}`. Digitou certo?")
-        except Exception as e:
-            error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{cog}`:\n```py\n{e}\n```"
+            await self._responder(ctx, f"🔍 Procurei em todo o projeto e não achei nenhum módulo chamado `{modulo_foco}`. Digitou certo?")
+        
+        except commands.ExtensionFailed as e:
+            # Captura a falha do discord.py e expõe o erro original (ex: SyntaxError crú)
+            erro_real = e.original if hasattr(e, 'original') else e
+            error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{modulo_foco}`:\n```py\n{erro_real}\n```"
             await self._responder(ctx, error_msg)
-            logger.error(f"Erro de reload no módulo {cog}: {e}", exc_info=True)
+            logger.error(f"Falha crítica de inicialização em {modulo_foco}: {e}", exc_info=True)
+            
+        except Exception as e:
+            # Pega erros de compilação disparados diretamente pelo importlib.reload
+            error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{modulo_foco}`:\n```py\n{e}\n```"
+            await self._responder(ctx, error_msg)
+            logger.error(f"Erro de reload no módulo {modulo_foco}: {e}", exc_info=True)
 
     # ==========================================
     # AUTOCOMPLETE
@@ -110,11 +139,10 @@ class Developer(commands.Cog):
             if current.lower() in ext.lower():
                 choices.append(app_commands.Choice(name=ext, value=ext))
 
-        # O Discord limita a 25 opções no autocomplete
         return choices[:25]
 
     # ==========================================
-    # TRATAMENTO DE ERROS
+    # TRATAMENTO DE ERROS DE PERMISSÃO/ARGUMENTO
     # ==========================================
     @reload.error
     async def reload_error(self, ctx: commands.Context, error: commands.CommandError):
