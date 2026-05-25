@@ -75,7 +75,7 @@ class Admin(commands.Cog):
             logger.error(f"Erro na API UptimeRobot: {e}")
             return self._get_msg("responses.fora_alcance")
 
-    # Adicionado hidden=True para esconder do !help
+    # esconde do !help
     @commands.hybrid_command(name="stats", hidden=True, description="[DEV] Verifica os sinais vitais do bot e dos servidores")
     # Esconde do menu de slash commands para quem não é Administrador
     @app_commands.default_permissions(administrator=True)
