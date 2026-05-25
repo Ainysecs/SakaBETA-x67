@@ -13,7 +13,7 @@ class ViewSAC(ui.View):
 
     def _get_msg(self, path):
         # mesma lógica de _get_msg do sistema de config
-        return self.bot.config.locales_pt_br_support.get("responses", {}).get(path, "Erro")
+        return self.bot.config.locales_pt_br_admin_support.get("responses", {}).get(path, "Erro")
 
     @ui.button(label="Falar com Suporte", style=discord.ButtonStyle.green, custom_id="sac_atendente_btn_v1")
     async def confirm(self, interaction: discord.Interaction, button: ui.Button):
