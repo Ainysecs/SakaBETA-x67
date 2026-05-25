@@ -87,31 +87,34 @@ class SakaCoreAdmin(commands.Cog):
         guild = ctx.guild
         logger.info(f"🔄 Sincronização 'CLEAR' iniciada em: {guild.name if guild else 'DM'}")
         
-        current_ext = self.__module__  # Autodetecta o caminho deste arquivo de sync de forma dinâmica
+        current_ext = self.__module__  # Autodetecta cogs.admin.sync
+        reload_ext = "cogs.admin.re-load"  # Aponta EXATAMENTE para o arquivo
         
-        # 1. Zera o servidor atual
+        # 1. Zera o servidor atual e força o Discord a engolir a árvore vazia
         if guild:
             self.bot.tree.clear_commands(guild=guild)
             await self.bot.tree.sync(guild=guild)
 
-        # 2. Zera a árvore global inteira do cache do Discord
+        # 2. Zera a árvore global e apaga o cache fantasma do Discord
         self.bot.tree.clear_commands(guild=None)
+        await self.bot.tree.sync(guild=None)
 
         # 3. Preserva os comandos vitais de manutenção reinjetando-os no cache limpo
         try:
             # Mantém o próprio comando de sync ativo
             await self.bot.reload_extension(current_ext)
             
-            # Procura e mantém o comando de reload ativo automaticamente
-            for ext in list(self.bot.extensions.keys()):
-                if "reload" in ext or "developer" in ext:
-                    await self.bot.reload_extension(ext)
+            # Força o carregamento exato do seu arquivo re-load
+            try:
+                await self.bot.reload_extension(reload_ext)
+            except commands.ExtensionNotLoaded:
+                await self.bot.load_extension(reload_ext)
             
-            logger.info("🧠 Módulos vitais de manutenção (sync/reload) preservados com sucesso.")
+            logger.info("🧠 Módulos vitais de manutenção (sync / re-load) preservados com sucesso.")
         except Exception as e:
             logger.error(f"Erro ao tentar re-injetar comandos vitais no clear: {e}")
 
-        # Sincroniza a árvore global
+        # 4. Sincroniza a árvore global NOVAMENTE
         await self.bot.tree.sync(guild=None)
 
         msg = ("🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\n"
