@@ -64,7 +64,7 @@ class NerdsModulo(commands.Cog):
             name="💎 Social", 
             value="**Maurício**\n*Nerd de Riquezas*\n\u200e\n**Lucas 2.0**\n*Simplesmente um Nerd*\n\u200e", 
             inline=True
-        )
+         )
 
         # 4. Categoria: O Topo
         embed.add_field(
