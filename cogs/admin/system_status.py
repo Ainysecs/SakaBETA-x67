@@ -16,9 +16,9 @@ class Admin(commands.Cog):
         self.service_id = os.getenv('RENDER_SERVICE_ID')
 
     def _get_msg(self, path: str) -> str:
-        """Navega pelo dicionário de localização do Stats."""
+        """Navega pelo dicionário de localização do System Status."""
         try:
-            dados = self.bot.config.locales_pt_br_stats
+            dados = self.bot.config.locales_pt_br_system_status
             for chave in path.split('.'):
                 dados = dados[chave]
             return str(dados)
@@ -66,8 +66,11 @@ class Admin(commands.Cog):
                         return self._get_msg("responses.sem_monitores")
 
                     monitor = monitors[0]
-                    status_up = "🟢 Online" if monitor.get('status') == 2 else "🔴 Offline/Pausado"
-                    return f"{status_up} ({monitor.get('friendly_name', 'Sem Nome')})"
+                    # buscando as strings diretamente do YAML
+                    status_chave = "responses.uptime_online" if monitor.get('status') == 2 else "responses.uptime_offline"
+                    status_localizado = self._get_msg(status_chave)
+                    
+                    return f"{status_localizado} ({monitor.get('friendly_name', 'Sem Nome')})"
                 return f'{self._get_msg("responses.http_error")} {u.status}'
         except asyncio.TimeoutError:
             return self._get_msg("responses.timeout")
@@ -75,7 +78,7 @@ class Admin(commands.Cog):
             logger.error(f"Erro na API UptimeRobot: {e}")
             return self._get_msg("responses.fora_alcance")
 
-    # esconde do !help
+    # Esconde do !help
     @commands.hybrid_command(name="stats", hidden=True, description="[DEV] Verifica os sinais vitais do bot e dos servidores")
     # Esconde do menu de slash commands para quem não é Administrador
     @app_commands.default_permissions(administrator=True)
@@ -109,7 +112,6 @@ class Admin(commands.Cog):
     async def stats_error(self, ctx: commands.Context, error: commands.CommandError):
         if isinstance(error, commands.NotOwner):
             err_msg = self._get_msg("errors.not_owner")
-            # Se um Administrador curioso tentar usar o comando, ele leva a bronca
             if ctx.interaction and ctx.interaction.response.is_done():
                 await ctx.interaction.followup.send(err_msg, ephemeral=True)
             else:
