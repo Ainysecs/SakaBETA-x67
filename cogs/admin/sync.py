@@ -14,7 +14,7 @@ class SakaCoreAdmin(commands.Cog):
     @commands.hybrid_command(name="sync", hidden=True, description="Painel de controle da árvore de comandos da Saka.")
     @app_commands.describe(escopo="Escolha o modo de manutenção da árvore de comandos")
     @commands.has_permissions(administrator=True) 
-    async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "limpar"]):
+    async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "clear"]):
         """
         O uso do Literal obriga o Discord a criar um menu dropdown (gaveta)
         dentro do comando /sync, mantendo o menu geral limpo.
@@ -27,7 +27,7 @@ class SakaCoreAdmin(commands.Cog):
                 await self._sync_local(ctx)
             elif escopo == "global":
                 await self._sync_global(ctx)
-            elif escopo == "limpar":
+            elif escopo == "clear":
                 await self._sync_limpar(ctx)
                 
         except Exception as e:
