@@ -4,7 +4,7 @@ from discord.ext import commands
 from pathlib import Path
 from collections import defaultdict
 
-# Configuração de um logger profissional para este arquivo
+# Configuração de logger
 logger = logging.getLogger(__name__)
 
 class CogsManager(commands.Cog):
@@ -38,7 +38,7 @@ class CogsManager(commands.Cog):
         total_online = 0
         total_encontrados = 0
 
-        # Mapeando os arquivos iterativamente
+        # Mapeando os arquivos
         for path in self.cogs_dir.rglob("*.py"):
             if path.name == "__init__.py":
                 continue
