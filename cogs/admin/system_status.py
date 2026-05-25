@@ -3,13 +3,9 @@ import discord
 import aiohttp
 import os
 import asyncio
-from discord import app_commands
 from discord.ext import commands
 
 logger = logging.getLogger('saka.cogs.stats')
-
-async def is_bot_owner(interaction: discord.Interaction) -> bool:
-    return await interaction.client.is_owner(interaction.user)
 
 class Admin(commands.Cog):
     def __init__(self, bot: commands.Bot) -> None:
@@ -78,12 +74,12 @@ class Admin(commands.Cog):
             logger.error(f"Erro na API UptimeRobot: {e}")
             return self._get_msg("responses.fora_alcance")
 
-    @app_commands.command(name="stats", description="Verifica os sinais vitais do bot e dos servidores")
-    @app_commands.check(is_bot_owner)
-    @app_commands.guild_only()
-    async def stats(self, interaction: discord.Interaction) -> None:
-        # Passou do decorador is_bot_owner? É o chefe. Defer direto.
-        await interaction.response.defer(ephemeral=True)
+    @commands.hybrid_command(name="stats", description="Verifica os sinais vitais do bot e dos servidores")
+    @commands.is_owner()
+    @commands.guild_only()
+    async def stats(self, ctx: commands.Context) -> None:
+        # Defer direto suportando slash e prefixo.
+        await ctx.defer(ephemeral=True)
 
         async with aiohttp.ClientSession() as session:
             status_render, status_uptime = await asyncio.gather(
@@ -100,16 +96,20 @@ class Admin(commands.Cog):
 
         embed.add_field(name="☁️ Render Host", value=status_render, inline=False)
         embed.add_field(name="📡 UptimeRobot", value=status_uptime, inline=False)
-        embed.set_footer(text=f"Versão: {self.versao} • Requisitado por {interaction.user.display_name}")
+        embed.set_footer(text=f"Versão: {self.versao} • Requisitado por {ctx.author.display_name}")
 
-        await interaction.followup.send(embed=embed)
-        logger.info(f"Relatório {self.versao} gerado para {interaction.user.name}")
+        await ctx.send(embed=embed, ephemeral=True)
+        logger.info(f"Relatório {self.versao} gerado para {ctx.author.name}")
 
     @stats.error
-    async def stats_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        if isinstance(error, app_commands.CheckFailure):
-            # Intercepta os curiosos que barrarem no @app_commands.check
-            await interaction.response.send_message(self._get_msg("errors.not_owner"), ephemeral=True)
+    async def stats_error(self, ctx: commands.Context, error: commands.CommandError):
+        if isinstance(error, commands.NotOwner):
+            err_msg = self._get_msg("errors.not_owner")
+            # Tratamento para envio de erro
+            if ctx.interaction and ctx.interaction.response.is_done():
+                await ctx.interaction.followup.send(err_msg, ephemeral=True)
+            else:
+                await ctx.send(err_msg, ephemeral=True)
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(Admin(bot))
