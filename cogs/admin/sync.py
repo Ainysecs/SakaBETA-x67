@@ -1,5 +1,6 @@
 import logging
 from typing import Literal
+
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -14,7 +15,7 @@ class SakaCoreAdmin(commands.Cog):
     @commands.hybrid_command(name="sync", hidden=True, description="Painel de controle da árvore de comandos da Saka.")
     @app_commands.describe(escopo="Escolha o modo de manutenção da árvore de comandos")
     @commands.has_permissions(administrator=True) 
-    async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "limpar"]):
+    async def sync(self, ctx: commands.Context, escopo: Literal["local", "global", "clear"]):
         """
         O uso do Literal obriga o Discord a criar um menu dropdown (gaveta)
         dentro do comando /sync, mantendo o menu geral limpo.
@@ -27,8 +28,8 @@ class SakaCoreAdmin(commands.Cog):
                 await self._sync_local(ctx)
             elif escopo == "global":
                 await self._sync_global(ctx)
-            elif escopo == "limpar":
-                await self._sync_limpar(ctx)
+            elif escopo == "clear":
+                await self._sync_clear(ctx)
                 
         except Exception as e:
             await self._handle_sync_error(ctx, e, escopo)
@@ -38,7 +39,7 @@ class SakaCoreAdmin(commands.Cog):
     async def _sync_local(self, ctx: commands.Context):
         guild = ctx.guild
         if not guild:
-            return await ctx.followup.send("❌ B-baka! Eu só posso sincronizar coisas dentro de um servidor!", ephemeral=True)
+            return await ctx.send("❌ B-baka! Eu só posso sincronizar coisas dentro de um servidor!", ephemeral=True)
 
         logger.info(f"🔄 Sincronização 'LOCAL' iniciada em: {guild.name} ({guild.id})")
         
@@ -52,7 +53,9 @@ class SakaCoreAdmin(commands.Cog):
 
         msg = (f"✨ Prontinho! Copiei **{len(synced)}** comandos e forcei eles a existirem apenas neste servidor.\n"
                f"Também varri o lixo global do Discord. Use logo os seus `/` e não me irrite! 💅")
-        await ctx.followup.send(msg, ephemeral=True)
+        
+        # garante compatibilidade tanto para prefixo (!) quanto para barra (/)
+        await ctx.send(msg, ephemeral=True)
 
     async def _sync_global(self, ctx: commands.Context):
         logger.info("🔄 Sincronização 'GLOBAL' iniciada.")
@@ -60,22 +63,23 @@ class SakaCoreAdmin(commands.Cog):
 
         msg = (f"🌍 Ugh... Sincronizei **{len(synced)}** comandos **globalmente**.\n"
                f"Lembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus em outros servidores! 💅")
-        await ctx.followup.send(msg, ephemeral=True)
+        await ctx.send(msg, ephemeral=True)
 
-    async def _sync_limpar(self, ctx: commands.Context):
+    async def _sync_clear(self, ctx: commands.Context):
         guild = ctx.guild
-        logger.info(f"🔄 Sincronização 'LIMPAR' iniciada em: {guild.name if guild else 'DM'}")
+        logger.info(f"🔄 Sincronização 'CLEAR' iniciada em: {guild.name if guild else 'DM'}")
         
-        # Zera tudo
+        # Zera o servidor atual
         if guild:
             self.bot.tree.clear_commands(guild=guild)
             await self.bot.tree.sync(guild=guild)
 
+        # Zera a árvore global
         self.bot.tree.clear_commands(guild=None)
         await self.bot.tree.sync(guild=None)
 
         msg = "🧹 Faxina completa! Apaguei todos os comandos locais e globais do cache do Discord. Estou zerada, chefe!"
-        await ctx.followup.send(msg, ephemeral=True)
+        await ctx.send(msg, ephemeral=True)
 
 
     # --- TRATAMENTO DE ERROS ---
@@ -83,22 +87,25 @@ class SakaCoreAdmin(commands.Cog):
     async def _handle_sync_error(self, ctx: commands.Context, error: Exception, escopo: str):
         if isinstance(error, discord.HTTPException):
             logger.warning(f"Erro HTTP ao sincronizar ({escopo}): {error}")
-            await ctx.followup.send("⏳ O Discord está me limitando! Você tá fazendo isso rápido demais, b-baka!", ephemeral=True)
+            await ctx.send("⏳ O Discord está me limitando! Você tá fazendo isso rápido demais, b-baka!", ephemeral=True)
         else:
             logger.error(f"Erro de sincronização ({escopo}): {error}", exc_info=True)
-            await ctx.followup.send("💢 Ah, ótimo! Deu um erro interno bizarro na hora de sincronizar. Vai olhar o terminal!", ephemeral=True)
+            await ctx.send("💢 Ah, ótimo! Deu um erro interno bizarro na hora de sincronizar. Vai olhar o terminal!", ephemeral=True)
 
     @sync.error
     async def sync_error(self, ctx: commands.Context, error: commands.CommandError):
+        # Erro de permissão
         if isinstance(error, commands.MissingPermissions):
-            await ctx.reply("💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!", ephemeral=True)
+            await ctx.send("💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!", ephemeral=True)
+            
+        # Erro de argumento faltando
+        elif isinstance(error, commands.MissingRequiredArgument):
+            await ctx.send("💢 B-baka! Você precisa me dizer o que sincronizar! Use `!sync local`, `!sync global` ou `!sync clear`.", ephemeral=True)
+            
+        # Outros erros não catalogados
         else:
             logger.error(f"Erro não tratado no sync: {error}", exc_info=True)
-            # Usa getattr para checar se a resposta já foi iniciada pelo defer
-            if getattr(ctx.interaction.response, 'is_done', lambda: False)():
-                await ctx.followup.send("❌ Deu algum problema interno.", ephemeral=True)
-            else:
-                await ctx.reply("❌ Deu algum problema interno.", ephemeral=True)
+            await ctx.send("❌ Deu algum problema interno.", ephemeral=True)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(SakaCoreAdmin(bot))
