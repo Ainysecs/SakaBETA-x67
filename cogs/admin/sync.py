@@ -34,7 +34,6 @@ class SakaCoreAdmin(commands.Cog):
             await self._handle_sync_error(ctx, e, escopo)
 
     # --- FUNÇÕES INTERNAS ---
-    # Separa a lógica
 
     async def _sync_local(self, ctx: commands.Context):
         guild = ctx.guild
@@ -47,7 +46,7 @@ class SakaCoreAdmin(commands.Cog):
         self.bot.tree.copy_global_to(guild=guild)
         synced = await self.bot.tree.sync(guild=guild)
 
-        # 2. Limpa a árvore global para evitar duplicatas (fantasmas)
+        # 2. Limpa a árvore global para evitar duplicatas
         self.bot.tree.clear_commands(guild=None)
         await self.bot.tree.sync(guild=None)
 
@@ -91,7 +90,6 @@ class SakaCoreAdmin(commands.Cog):
 
     @sync.error
     async def sync_error(self, ctx: commands.Context, error: commands.CommandError):
-        # Como o erro de permissão ocorre antes do comando rodar, não há defer() ainda.
         if isinstance(error, commands.MissingPermissions):
             await ctx.reply("💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!", ephemeral=True)
         else:
