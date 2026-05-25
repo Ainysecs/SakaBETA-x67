@@ -2,7 +2,7 @@
 
 cogs_manager - []
 members - []
-reload - [100%]
+reload - [30%]
 support - []
-sync - [100%]
+sync - [30%]
 system_status - []
