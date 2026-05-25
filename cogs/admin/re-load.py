@@ -61,10 +61,19 @@ class Developer(commands.Cog):
                 msg = f"🔄 *Ufa...* Troquei de roupa e reiniciei **{reloaded_count}** módulos de uma vez. (E óbvio que ignorei a mim mesma para não quebrar nossa conversa! 😉)"
             
             else:
-                # Ajusta o prefixo 'cogs.' automaticamente se esquecer de digitar
-                cog_path = f"cogs.{cog}" if not cog.startswith("cogs.") else cog
+                # Remove o "cog:" e espaços extras que o Discord/Autocomplete enfiam por bug
+                cog_limpo = cog.replace("cog:", "").strip()
+
+                # Ajusta o prefixo 'cogs.' automaticamente se esquecer de digitar usando a string limpa
+                cog_path = f"cogs.{cog_limpo}" if not cog_limpo.startswith("cogs.") else cog_limpo
                 
                 # Impede o reload manual deste arquivo específico para evitar suicídio lógicokkkkkkkkkkkkkkkkkkkkkkkk
+                if cog_path == current_ext:
+                    await self._responder(ctx, "fake_suicide") # Apenas uma marcação caso use interna
+                    await self._responder(ctx, "PROT")
+                    return
+
+                # Correção do fluxo real com a nova string limpa:
                 if cog_path == current_ext:
                     await self._responder(ctx, "💢 B-Baka! Eu não posso recarregar a mim mesma enquanto conversamos, senão eu desmaio no meio da frase! Não faça isso!")
                     return
