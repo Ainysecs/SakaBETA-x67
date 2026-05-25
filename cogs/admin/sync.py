@@ -28,7 +28,7 @@ class SakaCoreAdmin(commands.Cog):
             elif escopo == "global":
                 await self._sync_global(ctx)
             elif escopo == "clear":
-                await self._sync_limpar(ctx)
+                await self._sync_clear(ctx)
                 
         except Exception as e:
             await self._handle_sync_error(ctx, e, escopo)
@@ -63,7 +63,7 @@ class SakaCoreAdmin(commands.Cog):
                f"Lembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus em outros servidores! 💅")
         await ctx.followup.send(msg, ephemeral=True)
 
-    async def _sync_limpar(self, ctx: commands.Context):
+    async def _sync_clear(self, ctx: commands.Context):
         guild = ctx.guild
         logger.info(f"🔄 Sincronização 'LIMPAR' iniciada em: {guild.name if guild else 'DM'}")
         
