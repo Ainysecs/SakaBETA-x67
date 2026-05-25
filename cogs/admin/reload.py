@@ -30,14 +30,30 @@ class Developer(commands.Cog):
         else:
             await ctx.typing()
 
+        current_ext = self.__module__  # Autodetecta o caminho atual ('cogs.admin.reload')
+
         try:
             if cog.lower() == "all":
                 extensions = list(self.bot.extensions.keys())
+                reloaded_count = 0
+
                 for ext in extensions:
+                    if ext == current_ext:
+                        continue  # Pula a si mesmo
+                    
                     await self.bot.reload_extension(ext)
-                msg = f"🔄 *Ufa...* Troquei de roupa e reiniciei todos os meus **{len(extensions)}** módulos. Vê se não quebra mais nada no meu código, ok? 💅"
+                    reloaded_count += 1
+                
+                msg = f"🔄 *Ufa...* Troquei de roupa e reiniciei **{reloaded_count}** módulos. (Ignorei a mim mesma para não quebrar nossa conversa! 😉)"
+            
             else:
                 cog_path = f"cogs.{cog}" if not cog.startswith("cogs.") else cog
+                
+                # Impede o reload manual deste arquivo específico
+                if cog_path == current_ext:
+                    await self._responder(ctx, "💢 B-Baka! Eu não posso recarregar a mim mesma enquanto conversamos, senão eu quebro! Não faça isso!")
+                    return
+
                 await self.bot.reload_extension(cog_path)
                 msg = f"✅ Tá, tá... Recarreguei o módulo `{cog_path}`. Satisfeito, seu nerd? 🙄"
 
@@ -54,11 +70,18 @@ class Developer(commands.Cog):
     # ==========================================
     @reload.autocomplete("cog")
     async def reload_autocomplete(self, interaction: discord.Interaction, current: str):
-        # Evita erro caso alguém consiga burlar a visualização
         if not await interaction.client.is_owner(interaction.user):
             return []
 
-        extensions = [ext.replace("cogs.", "") for ext in self.bot.extensions.keys()]
+        current_ext = self.__module__
+        
+        # Filtra as extensões para JÁ EXCLUIR este próprio módulo da lista de sugestões
+        extensions = [
+            ext.replace("cogs.", "") 
+            for ext in self.bot.extensions.keys() 
+            if ext != current_ext
+        ]
+        
         choices = [app_commands.Choice(name="all", value="all")]
         for ext in extensions:
             if current.lower() in ext.lower():
@@ -71,22 +94,18 @@ class Developer(commands.Cog):
     # ==========================================
     @reload.error
     async def reload_error(self, ctx: commands.Context, error: commands.CommandError):
-        # Se quem usou não for o dono do bot
         if isinstance(error, commands.NotOwner):
             if ctx.interaction:
-                # Se tentou pelo menu de Slash
                 await ctx.interaction.response.send_message(
                     "💢 Tira as mãos daí! Só o meu criador pode mexer nas minhas configurações internas!",
                     ephemeral=True
                 )
             else:
-                # Se tentou por prefixo (!reload), apenas ignora silenciosamente
                 pass
         else:
             logger.error(f"Erro no reload: {error}", exc_info=True)
             msg = "❌ Ocorreu um erro ao processar o comando de desenvolvedor."
             
-            # Checagem segura caso já tenha passado pelo defer
             if ctx.interaction:
                 if getattr(ctx.interaction.response, 'is_done', lambda: False)():
                     await ctx.interaction.followup.send(msg, ephemeral=True)
@@ -94,7 +113,6 @@ class Developer(commands.Cog):
                     await ctx.interaction.response.send_message(msg, ephemeral=True)
             else:
                 await ctx.reply(msg)
-
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Developer(bot))
