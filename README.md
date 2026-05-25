@@ -28,4 +28,4 @@
 | `/ai` | Interação com IA (texto e imagem). | — |
 
 > ℹ️ **Nota de Compatibilidade:** Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
-> Se encontrar comandos duplicados, use `/sync escopo: limpar`.
+> Se encontrar comandos duplicados, use `/sync limpar`.
