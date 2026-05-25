@@ -29,7 +29,7 @@ class NerdsModulo(commands.Cog):
             except discord.HTTPException:
                 pass
                 
-            try:
+            tray:
                 if ctx.guild:
                     await ctx.message.delete()
             except discord.HTTPException:
