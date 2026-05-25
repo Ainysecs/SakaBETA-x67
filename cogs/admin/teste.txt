@@ -1,8 +1,8 @@
 #anotações dos testes. até eu achar algum problema, se manterá apenas com as porcentagens (progresso)
 
-cogs_manager - [100%]
+cogs_manager - [100%] - não mude mais nada
 members - []
-reload - [30%]
+reload - [100%] - não mude mais nada
 support - []
-sync - [30%]
+sync - [100%] - não mude mais nada.
 system_status - [100%] - não mude mais nada.
