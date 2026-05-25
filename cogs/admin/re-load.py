@@ -1,5 +1,4 @@
 import logging
-import sys
 import importlib
 import traceback
 import discord
@@ -17,6 +16,10 @@ class Developer(commands.Cog):
         Helper para responder ephemeral no slash e normal no prefixo.
         INCLUI: Proteção absoluta contra internet oscilando (Erro 50035).
         """
+        # Limita o tamanho da mensagem para evitar o limite de 2000 caracteres do Discord
+        if len(mensagem) > 2000:
+            mensagem = mensagem[:1990] + "..."
+
         if ctx.interaction:
             if ctx.interaction.response.is_done():
                 await ctx.interaction.followup.send(mensagem, ephemeral=True)
@@ -31,6 +34,17 @@ class Developer(commands.Cog):
                 else:
                     raise e
 
+    def _formatar_traceback(self, erro: Exception) -> str:
+        """Extrai o traceback de forma segura e evita quebra de markdown."""
+        tb = "".join(traceback.format_exception(type(erro), erro, erro.__traceback__))
+        # Substitui crases para não quebrar o bloco ```py do Discord
+        tb = tb.replace("```", "'''").replace("`", "'")
+        
+        # Corta deixando espaço seguro para a mensagem da bot
+        if len(tb) > 1600:
+            tb = tb[:1600] + "\n\n[... O erro era grande demais e foi cortado por segurança ...]"
+        return tb
+
     # ==========================================
     # COMANDO HÍBRIDO ÚNICO
     # ==========================================
@@ -38,7 +52,7 @@ class Developer(commands.Cog):
     @app_commands.describe(cog="Nome do módulo (ou 'all' para todos)")
     @commands.is_owner()
     async def reload(self, ctx: commands.Context, cog: str = "all"):
-        
+
         if ctx.interaction:
             await ctx.interaction.response.defer(ephemeral=True)
         else:
@@ -46,66 +60,66 @@ class Developer(commands.Cog):
 
         current_ext = self.__module__
         importlib.invalidate_caches()
-        modulo_foco = cog 
+        
+        # --- LÓGICA PARA RECARREGAR TODOS OS MÓDULOS ---
+        if cog.lower() == "all":
+            extensions = list(self.bot.extensions.keys())
+            sucessos = 0
+            falhas = []
+
+            for ext in extensions:
+                if ext == current_ext:
+                    continue 
+                try:
+                    await self.bot.reload_extension(ext)
+                    sucessos += 1
+                except Exception as e:
+                    erro_real = getattr(e, 'original', e)
+                    falhas.append(f"❌ `{ext}`: {type(erro_real).__name__}")
+                    logger.error(f"Falha ao recarregar {ext}: {e}", exc_info=True)
+
+            msg = f"🔄 *Ufa...* Troquei de roupa e reiniciei **{sucessos}** módulos. (E óbvio que ignorei a mim mesma! 😉)"
+            if falhas:
+                msg += "\n\n💢 M-Mas olha aqui! Alguns módulos estão quebrados, conserta isso logo:\n" + "\n".join(falhas)
+            
+            await self._responder(ctx, msg)
+            return
+
+        # --- LÓGICA PARA RECARREGAR UM MÓDULO ESPECÍFICO ---
+        cog_limpo = cog.replace("cog:", "").strip()
+        cog_path = f"cogs.{cog_limpo}" if not cog_limpo.startswith("cogs.") else cog_limpo
+
+        if cog_path == current_ext:
+            await self._responder(ctx, "`💢 B-Baka! Eu não posso recarregar a mim mesma enquanto conversamos, senão eu desmaio no meio da frase! Não faça isso!`")
+            return
 
         try:
-            if cog.lower() == "all":
-                extensions = list(self.bot.extensions.keys())
-                reloaded_count = 0
-
-                for ext in extensions:
-                    if ext == current_ext:
-                        continue 
-                    
-                    modulo_foco = ext
-                    await self.bot.reload_extension(ext)
-                    reloaded_count += 1
-                
-                msg = f"🔄 *Ufa...* Troquei de roupa e reiniciei **{reloaded_count}** módulos de uma vez. (E óbvio que ignorei a mim mesma para não quebrar nossa conversa! 😉)"
-            
-            else:
-                cog_limpo = cog.replace("cog:", "").strip()
-                cog_path = f"cogs.{cog_limpo}" if not cog_limpo.startswith("cogs.") else cog_limpo
-                modulo_foco = cog_path
-                
-                if cog_path == current_ext:
-                    await self._responder(ctx, "`💢 B-Baka! Eu não posso recarregar a mim mesma enquanto conversamos, senão eu desmaio no meio da frase! Não faça isso!`")
-                    return
-
-                await self.bot.reload_extension(cog_path)
-                msg = f"✅ Tá, tá... Recarreguei o módulo `{cog_path}`. Satisfeito, seu nerd? 🙄"
-
+            await self.bot.reload_extension(cog_path)
+            msg = f"✅ Tá, tá... Recarreguei o módulo `{cog_path}`. Satisfeito, seu nerd? 🙄"
             await self._responder(ctx, msg)
-            logger.info(f"🔄 Reload concluído: {cog} por {ctx.author.name}")
+            logger.info(f"🔄 Reload concluído: {cog_path} por {ctx.author.name}")
 
         except commands.ExtensionNotLoaded:
-            await self._responder(ctx, f"💢 Esse módulo `{modulo_foco}` sequer foi carregado ainda! Não tente adivinhar nomes! Hmph!")
-        
+            await self._responder(ctx, f"💢 Esse módulo `{cog_path}` sequer foi carregado ainda! Não tente adivinhar nomes! Hmph!")
+
         except commands.ExtensionNotFound:
-            await self._responder(ctx, f"🔍 Procurei em todo o projeto e não achei nenhum módulo chamado `{modulo_foco}`. Digitou certo?")
-        
+            await self._responder(ctx, f"🔍 Procurei em todo o projeto e não achei nenhum módulo chamado `{cog_path}`. Digitou certo?")
+
+        except commands.NoEntryPointError:
+            await self._responder(ctx, f"❌ B-Baka! Você esqueceu de colocar a função `async def setup(bot):` no final do módulo `{cog_path}`!")
+
         except commands.ExtensionFailed as e:
-            # Captura a falha e extrai o traceback real
             erro_real = e.original if hasattr(e, 'original') else e
-            tb = "".join(traceback.format_exception(type(erro_real), erro_real, erro_real.__traceback__))
-            
-            # Corta o texto se passar do limite do Discord (2000 chars)
-            if len(tb) > 1700:
-                tb = tb[:1700] + "\n\n[... O erro era grande demais e foi cortado por segurança ...]"
-
-            error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{modulo_foco}`:\n```py\n{tb}\n```"
+            tb = self._formatar_traceback(erro_real)
+            error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{cog_path}`:\n```py\n{tb}\n```"
             await self._responder(ctx, error_msg)
-            logger.error(f"Falha crítica de inicialização em {modulo_foco}: {e}", exc_info=True)
-            
+            logger.error(f"Falha crítica de inicialização em {cog_path}: {e}", exc_info=True)
+
         except Exception as e:
-            # Fallback para qualquer outro erro imprevisto
-            tb = "".join(traceback.format_exception(type(e), e, e.__traceback__))
-            if len(tb) > 1700:
-                tb = tb[:1700] + "\n\n[... Erro cortado por segurança ...]"
-
-            error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{modulo_foco}`:\n```py\n{tb}\n```"
+            tb = self._formatar_traceback(e)
+            error_msg = f"❌ Ocorreu um erro bizarro que nem eu entendi em `{cog_path}`:\n```py\n{tb}\n```"
             await self._responder(ctx, error_msg)
-            logger.error(f"Erro de reload no módulo {modulo_foco}: {e}", exc_info=True)
+            logger.error(f"Erro imprevisto de reload no módulo {cog_path}: {e}", exc_info=True)
 
     # ==========================================
     # AUTOCOMPLETE
@@ -116,18 +130,19 @@ class Developer(commands.Cog):
             return []
 
         current_ext = self.__module__
-        extensions = [
-            ext.replace("cogs.", "") 
-            for ext in self.bot.extensions.keys() 
-            if ext != current_ext
-        ]
-        
+        # Otimizado com generator e filtro de limite de 25 opções mais cedo
         choices = [app_commands.Choice(name="all", value="all")]
-        for ext in extensions:
-            if current.lower() in ext.lower():
-                choices.append(app_commands.Choice(name=ext, value=ext))
+        
+        for ext in self.bot.extensions.keys():
+            if ext == current_ext:
+                continue
+            ext_limpo = ext.replace("cogs.", "")
+            if current.lower() in ext_limpo.lower():
+                choices.append(app_commands.Choice(name=ext_limpo, value=ext_limpo))
+                if len(choices) == 25:
+                    break
 
-        return choices[:25]
+        return choices
 
     # ==========================================
     # TRATAMENTO DE ERROS DE PERMISSÃO/ARGUMENTO
@@ -140,7 +155,7 @@ class Developer(commands.Cog):
             await self._responder(ctx, "💢 B-baka! Me diz qual módulo eu devo recarregar ou escreve `all`!")
         else:
             logger.error(f"Erro no comando reload: {error}", exc_info=True)
-            await self._responder(ctx, "❌ Ocorreu um erro interno horrível ao processar o comando de desenvolvedor. Olha o console.")
+            await self._responder(ctx, "❌ Ocorreu um erro interno horrível ao processar o comando. Olha o console.")
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(Developer(bot))
