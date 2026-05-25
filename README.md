@@ -2,7 +2,7 @@
 
 ### ⚙️ Administração (Sistema)
 | Comando | Descrição | Escopo |
-| :--- | :--- | :---: |
+| :---: | :--- | :---: |
 | `/sync` | Sincronização e limpeza do cache de comandos. | `⚡ Hybrid` |
 | `/reload` | Recarrega módulos (Cogs) em tempo de execução. | `⚡ Hybrid` |
 | `/cogs` | Monitoramento e status dos módulos. | `⚡ Hybrid` |
@@ -10,13 +10,13 @@
 
 ### 🛡️ Moderação (Servidor)
 | Comando | Descrição | Escopo |
-| :--- | :--- | :---: |
+| :---: | :--- | :---: |
 | `/clear` | Limpeza de histórico de mensagens. | — |
 | `/member` | Gestão de membros (add, remove, edit, list). | — |
 
 ### 🧩 Extras & Utilidades
 | Comando | Descrição | Escopo |
-| :--- | :--- | :---: |
+| :---: | :--- | :---: |
 | `/help` | Mostra todos os conandos do bot. | `⚡ Hybrid` |
 | `/support` | Canal de "atendimento" (SAC). | — |
 | `/nerdscmd` | Mural de informações dos Nerds. | — |
@@ -25,7 +25,7 @@
 
 ### 🌐 Área Pública (Comunitários)
 | Comando | Descrição | Escopo |
-| :--- | :--- | :---: |
+| :---: | :--- | :---: |
 | `/ai` | Interação com IA (texto e imagem). | — |
 
 > ℹ️ **Nota de Compatibilidade:** Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
