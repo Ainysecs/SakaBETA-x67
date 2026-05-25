@@ -89,9 +89,6 @@ class SakaCoreAdmin(commands.Cog):
         guild = ctx.guild
         logger.info(f"🔄 Sincronização 'CLEAR' iniciada em: {guild.name if guild else 'DM'}")
         
-        current_ext = self.__module__  # Autodetecta cogs.admin.sync
-        reload_ext = "cogs.admin.re-load"  # Aponta EXATAMENTE para o arquivo
-        
         # 1. Zera o servidor atual e força o Discord a engolir a árvore vazia
         if guild:
             self.bot.tree.clear_commands(guild=guild)
@@ -101,28 +98,7 @@ class SakaCoreAdmin(commands.Cog):
         self.bot.tree.clear_commands(guild=None)
         await self.bot.tree.sync(guild=None)
 
-        # 3. Preserva os comandos vitais de manutenção reinjetando-os no cache limpo
-        try:
-            # Mantém o próprio comando de sync ativo
-            await self.bot.reload_extension(current_ext)
-            
-            # Força o carregamento exato do seu arquivo re-load
-            try:
-                await self.bot.reload_extension(reload_ext)
-            except commands.ExtensionNotLoaded:
-                await self.bot.load_extension(reload_ext)
-            
-            logger.info("🧠 Módulos vitais de manutenção (sync / re-load) preservados com sucesso.")
-        except Exception as e:
-            logger.error(f"Erro ao tentar re-injetar comandos vitais no clear: {e}")
-
-        # 4. Sincroniza a árvore global NOVAMENTE
-        await self.bot.tree.sync(guild=None)
-
-        msg = ("🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\n"
-               "**✨ FERRAMENTAS PRESERVADAS:** Eu mantive meus comandos de `/sync` e `/reload` ativos na memória. "
-               "Você **NÃO** precisa me reiniciar no terminal! Basta usar `/reload all` (ou `!reload`) agora para que eu "
-               "recarregue todos os outros módulos de uma vez só! 💅")
+        msg = "🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord. 💅"
         await self._responder(ctx, msg)
 
     async def _sync_check(self, ctx: commands.Context):
