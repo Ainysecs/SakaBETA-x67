@@ -1,25 +1,31 @@
-# 🚀 Comandos da Saka (/ Slash Commands)
+## 🚀 Comandos da Saka (/ Slash Commands)
 
-### 🛠️ Área de Staff (Gerenciamento)
+### ⚙️ Administração (Sistema)
 | Comando | Descrição | Escopo |
 | :--- | :--- | :---: |
-| `/sync` | Sincroniza os comandos Slash no servidor. | `⚡ Legacy` |
-| `/reload [nome/all]` | Recarrega módulos (Cogs) sem reiniciar o bot. | `⚡ Legacy` |
-| `/cogs` | Painel de controle: Lista status dos módulos. | `⚡ Legacy` |
-| `/stats` | Verifica os sinais vitais do sistema (Render/Uptime). | `⚡ Legacy` |
-| `/member [opção]` | Gerencia a planilha de membros do servidor:<br>• `add` / `remove`: Adiciona ou remove membros.<br>• `edit`: Altera o nome, função e descrição do usuário.<br>• `list`: Exibe a listagem completa. | — |
-| `/support` | Abre o canal de atendimento (SAC). | — |
-| `/nerdscmd` | Exibe o mural dos Nerds. | — |
+| `/sync` | Sincronização e limpeza do cache de comandos. | `⚡ Hybrid` |
+| `/reload` | Recarrega módulos (Cogs) em tempo de execução. | `⚡ Hybrid` |
+| `/cogs` | Monitoramento e status dos módulos. | `⚡ Hybrid` |
+| `/stats` | Verificação de performance e uptime. | `⚡ Hybrid` |
+
+### 🛡️ Moderação (Servidor)
+| Comando | Descrição | Escopo |
+| :--- | :--- | :--- |
+| `/clear` | Limpeza de histórico de mensagens. | — |
+| `/member` | Gestão de membros (add, remove, edit, list). | — |
+| `/support` | Canal de atendimento técnico (SAC). | — |
+
+### 🧩 Extras & Utilidades
+| Comando | Descrição | Escopo |
+| :--- | :--- | :--- |
+| `/nerdscmd` | Mural de informações dos Nerds. | — |
 | `/btcmd` | Painel de ferramentas do Brawl Tools. | — |
 | `/gcmd` | Painel de comandos gerais. | — |
-| `/clear` | Limpa o histórico de mensagens do chat. | — |
-
-> ℹ️ **Nota de Compatibilidade:** Os comandos marcados com `⚡ Legacy` também respondem ao prefixo nativo `!` (ex: `!sync`), projetados para contingência.
 
 ### 🌐 Área Pública (Comunitários)
 | Comando | Descrição | Escopo |
-| :--- | :--- | :---: |
-| `/ai [texto]` | Envia perguntas ou mídias para a IA do Saka. | — |
+| :--- | :--- | :--- |
+| `/ai` | Interação com IA (texto e imagem). | — |
 
----
-Captura de métricas ativa • Total de Módulos: 11
+> ℹ️ **Nota de Compatibilidade:** Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
+> Se encontrar comandos duplicados, use `/sync escopo: limpar`.
