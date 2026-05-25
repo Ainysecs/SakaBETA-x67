@@ -1,0 +1,8 @@
+#anotações dos testes. até eu achar algum problema, se manterá apenas com as porcentagens (progresso)
+
+cogs_manager - 
+members - 
+reload - 
+support - 
+sync - 100%
+system_status - 
