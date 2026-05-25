@@ -1,0 +1,12 @@
+responses:
+  sem_chaves: "⚪ Esqueci de configurar as chaves... ou você esqueceu de me dar? 💢"
+  render_suspenso: "🔴 Suspenso"
+  render_ok: "🟢 Rodando Liso"
+  timeout: "⚠️ Timeout (Demorou a responder)"
+  fora_alcance: "⚠️ Fora de alcance"
+  sem_monitores: "⚠️ Não encontrei nenhum monitor. Você monitora algo ou só vive no caos? 🙄"
+  http_error: "🔴 Erro HTTP"
+
+errors:
+  sem_cargo: "❌ I-I-Ih! O que você está pensando?! Você não tem permissão para olhar meus sinais vitais! Saia daqui!! 💢😳"
+  not_owner: "I-I-Ih! O que você está pensando?! Isso é estritamente confidencial, você não é a liderança da SEO!! 💢😳"
