@@ -17,7 +17,7 @@ class Developer(commands.Cog):
         inclui proteção contra internet oscilando (Erro 50035).
         """
         if len(mensagem) > 2000:
-            mensagem = message[:1990] + "..."
+            mensagem = mensagem[:1990] + "..." # CORREÇÃO: Ajustado de 'message' para 'mensagem'
 
         if ctx.interaction:
             if ctx.interaction.response.is_done():
@@ -52,7 +52,8 @@ class Developer(commands.Cog):
     )
     # Esconde o comando globalmente de quem não tem permissão de Administrador na API do Discord
     @app_commands.default_permissions(administrator=True)
-    async def reload(self, ctx: commands.Context, cog: str = "all", sync_tree: bool = False):
+    async def reload(self, ctx: commands.Context, cog: str, sync_tree: bool = False):
+        # O parâmetro sync_tree é opcional (Default: False)
 
         if ctx.interaction:
             await ctx.interaction.response.defer(ephemeral=True)
@@ -87,7 +88,7 @@ class Developer(commands.Cog):
                     falhas.append(f"❌ `{ext}`: {type(erro_real).__name__}")
                     logger.error(f"[RELOAD ERROR] Falha ao recarregar a extensão '{ext}': {e}", exc_info=True)
 
-            msg = f"🔄 *Ufa...* Troquei de roupa e reiniciei **{sucessos}** módulos. (E óbvio que ignorei a mim mesma! 😉)"
+            msg = f"🔄 *Ufa...* Troquei de roupa e reiniciei **{sucessos}** módulos. (É óbvio que ignorei a mim mesma! 😉)"
             if falhas:
                 msg += "\n\n💢 M-Mas olha aqui! Alguns módulos estão quebrados, conserta isso logo:\n" + "\n".join(falhas)
 
@@ -188,6 +189,7 @@ class Developer(commands.Cog):
             logger.warning(f"[RELOAD NEGADO] Usuário não autorizado '{executor}' tentou usar o comando.")
             await self._responder(ctx, "💢 Tira as patas daí! Só o meu criador pode mexer nas minhas engrenagens e configurações internas! Hmph!")
         elif isinstance(error, commands.MissingRequiredArgument):
+            # Esta mensagem agora vai disparar lindamente se você usar !reload no chat de texto sem passar nada!
             await self._responder(ctx, "💢 B-baka! Me diz qual módulo eu devo recarregar ou escreve `all`!")
         else:
             logger.error(f"[RELOAD ERRO DESCONHECIDO] Falha no manipulador de erros do reload: {error}", exc_info=True)
