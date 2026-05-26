@@ -8,7 +8,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 * [📊 Integração com Google Sheets](#-integração-com-google-sheets)
 * [🚀 Hospedagem no Render](#-hospedagem-no-render)
 * [🛑 Erros Comuns](#-erros-comuns)
-    * [Falha Crítica ao carregar módulo (AttributeError)](#1-attributeerror))
+    * [Falha Crítica ao carregar módulo (AttributeError)](#1-attributeerror)
     * [ModuleNotFoundError](#2-modulenotfounderror)
     * [discord.errors.LoginFailure](#3-discorderrorsloginfailure)
 
