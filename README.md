@@ -38,7 +38,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | :---: | :--- | :---: |
 | `/help` | Lista de comandos. | `⚡ Hybrid` |
 | `/support` | Canal de atendimento (SAC). | `Slash Only` |
-| `/nerdscmd` | Mural dos Nerds. | `Slash Only` |
 | `/btcmd` | Brawl Tools. | `Slash Only` |
 | `/gcmd` | Comandos gerais. | `Slash Only` |
 
