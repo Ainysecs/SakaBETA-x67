@@ -13,7 +13,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
     * [ModuleNotFoundError](#2-modulenotfounderror)
     * [discord.errors.LoginFailure](#3-discorderrorsloginfailure)
     * [Interaction Already Acknowledged](#4-interaction-already-acknowledged)
-
+    * [Ignoring Exception in App Commands Tree](#5-ignoring-exception-in-app-commands-tree)
 ---
 
 ## 📊 Integração com Google Sheets
