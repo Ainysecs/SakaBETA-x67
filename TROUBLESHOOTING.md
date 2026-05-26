@@ -50,6 +50,7 @@ Se houver incompatibilidade de bibliotecas, force a versão no painel do Render:
 * **Solução:** - Verifique se você renomeou o `.env.example` para `.env`.
     - Confira se a variável mencionada no erro está presente no arquivo.
     - Reinicie o bot para garantir o carregamento das novas variáveis.
+    - Verifique se o arquivo está no local correto ou se o caminho dentro do código do módulo está de acordo.
 
 ### 2. `ModuleNotFoundError`
 * **Causa:** Dependência não instalada no ambiente.
