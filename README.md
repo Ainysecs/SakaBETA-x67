@@ -14,7 +14,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 ## 🚀 Comandos da Saka
 
 ### ⚙️ Administração (Sistema)
-*Painel de controle técnico para gerir o núcleo do bot. Permite atualizar configurações em tempo real e monitorizar o desempenho da aplicação.*
+*Painel de controle técnico para gerir o núcleo do bot. Permite atualizar configurações em tempo real e monitorar o desempenho dos módulos.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
