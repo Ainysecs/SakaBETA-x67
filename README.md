@@ -14,7 +14,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 ## 🚀 Comandos da Saka
 
 ### ⚙️ Administração (Sistema)
-*Estes comandos possuem suporte híbrido: funcionam com **Slash Commands (/ )** e **Prefixo (!)**.*
+*Painel de controle técnico para gerir o núcleo do bot. Permite atualizar configurações em tempo real e monitorizar o desempenho da aplicação.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
@@ -24,7 +24,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | `/stats` | Performance e uptime. | `⚡ Hybrid` |
 
 ### 🛡️ Moderação (Servidor)
-*Comandos de uso exclusivo via **Slash Commands (/)**.*
+*Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura, agilizando as tarefas diárias de moderação.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
@@ -32,7 +32,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | `/member` | Gestão de membros. | `Slash Only` |
 
 ### 🧩 Extras & Utilidades
-*Comandos de uso exclusivo via **Slash Commands (/)**.*
+*Sistemas auxiliares, integrações de APIs externas e painéis interativos criados para facilitar o suporte e o dia a dia dos membros.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
@@ -42,7 +42,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | `/gcmd` | Comandos gerais. | `Slash Only` |
 
 ### 🌐 Área Pública (Comunitários)
-*Comandos de uso exclusivo via **Slash Commands (/)**.*
+*Recursos interativos e de entretenimento focados no utilizador final.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
