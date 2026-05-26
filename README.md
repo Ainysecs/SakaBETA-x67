@@ -85,7 +85,7 @@ cp config/.env.example .env
 
 ---
 
-❓ Problemas ou Dúvidas?
+### ❓ Problemas ou Dúvidas?
    Se você tiver dificuldades com as credenciais do Google Sheets, variáveis no Render ou outras coisas? consulte o Guia de Resolução de Problemas (`TROUBLESHOOTING.md`) para ver as instruções detalhadas.
 
 ---
