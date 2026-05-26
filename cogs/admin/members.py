@@ -188,7 +188,7 @@ class GerenciadorMembros(commands.Cog):
         final_f = nova_funcao or old.get('FUNCAO', '')
         final_d = nova_descricao or old.get('DESCRICAO', '')
 
-        # CORREÇÃO: Atualizando as colunas exatas (A, B e H) para não desmanchar a planilha.
+        # colunas exatas (A, B e H) para não desmanchar a planilha.
         await asyncio.to_thread(self.ws.update, f"A{celula.row}", [[final_n]])
         await asyncio.to_thread(self.ws.update, f"B{celula.row}", [[final_f]])
         await asyncio.to_thread(self.ws.update, f"H{celula.row}", [[final_d]])
