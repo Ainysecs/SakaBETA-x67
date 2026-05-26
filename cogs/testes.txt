@@ -2,9 +2,9 @@
 
 v2.0
 [ai_chat] --> 0%
-[system_commands] --> 100%
-[clear] --> 100%
-[help] --> 100%
+[system_commands] --> 0%
+[clear] --> 0%
+[help] --> 0%
 
 --------
 [cogs_manager] --> 100%
