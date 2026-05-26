@@ -26,14 +26,13 @@ class ViewSAC(ui.View):
 class Support(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.admin_role_id = int(os.getenv('ADMIN_ROLE_ID', 0))
 
     async def cog_load(self):
         self.bot.add_view(ViewSAC(self.bot))
 
     @app_commands.command(name="support", description="[ADMIN] Inicia o painel de suporte")
-    @app_commands.default_permissions(administrator=True) # <-- CORREÇÃO: Oculta o comando visualmente de membros comuns
-    @app_commands.checks.has_role(int(os.getenv('ROLE_ID', 0))) # Mantém a checagem extra de segurança no backend
+    @app_commands.default_permissions(administrator=True) 
+    @app_commands.checks.has_role(int(os.getenv('ROLE_ID', 0)))
     async def support(self, interaction: discord.Interaction):
         canal_id = int(os.getenv('SUPPORT_CHANNEL_ID', '0'))
 
