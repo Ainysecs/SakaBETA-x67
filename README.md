@@ -29,5 +29,5 @@
 | `/ai` | Interação com IA (texto e imagem). | — |
 
 > ℹ️ **Nota de Compatibilidade:** Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
-> Se encontrar comandos duplicados, use `/sync limpar`.
+> Se encontrar comandos duplicados, use `!sync clear` e depois `!reload all`.
 > Caso queira consultar toda a lista de comandos, use `/help`.
