@@ -11,7 +11,7 @@ Este guia centraliza todas as configurações avançadas, comportamentos especí
 * **Como configurar corretamente:** 1. Abra o arquivo `.json` gerado pelo console do Google Cloud no seu computador.
     2. Copie todo o conteúdo em formato de texto dele (toda a estrutura de chaves `{...}`).
     3. Cole esse bloco inteiro de texto diretamente como uma string de linha única dentro da variável correspondente no seu arquivo `.env` local ou no painel de Environment Variables da sua hospedagem.
-       * *Exemplo:* `GOOGLE_CREDS='{"type": "service_account", "project_id": "..."}'`
+       * *Exemplo:* `GOOGLE_CREDENTIALS='{"type": "service_account", "project_id": "..."}'`
 
 ---
 
