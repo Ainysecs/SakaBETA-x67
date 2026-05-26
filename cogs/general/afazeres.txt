@@ -1,1 +1,0 @@
-mesclar esses dois códigos em uma coisa só e depois mover para a subpasta "admin". texto deverá ser levado ao "config"
