@@ -47,7 +47,8 @@ Se houver incompatibilidade de bibliotecas, force a versão no painel do Render:
 **Mensagem:** `Extension '{modulo}' raised an error: AttributeError: Configuração '{caminho}' não existe.`
 
 * **Causa:** O código tentou acessar uma chave de configuração que não existe no seu arquivo `.env` ou o arquivo de config não foi carregado.
-* **Solução:** - Verifique se você renomeou o `.env.example` para `.env`.
+* **Solução:** 
+    - Verifique se você renomeou o `.env.example` para `.env`.
     - Confira se a variável mencionada no erro está presente no arquivo.
     - Reinicie o bot para garantir o carregamento das novas variáveis.
     - Verifique se o arquivo está no local correto ou se o caminho dentro do código do módulo está de acordo.
