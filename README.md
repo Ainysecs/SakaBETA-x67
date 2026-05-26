@@ -85,15 +85,8 @@ cp config/.env.example .env
 
 ---
 
-## ⚠️ Avisos Importantes & Dicas
-
-### 📊 Integração com Google Sheets
-*   **Sem arquivos físicos:** Por questões de segurança (especialmente no Render), **não** envie o arquivo `credenciais.json` para o repositório. 
-*   **Como configurar:** Abra o JSON gerado pelo Google, copie todo o seu conteúdo e cole-o diretamente como uma string dentro da variável correspondente no seu arquivo `.env` (ou no painel de Environment Variables do Render).
-
-### 🚀 Hospedagem no Render
-*   **Sistemas Efêmeros:** O Render apaga arquivos locais temporários a cada reinicialização. Por isso, toda e qualquer configuração ou dado persistente deve ser salvo em variáveis de ambiente, nunca em arquivos locais como `.txt` ou `.json`.
-* **Versão do Python (Apenas no Render):** Caso julgue necessário forçar a versão na hospedagem, defina a Environment Variable `PYTHON_VERSION` como `3.14.3` na aba **Environment** do painel do Render. Localmente, o projeto rodará com a versão do Python instalada na sua máquina.
+❓ Problemas ou Dúvidas?
+   Se você tiver dificuldades com as credenciais do Google Sheets, variáveis no Render ou outras coisas? consulte o Guia de Resolução de Problemas (`TROUBLESHOOTING.md`) para ver as instruções detalhadas.
 
 ---
 
