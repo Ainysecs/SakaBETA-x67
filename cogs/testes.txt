@@ -1,5 +1,6 @@
 #anotações dos testes. se não houver observações sobre um módulo específico, considere-o pronto.
 
+v2.0
 [ai_chat] --> 0%
 [system_commands] --> 100%
 [clear] --> 100%
