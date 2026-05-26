@@ -14,7 +14,7 @@ class PaginatorView(discord.ui.View):
         super().__init__(timeout=180)
         self.embeds = embeds
         self.current_page = 0
-        
+
         if len(embeds) <= 1:
             self.clear_items()
 
@@ -43,12 +43,12 @@ class GerenciadorMembros(commands.Cog):
         self.gc = None
         self.sh = None
         self.ws = None
-        
+
         # SISTEMA DE CACHE LOCAL
         self._cache = []
         self._cache_carregado = False
-        
-        # LINK DO MASCOTE - Coloque o link da imagem aqui
+
+        # LINK DO MASCOTE
         self.mascote_url = "https://i.pinimg.com/736x/30/e1/1c/30e11c78a6661cd42dd1f5390aa4bbd3.jpg"
 
         # CARREGAMENTO DO ARQUIVO DE IDIOMA/FALAS
@@ -71,7 +71,7 @@ class GerenciadorMembros(commands.Cog):
             self.gc = await asyncio.to_thread(gspread.service_account, filename=caminho_credenciais)
             self.sh = await asyncio.to_thread(self.gc.open, 'NerdsSEDEXO')
             self.ws = await asyncio.to_thread(self.sh.worksheet, 'Membros')
-            
+
             await self._atualizar_cache()
             print("[SISTEMA MEMBERS] Conexão com Google Sheets estabelecida e cache alimentado!")
         except Exception as e:
@@ -80,7 +80,11 @@ class GerenciadorMembros(commands.Cog):
     async def _atualizar_cache(self):
         """Baixa os dados mais recentes da planilha para a memória."""
         if self.ws:
-            self._cache = await asyncio.to_thread(self.ws.get_all_records)
+            # Forçando os cabeçalhos para evitar o erro de colunas mescladas/vazias
+            self._cache = await asyncio.to_thread(
+                self.ws.get_all_records, 
+                expected_headers=['MEMBRO', 'FUNCAO', 'DESCRICAO']
+            )
             self._cache_carregado = True
 
     # Somente quem tem "Gerenciar Servidor" vê os comandos
@@ -114,16 +118,16 @@ class GerenciadorMembros(commands.Cog):
                 nome = linha.get('MEMBRO', 'Desconhecido')
                 funcao = linha.get('FUNCAO', 'Sem Função')
                 desc = linha.get('DESCRICAO', '...')
-                
+
                 if funcao not in categorias: categorias[funcao] = []
                 categorias[funcao].append(f"**{nome}**\n*{desc}*")
 
             embeds = []
             titulo = self.locales.get('messages', {}).get('list_title', "🤓 Os Nerds do Grupo")
-            
+
             current_embed = discord.Embed(title=titulo, color=0x2b2d31)
             current_embed.set_thumbnail(url=self.mascote_url)
-            
+
             field_count = 0
             for funcao, membros in categorias.items():
                 if field_count >= 4:
@@ -131,7 +135,7 @@ class GerenciadorMembros(commands.Cog):
                     current_embed = discord.Embed(title=f"{titulo} (Continuação)", color=0x2b2d31)
                     current_embed.set_thumbnail(url=self.mascote_url)
                     field_count = 0
-                
+
                 current_embed.add_field(name=funcao, value="\n\n".join(membros), inline=True)
                 field_count += 1
 
@@ -152,7 +156,11 @@ class GerenciadorMembros(commands.Cog):
     @member_group.command(name="add", description="[ADMIN] Adiciona um novo membro.")
     async def add(self, interaction: discord.Interaction, nome: str, funcao: str, descricao: str):
         await interaction.response.defer(ephemeral=True)
-        await asyncio.to_thread(self.ws.append_row, [nome, funcao, descricao])
+        
+        # Pulando as colunas mescladas C até G. O H vira a posição da Descrição.
+        linha_insercao = [nome, funcao, "", "", "", "", "", descricao]
+        await asyncio.to_thread(self.ws.append_row, linha_insercao)
+        
         await self._atualizar_cache()
         await interaction.followup.send(f"✅ **{nome}** foi enviado para o Mural da Vergonha.")
 
@@ -173,15 +181,18 @@ class GerenciadorMembros(commands.Cog):
         celula = await asyncio.to_thread(self.ws.find, nome_atual, in_column=1)
         if not celula: return await interaction.followup.send("❌ Não achei esse nerd.")
 
-        # Lógica de atualização simplificada
         await self._atualizar_cache()
         old = next((r for r in self._cache if str(r.get('MEMBRO')).lower() == nome_atual.lower()), {})
-        
+
         final_n = novo_nome or nome_atual
         final_f = nova_funcao or old.get('FUNCAO', '')
         final_d = nova_descricao or old.get('DESCRICAO', '')
 
-        await asyncio.to_thread(self.ws.update, f"A{celula.row}:C{celula.row}", [[final_n, final_f, final_d]])
+        # CORREÇÃO: Atualizando as colunas exatas (A, B e H) para não desmanchar a planilha.
+        await asyncio.to_thread(self.ws.update, f"A{celula.row}", [[final_n]])
+        await asyncio.to_thread(self.ws.update, f"B{celula.row}", [[final_f]])
+        await asyncio.to_thread(self.ws.update, f"H{celula.row}", [[final_d]])
+        
         await self._atualizar_cache()
         await interaction.followup.send(f"📝 Dados de **{nome_atual}** atualizados.")
 
