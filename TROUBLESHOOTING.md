@@ -19,7 +19,7 @@ Este guia centraliza todas as configurações avançadas, comportamentos especí
 
 ### 1. Sistemas de Arquivos Efêmeros
 O Render opera em contêineres que limpam o armazenamento interno local toda vez que o serviço é reiniciado, atualizado ou entra em modo de repouso (*sleep*). 
-* **Regra de Ouro:** Nunca configure o bot para salvar dados persistentes (como logs em `.txt`, históricos em `.json` ou bancos de dados locais `.sqlite`) no disco local. 
+* **Regra:** Nunca configure o bot para salvar dados persistentes (como logs em `.txt`, históricos em `.json` ou bancos de dados locais `.sqlite`) no disco local. 
 * **Solução:** Toda e qualquer informação que precise sobreviver a reinicializações deve ser enviada e gerenciada via banco de dados externo ou através da API do Google Sheets.
 
 ### 2. Forçar Versão do Python (Se necessário)
