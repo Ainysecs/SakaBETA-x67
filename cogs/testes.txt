@@ -1,9 +1,9 @@
 #anotações dos testes. se não houver observações sobre um módulo específico, considere-o pronto.
 
 [ai_chat] --> 0%
-[system_commands] --> 0%
-[clear] --> 0%
-[help] --> 0%
+[system_commands] --> 100%
+[clear] --> 100%
+[help] --> 100%
 
 --------
 [cogs_manager] --> 100%
