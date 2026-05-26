@@ -17,7 +17,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 *Estes comandos possuem suporte híbrido: funcionam com **Slash Commands (/ )** e **Prefixo (!)**.*
 
 | Comando | Descrição | Modo |
-| :---: | :--- | :--- |
+| :---: | :--- | :---: |
 | `/sync` | Sincronização e limpeza do cache. | `⚡ Hybrid` |
 | `/reload` | Recarrega módulos (Cogs). | `⚡ Hybrid` |
 | `/cogs` | Monitoramento dos módulos. | `⚡ Hybrid` |
@@ -27,7 +27,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 *Comandos de uso exclusivo via **Slash Commands (/)**.*
 
 | Comando | Descrição | Modo |
-| :---: | :--- | :--- |
+| :---: | :--- | :---: |
 | `/clear` | Limpeza de histórico. | `Slash Only` |
 | `/member` | Gestão de membros. | `Slash Only` |
 
@@ -35,7 +35,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 *Comandos de uso exclusivo via **Slash Commands (/)**.*
 
 | Comando | Descrição | Modo |
-| :---: | :--- | :--- |
+| :---: | :--- | :---: |
 | `/help` | Lista de comandos. | `⚡ Hybrid` |
 | `/support` | Canal de atendimento (SAC). | `Slash Only` |
 | `/nerdscmd` | Mural dos Nerds. | `Slash Only` |
@@ -46,7 +46,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 *Comandos de uso exclusivo via **Slash Commands (/)**.*
 
 | Comando | Descrição | Modo |
-| :---: | :--- | :--- |
+| :---: | :--- | :---: |
 | `/ai` | Interação com IA (texto/imagem). | `Slash Only` |
 
 ---
@@ -75,5 +75,5 @@ Caso queira executar este projeto localmente:
    python3 main.py
 
 ### 📝 Contribuição
-*Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!*
+Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
 
