@@ -70,8 +70,8 @@ Caso queira executar este projeto localmente:
 3. Configure seu arquivo .env com as credenciais.
 
 4. Inicie o bot:
-```bash
    python3 main.py
+```bash
 
 ### 📝 Contribuição
 Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
