@@ -83,7 +83,7 @@ cp config/.env.example .env
 
 4. Inicie o bot:
 ```bash
-   python3 main.py
+   python3 saka.py
 ```
 
 ### 📝 Contribuição
