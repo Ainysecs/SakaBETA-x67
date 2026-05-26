@@ -1,5 +1,3 @@
-# 🏠 Sumário
-
 # ⚠️ Resolução de Problemas & Avisos Importantes (Saka Bot)
 
 Este guia centraliza configurações avançadas, comportamentos de hospedagem e soluções rápidas para erros conhecidos.
@@ -27,7 +25,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 3. No seu `.env` ou painel da hospedagem, cole o bloco como uma string de linha única:
    * *Exemplo:* `GOOGLE_CREDENTIALS={"type": "service_account", ...}`
 
-[ 🏠 Voltar ao Sumário ](#-🏠-Sumário)
+[ 🏠 Voltar ao Sumário ](#-Sumário)
 ---
 
 ## 🚀 Hospedagem no Render
