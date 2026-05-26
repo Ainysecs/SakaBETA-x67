@@ -1,3 +1,5 @@
+# 🏠 Sumário
+---
 # ⚠️ Resolução de Problemas & Avisos Importantes (Saka Bot)
 
 Este guia centraliza configurações avançadas, comportamentos de hospedagem e soluções rápidas para erros conhecidos.
@@ -25,6 +27,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 3. No seu `.env` ou painel da hospedagem, cole o bloco como uma string de linha única:
    * *Exemplo:* `GOOGLE_CREDENTIALS={"type": "service_account", ...}`
 
+[ 🏠 Voltar ao Sumário ](#-sumário)
 ---
 
 ## 🚀 Hospedagem no Render
@@ -39,6 +42,7 @@ Se houver incompatibilidade de bibliotecas, force a versão no painel do Render:
 1. Vá em **Environment** -> **Add Environment Variable**.
 2. **Key:** `PYTHON_VERSION` | **Value:** `3.14.3`
 
+[ 🏠 Voltar ao Sumário ](#-sumário)
 ---
 
 ## 🛑 Erros Comuns
@@ -60,3 +64,7 @@ Se houver incompatibilidade de bibliotecas, force a versão no painel do Render:
 ### 3. `discord.errors.LoginFailure`
 * **Causa:** Token do bot inválido ou expirado.
 * **Solução:** Gere um novo token no [Discord Developer Portal](https://discord.com/developers/applications) e atualize a variável `DISCORD_TOKEN`.
+
+[ 🏠 Voltar ao Sumário ](#-sumário)
+---
+
