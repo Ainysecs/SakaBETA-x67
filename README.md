@@ -57,9 +57,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 ---
 
 ## 🛠️ Como Instalar
-Caso queira executar este projeto localmente:
-
-## 🛠️ Como Instalar
 
 Caso queira executar este projeto localmente:
 
@@ -87,5 +84,6 @@ cp config/.env.example .env
 ```
 
 ### 📝 Contribuição
+
 Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
 
