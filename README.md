@@ -60,16 +60,20 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 ## 🛠️ Como Instalar
 Caso queira executar este projeto localmente:
 
-```
 1. Clone o repositório:
+```bash
    git clone [https://github.com/Ainysecs/SakaBOT.git](https://github.com/Ainysecs/SakaBOT.git)
+```
 
 2. Instale as dependências:
+```bash
    pip install -r requirements.txt
+```
 
 3. Configure seu arquivo .env com as credenciais.
 
 4. Inicie o bot:
+```bash
    python3 main.py
 ```
 
