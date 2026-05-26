@@ -124,16 +124,6 @@ class GerenciadorMembros(commands.Cog):
             if not registros:
                 return await interaction.followup.send("🌵 A lista está vazia.")
 
-            # Agrupamento por Função
-            categorias = {}
-            for linha in registros:
-                nome = linha.get('MEMBRO', 'Desconhecido')
-                funcao = linha.get('FUNCAO', 'Sem Função')
-                desc = linha.get('DESCRICAO', '...')
-
-                if funcao not in categorias: categorias[funcao] = []
-                categorias[funcao].append(f"**{nome}**\n*{desc}*")
-
             embeds = []
             titulo = self.locales.get('messages', {}).get('list_title', "🤓 Os Nerds do Grupo")
 
@@ -141,14 +131,24 @@ class GerenciadorMembros(commands.Cog):
             current_embed.set_thumbnail(url=self.mascote_url)
 
             field_count = 0
-            for funcao, membros in categorias.items():
+            for linha in registros:
+                nome = linha.get('MEMBRO', 'Desconhecido')
+                funcao = linha.get('FUNCAO', 'Sem Função')
+                desc = linha.get('DESCRICAO', '...')
+
                 if field_count >= 4:
                     embeds.append(current_embed)
                     current_embed = discord.Embed(title=f"{titulo} (Continuação)", color=0x2b2d31)
                     current_embed.set_thumbnail(url=self.mascote_url)
                     field_count = 0
 
-                current_embed.add_field(name=funcao, value="\n\n".join(membros), inline=True)
+                # Formatação Espaçada e Limpa (Nome -> Função -> Descrição)
+                # O '\u200b' cria uma linha em branco invisível para dar respiro visual
+                current_embed.add_field(
+                    name=f"👤 {nome}", 
+                    value=f"**{funcao}**\n*{desc}*\n\u200b", 
+                    inline=False
+                )
                 field_count += 1
 
             embeds.append(current_embed)
@@ -174,7 +174,7 @@ class GerenciadorMembros(commands.Cog):
             linha_insercao = [nome, funcao, "", "", "", "", "", descricao]
             await asyncio.to_thread(self.ws.append_row, linha_insercao)
             
-            # 2. Atualização de Memória Otimista (só roda se o Google aceitar)
+            # 2. Atualização de Memória Otimista
             novo_registro = {'MEMBRO': nome, 'FUNCAO': funcao, 'DESCRICAO': descricao}
             self._cache.append(novo_registro)
             self._cache_carregado = True
@@ -185,14 +185,10 @@ class GerenciadorMembros(commands.Cog):
             await interaction.followup.send(f"✅ **{nome}** foi enviado para o Mural da Vergonha.")
             
         except Exception as e:
-            # Captura a mensagem de erro do Google e transforma em string
             erro_msg = str(e).lower()
-            
-            # O Google retorna códigos de erro específicos ou palavras-chave quando a validação bloqueia
             if "validation" in erro_msg or "violates" in erro_msg or "400" in erro_msg:
                 await interaction.followup.send("🚨 **Acesso Negado!** A planilha rejeitou a entrada. Provavelmente o limite máximo de membros foi atingido. Demita alguém antes de tentar novamente!")
             else:
-                # Se for outro tipo de erro (ex: sem internet), ele mostra o erro real
                 await interaction.followup.send(f"❌ Ocorreu um erro inesperado ao conectar com a planilha: `{e}`")
 
     @member_group.command(name="remove", description="[ADMIN] Remove um membro.")
