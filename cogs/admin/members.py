@@ -167,7 +167,7 @@ class GerenciadorMembros(commands.Cog):
         else:
             await interaction.followup.send("❌ Membro não encontrado.")
 
-    @member_group.command(name="edit", description="Edita um membro.")
+    @member_group.command(name="edit", description="[ADMIN] Edita um membro.")
     async def edit(self, interaction: discord.Interaction, nome_atual: str, novo_nome: str = None, nova_funcao: str = None, nova_descricao: str = None):
         await interaction.response.defer(ephemeral=True)
         celula = await asyncio.to_thread(self.ws.find, nome_atual, in_column=1)
