@@ -2,6 +2,7 @@
 
 Este guia centraliza configurações avançadas, comportamentos de hospedagem e soluções rápidas para erros conhecidos.
 <div id="top"></div>
+
 ---
 
 ## 📌 Sumário
