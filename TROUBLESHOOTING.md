@@ -80,6 +80,17 @@ Processos Demorados: Se o comando realizar tarefas que demoram mais de 3 segundo
 
 * **Revisão de Fluxo:** Verifique se não há condicionais (blocos if/else) no seu código executando acidentalmente mais de um interaction.response durante a mesma execução.
 
+### 5. Ignoring Exception in App Commands Tree
+Mensagem de Erro:
+```text
+[ERROR] discord.app_commands.tree: Ignoring exception in {autocomplete/command} for '{comando}' (Guild: [...], User: [...])
+```
+* **Causa:** Este é um erro genérico que indica que uma exceção (bug ou falha lógica) não tratada ocorreu durante a execução de um comando de aplicação (Slash Command/Context Menu) ou durante uma função de autocomplete. A biblioteca discord.py captura a falha para evitar que o bot inteiro trave, loga esse aviso e, consequentemente, o comando falha silenciosamente para o usuário.
+* **Solução:** Analisar o Traceback: Logo abaixo dessa linha no seu terminal, haverá um traceback (rastreamento) detalhado. Leia o último erro desse bloco para identificar exatamente qual linha do seu código e qual exceção específica (ex: KeyError, ValueError, AttributeError) causou a falha.
+
+* **Tratamento de Erros Global:** Implemente um manipulador global de erros para a sua command tree usando tree.on_error para capturar falhas de forma elegante e avisar o usuário que algo deu errado, em vez de deixá-lo sem resposta.
+Tratamento de Erros Local: Utilize o decorador @app_commands.command.error na função do comando específico caso a falha seja esperada (como falta de permissões ou argumentos inválidos).
+
 [ 🏠 Voltar ao Sumário ](#top)
 ---
 
