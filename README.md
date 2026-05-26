@@ -75,7 +75,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 Se preferir fazer isso rapidamente pelo terminal, execute:
 ```bash
-cp config/.env.example .env
+   cp config/.env.example .env
 ```
 
 4. Inicie o bot:
