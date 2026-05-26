@@ -93,7 +93,7 @@ class GerenciadorMembros(commands.Cog):
     # ---------------------------------------------------------
     # COMANDO: /member list (MURAL PÚBLICO)
     # ---------------------------------------------------------
-    @member_group.command(name="list", description="Exibe o mural oficial de membros para o canal.")
+    @member_group.command(name="list", description="[ADMIN] Exibe o mural oficial de membros para o canal.")
     async def list(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=False)
 
@@ -149,14 +149,14 @@ class GerenciadorMembros(commands.Cog):
     # ---------------------------------------------------------
     # COMANDOS DE MANUTENÇÃO (PRIVADOS/EPHEMERAL)
     # ---------------------------------------------------------
-    @member_group.command(name="add", description="Adiciona um novo membro.")
+    @member_group.command(name="add", description="[ADMIN] Adiciona um novo membro.")
     async def add(self, interaction: discord.Interaction, nome: str, funcao: str, descricao: str):
         await interaction.response.defer(ephemeral=True)
         await asyncio.to_thread(self.ws.append_row, [nome, funcao, descricao])
         await self._atualizar_cache()
         await interaction.followup.send(f"✅ **{nome}** foi enviado para o Mural da Vergonha.")
 
-    @member_group.command(name="remove", description="Remove um membro.")
+    @member_group.command(name="remove", description="[ADMIN] Remove um membro.")
     async def remove(self, interaction: discord.Interaction, nome: str):
         await interaction.response.defer(ephemeral=True)
         celula = await asyncio.to_thread(self.ws.find, nome, in_column=1)
