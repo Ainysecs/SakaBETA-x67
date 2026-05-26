@@ -1,4 +1,5 @@
 import os
+import json
 import yaml
 import discord
 import asyncio
@@ -67,8 +68,20 @@ class GerenciadorMembros(commands.Cog):
     async def cog_load(self):
         """Roda automaticamente quando o módulo liga, em background."""
         try:
-            caminho_credenciais = 'config/locales/pt_br/admin/credenciais.json'
-            self.gc = await asyncio.to_thread(gspread.service_account, filename=caminho_credenciais)
+            # -------------------------------------------------------------
+            # LENDO CREDENCIAIS DA VARIÁVEL DE AMBIENTE
+            # -------------------------------------------------------------
+            google_creds_json = os.environ.get("GOOGLE_CREDENTIALS")
+            
+            if not google_creds_json:
+                print("[SISTEMA MEMBERS ERRO] A variável GOOGLE_CREDENTIALS não foi encontrada no ambiente!")
+                return
+
+            # Converte a string JSON de volta para um dicionário Python
+            credenciais_dict = json.loads(google_creds_json)
+            
+            # Autentica usando o dicionário em vez do arquivo
+            self.gc = await asyncio.to_thread(gspread.service_account_from_dict, credenciais_dict)
             self.sh = await asyncio.to_thread(self.gc.open, 'NerdsSEDEXO')
             self.ws = await asyncio.to_thread(self.sh.worksheet, 'Membros')
 
@@ -156,11 +169,11 @@ class GerenciadorMembros(commands.Cog):
     @member_group.command(name="add", description="[ADMIN] Adiciona um novo membro.")
     async def add(self, interaction: discord.Interaction, nome: str, funcao: str, descricao: str):
         await interaction.response.defer(ephemeral=True)
-        
+
         # Pulando as colunas mescladas C até G. O H vira a posição da Descrição.
         linha_insercao = [nome, funcao, "", "", "", "", "", descricao]
         await asyncio.to_thread(self.ws.append_row, linha_insercao)
-        
+
         await self._atualizar_cache()
         await interaction.followup.send(f"✅ **{nome}** foi enviado para o Mural da Vergonha.")
 
@@ -192,7 +205,7 @@ class GerenciadorMembros(commands.Cog):
         await asyncio.to_thread(self.ws.update, f"A{celula.row}", [[final_n]])
         await asyncio.to_thread(self.ws.update, f"B{celula.row}", [[final_f]])
         await asyncio.to_thread(self.ws.update, f"H{celula.row}", [[final_d]])
-        
+
         await self._atualizar_cache()
         await interaction.followup.send(f"📝 Dados de **{nome_atual}** atualizados.")
 
