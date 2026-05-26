@@ -10,6 +10,6 @@
   },
   "limits": {
     "max_image_size_bytes": 8388608, 
-    "cooldown_seconds": 60 
+    "cooldown_seconds": 30 
   }
 }
