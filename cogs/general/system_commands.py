@@ -87,7 +87,7 @@ class SystemCommands(commands.Cog):
         self.bot = bot
         # Removido o _load_config() para usar a arquitetura centralizada
         # (Adapte o nome da variável abaixo de acordo com seu main.py)
-        self.config = self.bot.config.locales_pt_br_commands 
+        self.config = self.bot.config.locales_pt_br_general_system_commands 
 
     async def cog_load(self):
         """Registra o mural na inicialização para resistir a reboots"""
