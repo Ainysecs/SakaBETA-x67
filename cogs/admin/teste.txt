@@ -1,14 +1,14 @@
 #anotações dos testes. até eu achar algum problema, se manterá apenas com as porcentagens (progresso)
 
 --------
-* cogs_manager - [100%] - não mude mais nada
+* cogs_manager - [100%]
 
-* members - []:
+* members - []
 
-* reload - [100%]: totalmente atualizado e revisado.
+* reload - [100%]
 
-* support - [100%]: não mude mais nada.
+* support - [100%]
 
-* sync - [100%]: não mude mais nada.
+* sync - [100%]
 
-* system_status - [100%]: não mude mais nada.
+* system_status - [100%]
