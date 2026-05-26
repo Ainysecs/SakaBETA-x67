@@ -1,9 +1,8 @@
-#anotações dos testes. até eu achar algum problema, se manterá apenas com as porcentagens (progresso)
-
+#anotações dos testes. todos os módulos operando sem erros. A subpasta "admin" está completada.
 --------
 * cogs_manager - [100%]
 
-* members - [99%]
+* members - [100%]
 
 * reload - [100%]
 
