@@ -16,7 +16,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 
 ## 📊 Integração com Google Sheets
 
-> [!CAUSA]
+> [!CAUTION]
 > **SEGURANÇA DE CHAVES:** Nunca envie o arquivo `credenciais.json` para o GitHub. Se o Google detectar uma chave exposta, ela será revogada instantaneamente.
 
 **Como configurar corretamente:**
