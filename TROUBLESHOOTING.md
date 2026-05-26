@@ -27,7 +27,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 3. No seu `.env` ou painel da hospedagem, cole o bloco como uma string de linha única:
    * *Exemplo:* `GOOGLE_CREDENTIALS={"type": "service_account", ...}`
 
-[ 🏠 Voltar ao Sumário ](#-🏠-sumário)
+[ 🏠 Voltar ao Sumário ](#-🏠-Sumário)
 ---
 
 ## 🚀 Hospedagem no Render
