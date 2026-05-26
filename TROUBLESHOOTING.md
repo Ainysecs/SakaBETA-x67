@@ -23,7 +23,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 1. Abra o arquivo `.json` no seu computador.
 2. Copie todo o conteúdo (a estrutura de chaves `{...}`).
 3. No seu `.env` ou painel da hospedagem, cole o bloco como uma string de linha única:
-   * *Exemplo:* `GOOGLE_CREDENTIALS='{"type": "service_account", ...}'`
+   * *Exemplo:* `GOOGLE_CREDENTIALS={"type": "service_account", ...}`
 
 ---
 
