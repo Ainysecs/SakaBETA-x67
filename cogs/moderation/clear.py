@@ -9,7 +9,7 @@ class Util(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    @app_commands.command(name="clear", description="Faz a Saka limpar a bagunça do chat.")
+    @app_commands.command(name="clear", description="[MOD] Faz a Saka limpar a bagunça do chat.")
     @app_commands.describe(amount="Quantas mensagens você quer que eu apague? (1-100)")
     # Bloqueia o uso em DMs direto na API do Discord
     @app_commands.guild_only() 
