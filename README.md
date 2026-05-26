@@ -83,6 +83,8 @@ cp config/.env.example .env
    python3 saka.py
 ```
 
+---
+
 ### 📝 Contribuição
 
 Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
