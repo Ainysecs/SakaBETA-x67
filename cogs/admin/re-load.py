@@ -17,7 +17,7 @@ class Developer(commands.Cog):
         inclui proteção contra internet oscilando (Erro 50035).
         """
         if len(mensagem) > 2000:
-            mensagem = mensagem[:1990] + "..." # CORREÇÃO: Ajustado de 'message' para 'mensagem'
+            mensagem = mensagem[:1990] + "..."
 
         if ctx.interaction:
             if ctx.interaction.response.is_done():
