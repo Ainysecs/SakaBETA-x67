@@ -3,7 +3,7 @@
 --------
 * cogs_manager - [100%]
 
-* members - []
+* members - [99%]
 
 * reload - [100%]
 
