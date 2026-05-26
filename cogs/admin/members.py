@@ -53,7 +53,8 @@ class GerenciadorMembros(commands.Cog):
 
     def _load_locales(self):
         """Carrega as falas do arquivo YAML especificado."""
-        caminho = "config/locales/admin/members.yaml"
+        
+        caminho = "config/locales/pt_br/admin/members.yaml"
         if os.path.exists(caminho):
             with open(caminho, "r", encoding="utf-8") as f:
                 return yaml.safe_load(f)
@@ -64,7 +65,9 @@ class GerenciadorMembros(commands.Cog):
     async def cog_load(self):
         """Roda automaticamente quando o módulo liga, em background."""
         try:
-            self.gc = await asyncio.to_thread(gspread.service_account, filename='credenciais.json')
+            # Caminho para buscar as credenciais na pasta certa
+            caminho_credenciais = 'config/locales/pt_br/admin/credenciais.json'
+            self.gc = await asyncio.to_thread(gspread.service_account, filename=caminho_credenciais)
             self.sh = await asyncio.to_thread(self.gc.open, 'NerdsSEDEXO')
             self.ws = await asyncio.to_thread(self.sh.worksheet, 'Membros')
             
@@ -84,7 +87,7 @@ class GerenciadorMembros(commands.Cog):
     # ---------------------------------------------------------
     # COMANDO: /member list
     # ---------------------------------------------------------
-    @member_group.command(name="list", description="Exibe a tabela oficial de membros.")
+    @member_group.command(name="list", description="[ADMIN] Exibe a tabela oficial de membros.")
     async def list(self, interaction: discord.Interaction):
         await interaction.response.defer()
 
@@ -122,7 +125,7 @@ class GerenciadorMembros(commands.Cog):
             for funcao, membros_lista in categorias.items():
                 if field_count >= 4:
                     embeds.append(current_embed)
-                    current_embed = discord.Embed(title=f"{titulo} (Continação)", description=descricao, color=0x2b2d31)
+                    current_embed = discord.Embed(title=f"{titulo} (Continuação)", description=descricao, color=0x2b2d31)
                     field_count = 0
                 
                 texto_membros = "\n\n".join(membros_lista)
@@ -147,7 +150,7 @@ class GerenciadorMembros(commands.Cog):
     # ---------------------------------------------------------
     # COMANDO: /member add
     # ---------------------------------------------------------
-    @member_group.command(name="add", description="Adiciona um novo nerd à lista.")
+    @member_group.command(name="add", description="[ADMIN] Adiciona um novo nerd à lista.")
     @app_commands.checks.has_permissions(manage_guild=True)
     async def add(self, interaction: discord.Interaction, nome: str, funcao: str, descricao: str):
         await interaction.response.defer(ephemeral=True)
@@ -165,7 +168,7 @@ class GerenciadorMembros(commands.Cog):
     # ---------------------------------------------------------
     # COMANDO: /member remove
     # ---------------------------------------------------------
-    @member_group.command(name="remove", description="Remove um membro da lista.")
+    @member_group.command(name="remove", description="[ADMIN] Remove um membro da lista.")
     @app_commands.checks.has_permissions(manage_guild=True)
     async def remove(self, interaction: discord.Interaction, nome: str):
         await interaction.response.defer(ephemeral=True)
@@ -189,7 +192,7 @@ class GerenciadorMembros(commands.Cog):
     # ---------------------------------------------------------
     # COMANDO: /member edit
     # ---------------------------------------------------------
-    @member_group.command(name="edit", description="Edita os dados de um membro existente.")
+    @member_group.command(name="edit", description="[ADMIN] Edita os dados de um membro existente.")
     @app_commands.checks.has_permissions(manage_guild=True)
     async def edit(self, interaction: discord.Interaction, nome_atual: str, novo_nome: str = None, nova_funcao: str = None, nova_descricao: str = None):
         await interaction.response.defer(ephemeral=True)
