@@ -115,7 +115,7 @@ class Developer(commands.Cog):
             return
 
         try:
-            # Tenta o reload normal (Módulo existente)
+            # Tenta o reload normal (Módulo existente na memória)
             await self.bot.reload_extension(cog_path)
             msg = f"✅ Tá, tá... Recarreguei o módulo `{cog_path}`. Satisfeito, seu nerd? 🙄"
 
@@ -132,56 +132,56 @@ class Developer(commands.Cog):
             logger.info(f"[RELOAD SUCESSO] Módulo '{cog_path}' recarregado com sucesso por {executor}")
 
         except commands.ExtensionNotLoaded:
-            # INTERCEPTADO: O módulo existe na pasta mas não estava ativo na memória. 
-            # Iniciando o sistema de Load Inteligente e Automático.
-            logger.info(f"[LOAD AUTOMÁTICO] Módulo novo '{cog_path}' detectado por {executor}. Tentando carregar pela primeira vez...")
+            # INTERCEPTADO: O módulo não estava na memória. Iniciando o sistema de Load.
+            logger.info(f"[LOAD AUTOMÁTICO] Módulo '{cog_path}' não estava carregado. Tentando buscar no disco...")
             try:
                 await self.bot.load_extension(cog_path)
                 msg = f"🆕 *Olha só o que temos aqui...* Detectei que o módulo `{cog_path}` é novinho em folha e acabei de carregar ele com sucesso! 😉"
-                
-                # Se o usuário pediu sync_tree no comando, fazemos o sync do comando novo também
+
                 if sync_tree:
                     await self.bot.tree.sync()
                     msg += "\n✨ E a árvore já foi limpa para registrar os novos comandos!"
 
                 await self._responder(ctx, msg)
                 logger.info(f"[LOAD SUCESSO] Módulo novo '{cog_path}' carregado com sucesso via automação.")
-            
+
+            except commands.ExtensionNotFound:
+                # ADICIONADO: Se o arquivo FÍSICO não existir (ex: !reload abc)
+                logger.warning(f"[LOAD AVISO] Arquivo '{cog_path}' não existe no servidor (Tentativa por {executor})")
+                await self._responder(ctx, f"🔍 Eu até tentei procurar por `{cog_path}` para carregar como um módulo novo, mas não achei nenhum arquivo com esse nome. Escreveu certo? (Cuidado com subpastas!)")
+
             except commands.ExtensionFailed as e:
-                # Se o arquivo novo tiver erros de sintaxe/código
                 erro_real = e.original if hasattr(e, 'original') else e
                 tb = self._formatar_traceback(erro_real)
-                logger.error(f"[LOAD FALHA CRÍTICA] Erro interno ao inicializar módulo NOVO '{cog_path}' por {executor}: {erro_real}", exc_info=True)
+                logger.error(f"[LOAD FALHA CRÍTICA] Erro interno ao inicializar módulo NOVO '{cog_path}': {erro_real}", exc_info=True)
                 error_msg = f"❌ B-Baka! Você tentou colocar o módulo novo `{cog_path}` mas o código dele tá todo quebrado! Conserta isso:\n```py\n{tb}\n```"
                 await self._responder(ctx, error_msg)
+                
             except Exception as e:
-                # Outros erros genéricos no load do módulo novo
                 tb = self._formatar_traceback(e)
                 logger.error(f"[LOAD ERRO IMPREVISTO] Instabilidade ao carregar módulo novo '{cog_path}': {e}", exc_info=True)
                 error_msg = f"❌ Ocorreu um erro bizarro ao tentar carregar o módulo novo `{cog_path}`:\n```py\n{tb}\n```"
                 await self._responder(ctx, error_msg)
 
         except commands.ExtensionNotFound:
+            # O original fica aqui caso o discord.py mude o comportamento
             logger.warning(f"[RELOAD AVISO] Módulo '{cog_path}' não foi encontrado no projeto (Tentativa por {executor})")
-            await self._responder(ctx, f"🔍 Procurei em todo o projeto e não achei nenhum módulo chamado `{cog_path}`. Digitou certo?")
+            await self._responder(ctx, f"🔍 Procurei em todo o projeto e não achei nenhum arquivo para `{cog_path}`.")
 
         except commands.NoEntryPointError:
             logger.error(f"[RELOAD FALHA] Falta de setup() no módulo '{cog_path}' por {executor}")
             await self._responder(ctx, f"❌ B-Baka! Você esqueceu de colocar a função `async def setup(bot):` no final do módulo `{cog_path}`!")
 
         except commands.ExtensionFailed as e:
-            # Erro de sintaxe/execução em um módulo que JÁ estava carregado
             erro_real = e.original if hasattr(e, 'original') else e
             tb = self._formatar_traceback(erro_real)
             logger.error(f"[RELOAD FALHA CRÍTICA] Erro interno ao atualizar '{cog_path}' por {executor}: {erro_real}", exc_info=True)
-
             error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{cog_path}`:\n```py\n{tb}\n```"
             await self._responder(ctx, error_msg)
 
         except Exception as e:
             tb = self._formatar_traceback(e)
             logger.error(f"[RELOAD ERRO IMPREVISTO] Instabilidade desconhecida em '{cog_path}' por {executor}: {e}", exc_info=True)
-
             error_msg = f"❌ Ocorreu um erro bizarro que nem eu entendi em `{cog_path}`:\n```py\n{tb}\n```"
             await self._responder(ctx, error_msg)
 
