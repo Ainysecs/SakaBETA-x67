@@ -100,7 +100,7 @@ class SystemCommands(commands.Cog):
         with open(config_path, "r", encoding="utf-8") as file:
             return json.load(file)
 
-    @app_commands.command(name="mural_comandos", description="Instala o mural de comandos interativo neste canal.")
+    @app_commands.command(name="mural_comandos", description="[ADMIN] Instala o mural de comandos interativo neste canal.")
     @app_commands.default_permissions(manage_guild=True)
     async def setup_mural(self, interaction: discord.Interaction):
         """
