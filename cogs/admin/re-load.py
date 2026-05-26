@@ -115,6 +115,7 @@ class Developer(commands.Cog):
             return
 
         try:
+            # Tenta o reload normal (Módulo existente)
             await self.bot.reload_extension(cog_path)
             msg = f"✅ Tá, tá... Recarreguei o módulo `{cog_path}`. Satisfeito, seu nerd? 🙄"
 
@@ -125,14 +126,40 @@ class Developer(commands.Cog):
                     logger.info(f"[RELOAD SYNC] Árvore sincronizada após recarga de {cog_path}")
                 except Exception as e:
                     logger.error(f"[RELOAD SYNC ERROR] Falha ao sincronizar comandos após recarregar '{cog_path}': {e}", exc_info=True)
-                    msg += "\n⚠️ Módulo atualizado, mas o cache da árvore falhou ao sincronizar!"
+                    msg += "\n⚠️ Módulo updated, mas o cache da árvore falhou ao sincronizar!"
 
             await self._responder(ctx, msg)
             logger.info(f"[RELOAD SUCESSO] Módulo '{cog_path}' recarregado com sucesso por {executor}")
 
         except commands.ExtensionNotLoaded:
-            logger.warning(f"[RELOAD AVISO] Módulo '{cog_path}' não estava carregado (Tentativa por {executor})")
-            await self._responder(ctx, f"💢 Esse módulo `{cog_path}` sequer foi carregado ainda! Não tente adivinhar nomes! Hmph!")
+            # INTERCEPTADO: O módulo existe na pasta mas não estava ativo na memória. 
+            # Iniciando o sistema de Load Inteligente e Automático.
+            logger.info(f"[LOAD AUTOMÁTICO] Módulo novo '{cog_path}' detectado por {executor}. Tentando carregar pela primeira vez...")
+            try:
+                await self.bot.load_extension(cog_path)
+                msg = f"🆕 *Olha só o que temos aqui...* Detectei que o módulo `{cog_path}` é novinho em folha e acabei de carregar ele com sucesso! 😉"
+                
+                # Se o usuário pediu sync_tree no comando, fazemos o sync do comando novo também
+                if sync_tree:
+                    await self.bot.tree.sync()
+                    msg += "\n✨ E a árvore já foi limpa para registrar os novos comandos!"
+
+                await self._responder(ctx, msg)
+                logger.info(f"[LOAD SUCESSO] Módulo novo '{cog_path}' carregado com sucesso via automação.")
+            
+            except commands.ExtensionFailed as e:
+                # Se o arquivo novo tiver erros de sintaxe/código
+                erro_real = e.original if hasattr(e, 'original') else e
+                tb = self._formatar_traceback(erro_real)
+                logger.error(f"[LOAD FALHA CRÍTICA] Erro interno ao inicializar módulo NOVO '{cog_path}' por {executor}: {erro_real}", exc_info=True)
+                error_msg = f"❌ B-Baka! Você tentou colocar o módulo novo `{cog_path}` mas o código dele tá todo quebrado! Conserta isso:\n```py\n{tb}\n```"
+                await self._responder(ctx, error_msg)
+            except Exception as e:
+                # Outros erros genéricos no load do módulo novo
+                tb = self._formatar_traceback(e)
+                logger.error(f"[LOAD ERRO IMPREVISTO] Instabilidade ao carregar módulo novo '{cog_path}': {e}", exc_info=True)
+                error_msg = f"❌ Ocorreu um erro bizarro ao tentar carregar o módulo novo `{cog_path}`:\n```py\n{tb}\n```"
+                await self._responder(ctx, error_msg)
 
         except commands.ExtensionNotFound:
             logger.warning(f"[RELOAD AVISO] Módulo '{cog_path}' não foi encontrado no projeto (Tentativa por {executor})")
@@ -143,9 +170,10 @@ class Developer(commands.Cog):
             await self._responder(ctx, f"❌ B-Baka! Você esqueceu de colocar a função `async def setup(bot):` no final do módulo `{cog_path}`!")
 
         except commands.ExtensionFailed as e:
+            # Erro de sintaxe/execução em um módulo que JÁ estava carregado
             erro_real = e.original if hasattr(e, 'original') else e
             tb = self._formatar_traceback(erro_real)
-            logger.error(f"[RELOAD FALHA CRÍTICA] Erro interno ao inicializar '{cog_path}' por {executor}: {erro_real}", exc_info=True)
+            logger.error(f"[RELOAD FALHA CRÍTICA] Erro interno ao atualizar '{cog_path}' por {executor}: {erro_real}", exc_info=True)
 
             error_msg = f"❌ B-Baka! Seu código tá todo quebrado! Olha esse erro grotesco ao tentar mexer em `{cog_path}`:\n```py\n{tb}\n```"
             await self._responder(ctx, error_msg)
@@ -189,7 +217,6 @@ class Developer(commands.Cog):
             logger.warning(f"[RELOAD NEGADO] Usuário não autorizado '{executor}' tentou usar o comando.")
             await self._responder(ctx, "💢 Tira as patas daí! Só o meu criador pode mexer nas minhas engrenagens e configurações internas! Hmph!")
         elif isinstance(error, commands.MissingRequiredArgument):
-            # Esta mensagem vai disparar se você usar !reload
             await self._responder(ctx, "💢 B-baka! Me diz qual módulo eu devo recarregar ou escreve `all`!")
         else:
             logger.error(f"[RELOAD ERRO DESCONHECIDO] Falha no manipulador de erros do reload: {error}", exc_info=True)
