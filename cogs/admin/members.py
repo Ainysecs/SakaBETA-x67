@@ -72,14 +72,14 @@ class GerenciadorMembros(commands.Cog):
             # LENDO CREDENCIAIS DA VARIÁVEL DE AMBIENTE
             # -------------------------------------------------------------
             google_creds_json = os.environ.get("GOOGLE_CREDENTIALS")
-            
+
             if not google_creds_json:
                 print("[SISTEMA MEMBERS ERRO] A variável GOOGLE_CREDENTIALS não foi encontrada no ambiente!")
                 return
 
             # Converte a string JSON de volta para um dicionário Python
             credenciais_dict = json.loads(google_creds_json)
-            
+
             # Autentica usando o dicionário em vez do arquivo
             self.gc = await asyncio.to_thread(gspread.service_account_from_dict, credenciais_dict)
             self.sh = await asyncio.to_thread(self.gc.open, 'NerdsSEDEXO')
@@ -91,9 +91,8 @@ class GerenciadorMembros(commands.Cog):
             print(f"[SISTEMA MEMBERS ERRO] Falha crítica ao iniciar conexão: {e}")
 
     async def _atualizar_cache(self):
-        """Baixa os dados mais recentes da planilha para a memória."""
+        """Baixa os dados mais recentes da planilha para a memória (Full Sync)."""
         if self.ws:
-            # Forçando os cabeçalhos para evitar o erro de colunas mescladas/vazias
             self._cache = await asyncio.to_thread(
                 self.ws.get_all_records, 
                 expected_headers=['MEMBRO', 'FUNCAO', 'DESCRICAO']
@@ -170,44 +169,82 @@ class GerenciadorMembros(commands.Cog):
     async def add(self, interaction: discord.Interaction, nome: str, funcao: str, descricao: str):
         await interaction.response.defer(ephemeral=True)
 
-        # Pulando as colunas mescladas C até G. O H vira a posição da Descrição.
-        linha_insercao = [nome, funcao, "", "", "", "", "", descricao]
-        await asyncio.to_thread(self.ws.append_row, linha_insercao)
+        try:
+            # 1. Tenta escrever no Google (Pulando colunas mescladas)
+            linha_insercao = [nome, funcao, "", "", "", "", "", descricao]
+            await asyncio.to_thread(self.ws.append_row, linha_insercao)
+            
+            # 2. Atualização de Memória Otimista (só roda se o Google aceitar)
+            novo_registro = {'MEMBRO': nome, 'FUNCAO': funcao, 'DESCRICAO': descricao}
+            self._cache.append(novo_registro)
+            self._cache_carregado = True
+            
+            # 3. Força uma sincronização completa em background
+            asyncio.create_task(self._atualizar_cache())
 
-        await self._atualizar_cache()
-        await interaction.followup.send(f"✅ **{nome}** foi enviado para o Mural da Vergonha.")
+            await interaction.followup.send(f"✅ **{nome}** foi enviado para o Mural da Vergonha.")
+            
+        except Exception as e:
+            # Captura a mensagem de erro do Google e transforma em string
+            erro_msg = str(e).lower()
+            
+            # O Google retorna códigos de erro específicos ou palavras-chave quando a validação bloqueia
+            if "validation" in erro_msg or "violates" in erro_msg or "400" in erro_msg:
+                await interaction.followup.send("🚨 **Acesso Negado!** A planilha rejeitou a entrada. Provavelmente o limite máximo de membros foi atingido. Demita alguém antes de tentar novamente!")
+            else:
+                # Se for outro tipo de erro (ex: sem internet), ele mostra o erro real
+                await interaction.followup.send(f"❌ Ocorreu um erro inesperado ao conectar com a planilha: `{e}`")
 
     @member_group.command(name="remove", description="[ADMIN] Remove um membro.")
     async def remove(self, interaction: discord.Interaction, nome: str):
         await interaction.response.defer(ephemeral=True)
+        
         celula = await asyncio.to_thread(self.ws.find, nome, in_column=1)
         if celula:
+            # 1. Deleta do Google Sheets
             await asyncio.to_thread(self.ws.delete_rows, celula.row)
-            await self._atualizar_cache()
-            await interaction.followup.send(f"🗑️ **{nome}** removido com sucesso.")
+            
+            # 2. Invalidação Otimista de Cache (Apaga da memória na hora)
+            self._cache = [r for r in self._cache if str(r.get('MEMBRO')).lower() != nome.lower()]
+            
+            # 3. Força uma sincronização em background
+            asyncio.create_task(self._atualizar_cache())
+            
+            await interaction.followup.send(f"🗑️ **{nome}** removido com sucesso e cache limpo.")
         else:
             await interaction.followup.send("❌ Membro não encontrado.")
 
     @member_group.command(name="edit", description="[ADMIN] Edita um membro.")
     async def edit(self, interaction: discord.Interaction, nome_atual: str, novo_nome: str = None, nova_funcao: str = None, nova_descricao: str = None):
         await interaction.response.defer(ephemeral=True)
+        
         celula = await asyncio.to_thread(self.ws.find, nome_atual, in_column=1)
         if not celula: return await interaction.followup.send("❌ Não achei esse nerd.")
 
-        await self._atualizar_cache()
+        # Busca dados antigos na memória
         old = next((r for r in self._cache if str(r.get('MEMBRO')).lower() == nome_atual.lower()), {})
 
         final_n = novo_nome or nome_atual
         final_f = nova_funcao or old.get('FUNCAO', '')
         final_d = nova_descricao or old.get('DESCRICAO', '')
 
-        # colunas exatas (A, B e H) para não desmanchar a planilha.
+        # 1. Atualiza no Google (Respeitando as colunas exatas)
         await asyncio.to_thread(self.ws.update, f"A{celula.row}", [[final_n]])
         await asyncio.to_thread(self.ws.update, f"B{celula.row}", [[final_f]])
         await asyncio.to_thread(self.ws.update, f"H{celula.row}", [[final_d]])
 
-        await self._atualizar_cache()
-        await interaction.followup.send(f"📝 Dados de **{nome_atual}** atualizados.")
+        # 2. Atualização Otimista de Cache
+        for r in self._cache:
+            if str(r.get('MEMBRO')).lower() == nome_atual.lower():
+                r['MEMBRO'] = final_n
+                r['FUNCAO'] = final_f
+                r['DESCRICAO'] = final_d
+                break
+
+        # 3. Força sincronização em background
+        asyncio.create_task(self._atualizar_cache())
+
+        await interaction.followup.send(f"📝 Dados de **{nome_atual}** atualizados no cache e na nuvem.")
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(GerenciadorMembros(bot))
