@@ -71,7 +71,6 @@ Caso queira executar este projeto localmente:
 
 4. Inicie o bot:
    python3 main.py
-```bash
 
 ### 📝 Contribuição
 Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
