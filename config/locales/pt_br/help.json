@@ -1,0 +1,47 @@
+{
+  "messages": {
+    "main_title": "🚀 Central de Ajuda da Saka",
+    "main_description": "Bem-vindo ao painel de controle!\n\nUtilize o **menu suspenso abaixo** para navegar pelas categorias de comandos que eu ofereço. O painel foi aberto de forma privada para não poluir o chat.",
+    "hybrid_note": "> ℹ️ **Dica de Uso:** Comandos marcados com `⚡` são **Híbridos**. Você pode usá-los digitando o prefixo antigo `!` no lugar da barra `/` (ex: `!sync`).",
+    "footer": "Menu de Ajuda Interativo • Saka Bot",
+    "invalid_category": "❌ Categoria '{cat}' não encontrada. Use `/help` sem argumentos para ver o menu completo."
+  },
+  "categorias": {
+    "admin": {
+      "nome": "⚙️ Administração (Sistema)",
+      "descricao": "Painel de controle técnico para gerir o núcleo do bot. Permite atualizar configurações em tempo real e monitorar o desempenho dos módulos.",
+      "comandos": [
+        {"cmd": "`/sync` ⚡", "desc": "Sincronização e limpeza do cache de comandos."},
+        {"cmd": "`/reload` ⚡", "desc": "Recarrega módulos em tempo de execução."},
+        {"cmd": "`/cogs` ⚡", "desc": "Monitoramento e status dos módulos."},
+        {"cmd": "`/stats` ⚡", "desc": "Verificação de performance e uptime."}
+      ]
+    },
+    "mod": {
+      "nome": "🛡️ Moderação (Servidor)",
+      "descricao": "Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura, agilizando as tarefas diárias de moderação.",
+      "comandos": [
+        {"cmd": "`/clear`", "desc": "Limpeza de histórico de mensagens."},
+        {"cmd": "`/member`", "desc": "Gestão de membros (add, remove, edit, list)."}
+      ]
+    },
+    "utils": {
+      "nome": "🧩 Extras & Utilidades",
+      "descricao": "Sistemas auxiliares, integrações de APIs externas e painéis interativos criados para facilitar o suporte e o dia a dia dos membros.",
+      "comandos": [
+        {"cmd": "`/help` ⚡", "desc": "Mostra o painel de ajuda."},
+        {"cmd": "`/support`", "desc": "Canal de atendimento privado (SAC)."},
+        {"cmd": "`/nerdscmd`", "desc": "Mural de informações dos Nerds."},
+        {"cmd": "`/btcmd`", "desc": "Painel de ferramentas do Brawl Tools."},
+        {"cmd": "`/gcmd`", "desc": "Painel de comandos gerais."}
+      ]
+    },
+    "public": {
+      "nome": "🌐 Área Pública (Comunitários)",
+      "descricao": "Recursos interativos e de entretenimento focados no utilizador final.",
+      "comandos": [
+        {"cmd": "`/ai`", "desc": "Interação com IA (texto e imagem)."}
+      ]
+    }
+  }
+}
