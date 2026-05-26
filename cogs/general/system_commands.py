@@ -172,7 +172,7 @@ class SystemCommands(commands.Cog):
     async def reload_mural(self, interaction: discord.Interaction):
         # ⚠️ ATENÇÃO: Verifique se este caminho reflete exatamente onde seu JSON está!
         # Path.cwd() aponta para a pasta principal onde você roda o bot (ex: main.py)
-        caminho_arquivo = Path.cwd() / "locales" / "pt_br" / "general_config_commands.json"
+        caminho_arquivo = Path.cwd() / "config" / "locales" / "pt_br" / "config_commands.json"
         
         try:
             # Lê o arquivo JSON atualizado
