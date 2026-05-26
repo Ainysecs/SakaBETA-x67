@@ -189,7 +189,7 @@ class Developer(commands.Cog):
             logger.warning(f"[RELOAD NEGADO] Usuário não autorizado '{executor}' tentou usar o comando.")
             await self._responder(ctx, "💢 Tira as patas daí! Só o meu criador pode mexer nas minhas engrenagens e configurações internas! Hmph!")
         elif isinstance(error, commands.MissingRequiredArgument):
-            # Esta mensagem agora vai disparar lindamente se você usar !reload no chat de texto sem passar nada!
+            # Esta mensagem vai disparar se você usar !reload
             await self._responder(ctx, "💢 B-baka! Me diz qual módulo eu devo recarregar ou escreve `all`!")
         else:
             logger.error(f"[RELOAD ERRO DESCONHECIDO] Falha no manipulador de erros do reload: {error}", exc_info=True)
