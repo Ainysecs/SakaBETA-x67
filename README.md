@@ -1,33 +1,65 @@
-## 🚀 Comandos da Saka (/ Slash Commands)
+# 🤖 Saka Bot
+
+A **Saka** é um bot para Discord focado em automação, gestão de servidores e ferramentas úteis para a comunidade.
+
+---
+
+## ⚙️ Status do Ambiente
+*   **Hospedagem:** Render (Criado em 22/05/2026)
+*   **Versão do Python:** 3.14.3
+*   **Status:** Online 🚀
+
+---
+
+## 🚀 Comandos da Saka
 
 ### ⚙️ Administração (Sistema)
-| Comando | Descrição | Escopo |
-| :---: | :--- | :---: |
-| `/sync` | Sincronização e limpeza do cache de comandos. | `⚡ Hybrid` |
-| `/reload` | Recarrega módulos (Cogs) em tempo de execução. | `⚡ Hybrid` |
-| `/cogs` | Monitoramento e status dos módulos. | `⚡ Hybrid` |
-| `/stats` | Verificação de performance e uptime. | `⚡ Hybrid` |
+*Estes comandos possuem suporte híbrido: funcionam com **Slash Commands (/ )** e **Prefixo (!)**.*
+
+| Comando | Descrição | Modo |
+| :---: | :--- | :--- |
+| `/sync` | Sincronização e limpeza do cache. | `⚡ Hybrid` |
+| `/reload` | Recarrega módulos (Cogs). | `⚡ Hybrid` |
+| `/cogs` | Monitoramento dos módulos. | `⚡ Hybrid` |
+| `/stats` | Performance e uptime. | `⚡ Hybrid` |
 
 ### 🛡️ Moderação (Servidor)
-| Comando | Descrição | Escopo |
-| :---: | :--- | :---: |
-| `/clear` | Limpeza de histórico de mensagens. | — |
-| `/member` | Gestão de membros (add, remove, edit, list). | — |
+*Comandos de uso exclusivo via **Slash Commands (/)**.*
+
+| Comando | Descrição | Modo |
+| :---: | :--- | :--- |
+| `/clear` | Limpeza de histórico. | `Slash Only` |
+| `/member` | Gestão de membros. | `Slash Only` |
 
 ### 🧩 Extras & Utilidades
-| Comando | Descrição | Escopo |
-| :---: | :--- | :---: |
-| `/help` | Mostra todos os conandos do bot. | `⚡ Hybrid` |
-| `/support` | Canal de "atendimento" (SAC). | — |
-| `/nerdscmd` | Mural de informações dos Nerds. | — |
-| `/btcmd` | Painel de ferramentas do Brawl Tools. | — |
-| `/gcmd` | Painel de comandos gerais. | — |
+*Comandos de uso exclusivo via **Slash Commands (/)**.*
+
+| Comando | Descrição | Modo |
+| :---: | :--- | :--- |
+| `/help` | Lista de comandos. | `⚡ Hybrid` |
+| `/support` | Canal de atendimento (SAC). | `Slash Only` |
+| `/nerdscmd` | Mural dos Nerds. | `Slash Only` |
+| `/btcmd` | Brawl Tools. | `Slash Only` |
+| `/gcmd` | Comandos gerais. | `Slash Only` |
 
 ### 🌐 Área Pública (Comunitários)
-| Comando | Descrição | Escopo |
-| :---: | :--- | :---: |
-| `/ai` | Interação com IA (texto e imagem). | — |
+*Comandos de uso exclusivo via **Slash Commands (/)**.*
 
-> ℹ️ **Nota de Compatibilidade:** Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
-> Se encontrar comandos duplicados, use `!sync clear` e depois `!reload all`.
-> Caso queira consultar toda a lista de comandos, use `/help`.
+| Comando | Descrição | Modo |
+| :---: | :--- | :--- |
+| `/ai` | Interação com IA (texto/imagem). | `Slash Only` |
+
+---
+
+> ℹ️ **Nota de Compatibilidade:** 
+> - Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
+> - Comandos marcados como `Slash Only` funcionam **exclusivamente** através de `slash (/)`.
+
+---
+
+## 🛠️ Como Instalar
+Caso queira executar este projeto localmente:
+
+1. Clone o repositório:
+```bash
+   git clone [https://github.com/Ainysecs/SakaBOT.git](https://github.com/Ainysecs/SakaBOT.git)
