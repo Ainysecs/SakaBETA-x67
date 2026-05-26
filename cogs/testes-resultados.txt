@@ -1,10 +1,4 @@
 observações:
->>> members: 
-0% ao cubo. ta pensando até hoje.
------ A Armadilha Síncrona do gspread (Bloqueio do Loop de Eventos)
------ A Limitação Estrita de Rate Limit do Google Sheets
------ A Quebra de Limites do Embed no /member list
-
 ai:
 >>> ai_chat:
 ----- quase impecavel, mas é bom limitar o uso.
