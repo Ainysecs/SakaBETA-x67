@@ -12,7 +12,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
     * [Falha Crítica ao carregar módulo (AttributeError)](#1-attributeerror)
     * [ModuleNotFoundError](#2-modulenotfounderror)
     * [discord.errors.LoginFailure](#3-discorderrorsloginfailure)
-* [Interaction Already Acknowledged](#4-interactionalreadyacknowledged
+    * [Interaction Already Acknowledged](#4-interactionalreadyacknowledged)
 
 ---
 
