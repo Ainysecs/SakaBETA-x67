@@ -64,5 +64,5 @@ class HelpCog(commands.Cog):
         # 5. Envio da Resposta
         await ctx.send(embed=embed)
 
-async def setup(bot: commands.Bot):
+async def setup(bot: commands.Bot):🥴-
     await bot.add_cog(HelpCog(bot))
