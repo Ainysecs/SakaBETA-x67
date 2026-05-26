@@ -22,14 +22,14 @@ eggs/
 *.egg-info/
 
 # ==============================================================================
-# 2. CONFIGURAÇÕES, SEGREDOS, BANCOS E LOGS
+# 2. CONFIGURAÇÕES, CREDENCIAIS, BANCOS E LOGS
 # ==============================================================================
 # Arquivos de ambiente locais (Chaves e Tokens)
 .env
 .env.*
 !.env.example
 
-# Configurações locais com segredos
+# Configurações locais com credenciais
 *.local.json
 *.local.yaml
 *.local.yml
