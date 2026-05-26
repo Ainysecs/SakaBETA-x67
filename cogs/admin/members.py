@@ -1,20 +1,84 @@
+import os
+import yaml
 import discord
+import asyncio
+import gspread
 from discord import app_commands
 from discord.ext import commands
-import gspread
 
+# ==========================================
+# SISTEMA DE PAGINAÇÃO POR BOTÕES (UI)
+# ==========================================
+class PaginatorView(discord.ui.View):
+    def __init__(self, embeds: list[discord.Embed]):
+        super().__init__(timeout=180)
+        self.embeds = embeds
+        self.current_page = 0
+        
+        if len(embeds) <= 1:
+            self.clear_items()
+
+    @discord.ui.button(label="◀ Anterior", style=discord.ButtonStyle.grey)
+    async def previous_page(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if self.current_page > 0:
+            self.current_page -= 1
+            await interaction.response.edit_message(embed=self.embeds[self.current_page], view=self)
+        else:
+            await interaction.response.defer()
+
+    @discord.ui.button(label="Próximo ▶", style=discord.ButtonStyle.grey)
+    async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
+        if self.current_page < len(self.embeds) - 1:
+            self.current_page += 1
+            await interaction.response.edit_message(embed=self.embeds[self.current_page], view=self)
+        else:
+            await interaction.response.defer()
+
+# ==========================================
+# COG PRINCIPAL DE GERENCIAMENTO
+# ==========================================
 class GerenciadorMembros(commands.Cog):
-    def __init__(self, bot):
+    def __init__(self, bot: commands.Bot):
         self.bot = bot
+        self.gc = None
+        self.sh = None
+        self.ws = None
+        
+        # SISTEMA DE CACHE LOCAL
+        self._cache = []
+        self._cache_carregado = False
+        
+        # CARREGAMENTO DO ARQUIVO DE IDIOMA/FALAS
+        self.locales = self._load_locales()
 
-    # Função "motor" que conecta na planilha.
-    # Ela roda toda vez para garantir que não vai desconectar por inatividade.
-    def conectar_planilha(self):
-        gc = gspread.service_account(filename='credenciais.json')
-        sh = gc.open('NerdsSEDEXO')
-        return sh.worksheet('Membros') # Nome da aba na planilha
+    def _load_locales(self):
+        """Carrega as falas do arquivo YAML especificado."""
+        caminho = "config/locales/admin/members.yaml"
+        if os.path.exists(caminho):
+            with open(caminho, "r", encoding="utf-8") as f:
+                return yaml.safe_load(f)
+        else:
+            print(f"[AVISO] Arquivo de locale não encontrado em: {caminho}")
+            return {"messages": {}} # Retorna vazio caso o arquivo não exista para não crashar
 
-    # grupo principal /member
+    async def cog_load(self):
+        """Roda automaticamente quando o módulo liga, em background."""
+        try:
+            self.gc = await asyncio.to_thread(gspread.service_account, filename='credenciais.json')
+            self.sh = await asyncio.to_thread(self.gc.open, 'NerdsSEDEXO')
+            self.ws = await asyncio.to_thread(self.sh.worksheet, 'Membros')
+            
+            await self._atualizar_cache()
+            print("[SISTEMA MEMBERS] Conexão com Google Sheets estabelecida e cache alimentado!")
+        except Exception as e:
+            print(f"[SISTEMA MEMBERS ERRO] Falha crítica ao iniciar conexão com Planilha: {e}")
+
+    async def _atualizar_cache(self):
+        """Baixa os dados mais recentes da planilha para a memória do bot."""
+        if self.ws:
+            self._cache = await asyncio.to_thread(self.ws.get_all_records)
+            self._cache_carregado = True
+
     member_group = app_commands.Group(name="member", description="Comandos restritos para gerenciar a elite da SEO.")
 
     # ---------------------------------------------------------
@@ -22,44 +86,63 @@ class GerenciadorMembros(commands.Cog):
     # ---------------------------------------------------------
     @member_group.command(name="list", description="Exibe a tabela oficial de membros.")
     async def list(self, interaction: discord.Interaction):
-        # O defer() avisa o Discord que o bot está "pensando" (evita erro de timeout)
         await interaction.response.defer()
 
-        try:
-            ws = self.conectar_planilha()
-            registros = ws.get_all_records() # Retorna uma lista de dicionários
+        if not self.ws:
+            erro_msg = self.locales.get('messages', {}).get('spreadsheet_error', "Erro de Planilha.")
+            return await interaction.followup.send(erro_msg, ephemeral=True)
 
-            # Agrupando os membros por Função (Categoria)
+        try:
+            if not self._cache_carregado or not self._cache:
+                await self._atualizar_cache()
+
+            registros = self._cache
+
+            if not registros:
+                vazio_msg = self.locales.get('messages', {}).get('list_empty', "Lista vazia.")
+                return await interaction.followup.send(vazio_msg)
+
             categorias = {}
             for linha in registros:
-                # Usa os nomes EXATOS das colunas da primeira linha da sua planilha
                 nome = linha.get('MEMBRO', 'Desconhecido')
                 funcao = linha.get('FUNCAO', 'Sem Função')
                 desc = linha.get('DESCRICAO', 'Sem descrição.')
 
                 if funcao not in categorias:
                     categorias[funcao] = []
-
-                # Formato visual de cada membro no Embed
                 categorias[funcao].append(f"**{nome}**\n*{desc}*")
 
-            # Embed com a personalidade da Saka
-            embed = discord.Embed(
-                title="☝️🤓 Os Nerds do Grupo",
-                description="Tabela oficial de membros e suas respectivas ocupações.",
-                color=0x2b2d31
-            )
-            embed.set_footer(text="SAKAnagem Enterprise • 2026")
+            embeds = []
+            titulo = self.locales.get('messages', {}).get('list_title', "Membros")
+            descricao = self.locales.get('messages', {}).get('list_description', "Tabela de membros.")
+            
+            current_embed = discord.Embed(title=titulo, description=descricao, color=0x2b2d31)
+            field_count = 0
 
-            # Adicionando cada categoria como um "Field" no Embed
             for funcao, membros_lista in categorias.items():
-                # O "\n\n".join junta os membros dando um espaço bonito entre eles
-                embed.add_field(name=funcao, value="\n\n".join(membros_lista), inline=True)
+                if field_count >= 4:
+                    embeds.append(current_embed)
+                    current_embed = discord.Embed(title=f"{titulo} (Continação)", description=descricao, color=0x2b2d31)
+                    field_count = 0
+                
+                texto_membros = "\n\n".join(membros_lista)
+                if len(texto_membros) > 1024:
+                    texto_membros = texto_membros[:1000] + "..."
 
-            await interaction.followup.send(embed=embed)
+                current_embed.add_field(name=funcao, value=texto_membros, inline=True)
+                field_count += 1
+
+            embeds.append(current_embed)
+
+            for i, emb in enumerate(embeds):
+                emb.set_footer(text=f"Página {i+1}/{len(embeds)} • SAKAnagem Enterprise • 2026")
+
+            view = PaginatorView(embeds)
+            await interaction.followup.send(embed=embeds[0], view=view)
 
         except Exception as e:
-            await interaction.followup.send(f"Aff, o Google Sheets engasgou! Tente de novo daqui a pouco. (Erro: `{e}`)", ephemeral=True)
+            msg_erro = self.locales.get('messages', {}).get('list_error', "Erro.").format(error=e)
+            await interaction.followup.send(msg_erro, ephemeral=True)
 
     # ---------------------------------------------------------
     # COMANDO: /member add
@@ -69,10 +152,15 @@ class GerenciadorMembros(commands.Cog):
     async def add(self, interaction: discord.Interaction, nome: str, funcao: str, descricao: str):
         await interaction.response.defer(ephemeral=True)
 
-        ws = self.conectar_planilha()
-        ws.append_row([nome, funcao, descricao])
+        if not self.ws:
+            erro_msg = self.locales.get('messages', {}).get('spreadsheet_error', "Erro.")
+            return await interaction.followup.send(erro_msg)
 
-        await interaction.followup.send(f"Tsc... Certo, adicionei o **{nome}** como **{funcao}**. Tente não estragar a lista.")
+        await asyncio.to_thread(self.ws.append_row, [nome, funcao, descricao])
+        self._cache.append({'MEMBRO': nome, 'FUNCAO': funcao, 'DESCRICAO': descricao})
+
+        msg_sucesso = self.locales.get('messages', {}).get('add_success', "Adicionado.").format(nome=nome, funcao=funcao)
+        await interaction.followup.send(msg_sucesso)
 
     # ---------------------------------------------------------
     # COMANDO: /member remove
@@ -82,15 +170,21 @@ class GerenciadorMembros(commands.Cog):
     async def remove(self, interaction: discord.Interaction, nome: str):
         await interaction.response.defer(ephemeral=True)
 
-        ws = self.conectar_planilha()
-        # Busca o nome na Coluna 1 (A)
-        celula = ws.find(nome, in_column=1)
+        if not self.ws:
+            erro_msg = self.locales.get('messages', {}).get('spreadsheet_error', "Erro.")
+            return await interaction.followup.send(erro_msg)
+
+        celula = await asyncio.to_thread(self.ws.find, nome, in_column=1)
 
         if celula:
-            ws.delete_rows(celula.row)
-            await interaction.followup.send(f"Pronto. Removi o **{nome}**. Ele era inútil mesmo.")
+            await asyncio.to_thread(self.ws.delete_rows, celula.row)
+            self._cache = [r for r in self._cache if str(r.get('MEMBRO')).lower() != nome.lower()]
+            
+            msg_sucesso = self.locales.get('messages', {}).get('remove_success', "Removido.").format(nome=nome)
+            await interaction.followup.send(msg_sucesso)
         else:
-            await interaction.followup.send(f"Você é cego? Não achei nenhum **{nome}** na lista.")
+            msg_falha = self.locales.get('messages', {}).get('not_found', "Não achado.").format(nome=nome)
+            await interaction.followup.send(msg_falha)
 
     # ---------------------------------------------------------
     # COMANDO: /member edit
@@ -100,38 +194,45 @@ class GerenciadorMembros(commands.Cog):
     async def edit(self, interaction: discord.Interaction, nome_atual: str, novo_nome: str = None, nova_funcao: str = None, nova_descricao: str = None):
         await interaction.response.defer(ephemeral=True)
 
-        ws = self.conectar_planilha()
-        celula = ws.find(nome_atual, in_column=1)
+        if not self.ws:
+            erro_msg = self.locales.get('messages', {}).get('spreadsheet_error', "Erro.")
+            return await interaction.followup.send(erro_msg)
+
+        celula = await asyncio.to_thread(self.ws.find, nome_atual, in_column=1)
 
         if not celula:
-            return await interaction.followup.send(f"Não existe nenhum **{nome_atual}** aqui. Você me fez perder tempo.")
+            msg_falha = self.locales.get('messages', {}).get('not_found', "Não achado.").format(nome=nome_atual)
+            return await interaction.followup.send(msg_falha)
 
         linha = celula.row
-        atualizou_algo = False
+        dados_antigos = next((r for r in self._cache if str(r.get('MEMBRO')).lower() == nome_atual.lower()), {})
+        
+        nome_final = novo_nome if novo_nome else nome_atual
+        funcao_final = nova_funcao if nova_funcao else dados_antigos.get('FUNCAO', 'Sem Função')
+        desc_final = nova_descricao if nova_descricao else dados_antigos.get('DESCRICAO', 'Sem descrição.')
 
-        # Atualiza apenas os campos que você preenche no comando
-        if novo_nome:
-            ws.update_cell(linha, 1, novo_nome)
-            atualizou_algo = True
-        if nova_funcao:
-            ws.update_cell(linha, 2, nova_funcao)
-            atualizou_algo = True
-        if nova_descricao:
-            ws.update_cell(linha, 3, nova_descricao)
-            atualizou_algo = True
+        await asyncio.to_thread(self.ws.update, f"A{linha}:C{linha}", [[nome_final, funcao_final, desc_final]])
 
-        if atualizou_algo:
-            await interaction.followup.send(f"Dados atualizados. Menos um erro nessa sua planilha amadora.")
-        else:
-            await interaction.followup.send("Você chamou o comando de editar mas não me deu nenhum dado novo. Que perda de tempo.")
+        for r in self._cache:
+            if str(r.get('MEMBRO')).lower() == nome_atual.lower():
+                r['MEMBRO'] = nome_final
+                r['FUNCAO'] = funcao_final
+                r['DESCRICAO'] = desc_final
+                break
+
+        msg_sucesso = self.locales.get('messages', {}).get('edit_success', "Atualizado.")
+        await interaction.followup.send(msg_sucesso)
 
     # ---------------------------------------------------------
-    # TRATAMENTO DE ERROS (Permissão negada)
+    # MANIPULADOR DE ERROS
     # ---------------------------------------------------------
     def cog_app_command_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
         if isinstance(error, app_commands.MissingPermissions):
-            # A bronca da Saka
-            return interaction.response.send_message("Você acha mesmo que tem autoridade para mexer na lista da elite? Volte pro seu nível, plebeu.", ephemeral=True)
+            msg_permissao = self.locales.get('messages', {}).get('no_permission', "Sem acesso.")
+            if interaction.response.is_done():
+                return interaction.followup.send(msg_permissao, ephemeral=True)
+            else:
+                return interaction.response.send_message(msg_permissao, ephemeral=True)
 
-async def setup(bot):
+async def setup(bot: commands.Bot):
     await bot.add_cog(GerenciadorMembros(bot))
