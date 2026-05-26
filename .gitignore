@@ -22,7 +22,7 @@ eggs/
 *.egg-info/
 
 # ==============================================================================
-# 2. CONFIGURAÇÕES, SEGREDOS E BANCOS DE DADOS
+# 2. CONFIGURAÇÕES, SEGREDOS, BANCOS E LOGS
 # ==============================================================================
 # Arquivos de ambiente locais (Chaves e Tokens)
 .env
@@ -42,6 +42,7 @@ eggs/
 *.sqlite3
 *-journal
 *.log
+logs/
 
 # ==============================================================================
 # 3. IDES, EDITORES E SISTEMA OPERACIONAL
@@ -51,9 +52,15 @@ eggs/
 !.vscode/extensions.json
 !.vscode/launch.json
 
-# JetBrains (PyCharm) e lixo de SO (Mac/Windows)
+# JetBrains (PyCharm) e editores de terminal (Vim/Nano)
 .idea/
+*.swp
+*.swo
+*~
+
+# Lixo de SO (Mac/Windows)
 .DS_Store
+._*
 Thumbs.db
 
 # ==============================================================================
