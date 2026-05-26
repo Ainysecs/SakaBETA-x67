@@ -1,10 +1,9 @@
 # ⚠️ Resolução de Problemas & Avisos Importantes (Saka Bot)
 
 Este guia centraliza configurações avançadas, comportamentos de hospedagem e soluções rápidas para erros conhecidos.
-
+<div id="top"></div>
 ---
 
-<div id="top"></div>
 ## 📌 Sumário
 * [📊 Integração com Google Sheets](#-integração-com-google-sheets)
 * [🚀 Hospedagem no Render](#-hospedagem-no-render)
@@ -41,7 +40,7 @@ Se houver incompatibilidade de bibliotecas, force a versão no painel do Render:
 1. Vá em **Environment** -> **Add Environment Variable**.
 2. **Key:** `PYTHON_VERSION` | **Value:** `3.14.3`
 
-[ 🏠 Voltar ao Sumário ](#-sumário)
+[ 🏠 Voltar ao Sumário ](#top)
 ---
 
 ## 🛑 Erros Comuns
@@ -64,6 +63,6 @@ Se houver incompatibilidade de bibliotecas, force a versão no painel do Render:
 * **Causa:** Token do bot inválido ou expirado.
 * **Solução:** Gere um novo token no [Discord Developer Portal](https://discord.com/developers/applications) e atualize a variável `DISCORD_TOKEN`.
 
-[ 🏠 Voltar ao Sumário ](#-sumário)
+[ 🏠 Voltar ao Sumário ](#top)
 ---
 
