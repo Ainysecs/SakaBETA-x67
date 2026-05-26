@@ -31,9 +31,10 @@ class Support(commands.Cog):
         self.bot.add_view(ViewSAC(self.bot))
 
     @app_commands.command(name="support", description="[ADMIN] Inicia o painel de suporte")
-    @app_commands.default_permissions(administrator=True) 
-    @app_commands.checks.has_role(int(os.getenv('ROLE_ID', 0)))
+    # Define a permissão nativa como "Gerenciar Servidor" (Manage Guild)
+    @app_commands.default_permissions(manage_guild=True) 
     async def support(self, interaction: discord.Interaction):
+        # Mantive o import os apenas por causa desta linha do canal
         canal_id = int(os.getenv('SUPPORT_CHANNEL_ID', '0'))
 
         if canal_id and interaction.channel.id != canal_id:
@@ -51,7 +52,8 @@ class Support(commands.Cog):
 
     @support.error
     async def support_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        if isinstance(error, app_commands.MissingRole):
+        # Alterado de MissingRole para MissingPermissions
+        if isinstance(error, app_commands.MissingPermissions):
             await interaction.response.send_message(self.bot.config.locales_pt_br_admin_support["errors"]["not_authorized"], ephemeral=True)
 
 async def setup(bot: commands.Bot):
