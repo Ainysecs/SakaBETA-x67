@@ -70,7 +70,13 @@ Caso queira executar este projeto localmente:
    pip install -r requirements.txt
 ```
 
-3. Configure seu arquivo .env com as credenciais. Crie uma cópia do '.env.example' (localizado na pasta config),apague o '.example' e coloque na raíz do projeto.
+3. Configure as credenciais (.env):
+Crie uma cópia do arquivo .env.example (localizado dentro da pasta config), remova o .example do nome e mova-o para a raiz do projeto.
+
+Se preferir fazer isso rapidamente pelo terminal, execute:
+```bash
+cp config/.env.example .env
+```
 
 4. Inicie o bot:
 ```bash
