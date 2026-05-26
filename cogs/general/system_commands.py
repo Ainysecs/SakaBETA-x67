@@ -1,34 +1,62 @@
 import discord
 from discord.ext import commands
 from discord import app_commands
+import logging
+import traceback
+import json
+from pathlib import Path
+
+# Configurando o logger para capturar erros silenciosos nas Views
+logger = logging.getLogger(__name__)
 
 class EphemeralPaginator(discord.ui.View):
     """
-    Paginador PRIVADO. Como a mensagem é efêmera (só o usuário vê),
-    não é necessário de custom_id persistente nem de checagem de autor.
+    Paginador PRIVADO e temporário para leitura de comandos.
     """
-    def __init__(self, pages: list, embed_base: dict):
-        super().__init__(timeout=300.0) # Expira em 5 minutos para limpar memória
+    def __init__(self, pages: list[dict], embed_base: dict):
+        super().__init__(timeout=300.0) # Expira em 5 minutos
         self.pages = pages
         self.embed_base = embed_base
         self.current_page = 0
+        
+        # Desativa o botão "Avançar" na largada se só houver 1 página
+        if not self.pages or len(self.pages) <= 1:
+            self.next_button.disabled = True
+            
         self._update_button_states()
 
+    def _parse_color(self, color_str: str) -> int:
+        """Limpa a string de cor (remove '#') e converte para hexadecimal inteiro."""
+        try:
+            return int(str(color_str).replace("#", ""), 16)
+        except (ValueError, TypeError):
+            return 0x2b2d31 # Cor cinza padrão do Discord em caso de falha
+
     def create_embed(self) -> discord.Embed:
+        # Usa dict.get() para evitar key errors caso algo falte na config
         page_data = self.pages[self.current_page]
-        color_int = int(self.embed_base["color"], 16)
+        color_int = self._parse_color(self.embed_base.get("color", "2b2d31"))
 
         embed = discord.Embed(
-            title=self.embed_base["title"],
-            url=self.embed_base.get("url", ""), # Uso do .get() para evitar erro se não houver URL
-            description=self.embed_base["description"],
+            title=self.embed_base.get("title", "Comandos"),
+            url=self.embed_base.get("url"), # Retorna None se não existir, o Embed lida bem com isso
+            description=self.embed_base.get("description", ""),
             color=color_int
         )
-        embed.set_thumbnail(url=self.embed_base["thumbnail"])
+        
+        if thumbnail := self.embed_base.get("thumbnail"):
+            embed.set_thumbnail(url=thumbnail)
 
-        commands_format = "\n".join(page_data["commands"])
-        embed.add_field(name=page_data["title"], value=commands_format, inline=False)
-        embed.set_footer(text=f"{self.embed_base['footer']} | Página {self.current_page + 1}/{len(self.pages)}")
+        # Formata os comandos juntando a lista com quebras de linha
+        commands_format = "\n".join(page_data.get("commands", []))
+        embed.add_field(
+            name=page_data.get("title", f"Página {self.current_page + 1}"), 
+            value=commands_format or "Nenhum comando encontrado.", 
+            inline=False
+        )
+        
+        footer_text = self.embed_base.get('footer', 'Sistema de Ajuda')
+        embed.set_footer(text=f"{footer_text} | Página {self.current_page + 1}/{len(self.pages)}")
 
         return embed
 
@@ -48,66 +76,124 @@ class EphemeralPaginator(discord.ui.View):
         self._update_button_states()
         await interaction.response.edit_message(embed=self.create_embed(), view=self)
 
+    async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item) -> None:
+        logger.error(f"Erro no Paginador Efêmero: {error}\n{traceback.format_exc()}")
+        if not interaction.response.is_done():
+            await interaction.response.send_message("❌ Ocorreu um erro ao trocar de página.", ephemeral=True)
+
 
 class PersistentMuralView(discord.ui.View):
     """
-    Este é o Mural Fixo (Público). Ele não tem timeout e possui custom_id.
+    Mural Fixo (Público). Sem timeout, sobrevive a reinicializações.
     """
     def __init__(self, config: dict):
         super().__init__(timeout=None)
         self.config = config
 
-    @discord.ui.button(label="Abrir Comandos Brawl Tools", style=discord.ButtonStyle.green, custom_id="btn_mural_bt", emoji="🤖")
+    @discord.ui.button(label="Comandos Brawl Tools", style=discord.ButtonStyle.green, custom_id="btn_mural_bt", emoji="🤖")
     async def btn_brawl_tools(self, interaction: discord.Interaction, button: discord.ui.Button):
-        bt_config = self.config["brawl_tools"]
-        view = EphemeralPaginator(pages=bt_config["pages"], embed_base=bt_config["embed_base"])
+        bt_config = self.config.get("brawl_tools", {})
+        pages = bt_config.get("pages", [])
+        embed_base = bt_config.get("embed_base", {})
+
+        if not pages:
+            await interaction.response.send_message("⚠️ Nenhuma página de comando configurada para esta sessão.", ephemeral=True)
+            return
+
+        view = EphemeralPaginator(pages=pages, embed_base=embed_base)
         await interaction.response.send_message(embed=view.create_embed(), view=view, ephemeral=True)
 
     @discord.ui.button(label="Ver Comandos Gerais", style=discord.ButtonStyle.primary, custom_id="btn_mural_gerais", emoji="⚙️")
     async def btn_gerais(self, interaction: discord.Interaction, button: discord.ui.Button):
-        gerais_config = self.config["gerais"]
-        color_int = int(gerais_config["embed_base"]["color"], 16)
+        gerais_config = self.config.get("gerais", {})
+        embed_base = gerais_config.get("embed_base", {})
+        fields = gerais_config.get("fields", [])
+
+        # Parse seguro de cor
+        color_str = embed_base.get("color", "2b2d31")
+        color_int = int(str(color_str).replace("#", ""), 16) if color_str else 0x2b2d31
 
         embed = discord.Embed(
-            title=gerais_config["embed_base"]["title"],
-            description=gerais_config["embed_base"]["description"],
+            title=embed_base.get("title", "Comandos Gerais"),
+            description=embed_base.get("description", ""),
             color=color_int
         )
-        embed.set_thumbnail(url=gerais_config["embed_base"]["thumbnail"])
-        embed.set_footer(text=gerais_config["embed_base"]["footer"])
+        
+        if thumbnail := embed_base.get("thumbnail"):
+            embed.set_thumbnail(url=thumbnail)
+            
+        embed.set_footer(text=embed_base.get("footer", ""))
 
-        for field in gerais_config["fields"]:
-            embed.add_field(name=field["name"], value=field["value"], inline=field["inline"])
+        for field in fields:
+            embed.add_field(
+                name=field.get("name", "Comando"), 
+                value=field.get("value", "-"), 
+                inline=field.get("inline", False)
+            )
 
         await interaction.response.send_message(embed=embed, ephemeral=True)
+        
+    async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item) -> None:
+        logger.error(f"Erro no Mural Fixo: {error}\n{traceback.format_exc()}")
+        if not interaction.response.is_done():
+            await interaction.response.send_message("❌ Ocorreu um erro ao carregar esta seção.", ephemeral=True)
 
 
 class SystemCommands(commands.Cog):
-    def __init__(self, bot):
+    def __init__(self, bot: commands.Bot):
         self.bot = bot
-        # Removido o _load_config() para usar a arquitetura centralizada
-        # (Adapte o nome da variável abaixo de acordo com seu main.py)
+        # Carrega a configuração inicial puxando da sua variável global
         self.config = self.bot.config.locales_pt_br_general_config_commands 
 
     async def cog_load(self):
         """Registra o mural na inicialização para resistir a reboots"""
         self.bot.add_view(PersistentMuralView(self.config))
 
-    # --- AQUI ESTÁ A MUDANÇA DO NOME ---
     @app_commands.command(name="gcmd", description="[ADMIN] Instala o mural de comandos interativo neste canal.")
     @app_commands.default_permissions(manage_guild=True)
     async def setup_mural(self, interaction: discord.Interaction):
+        # Cria o embed do mural principal
         embed_mural = discord.Embed(
             title="Central de Comandos",
             description="Selecione abaixo qual lista de comandos você deseja consultar. O menu será aberto de forma privada apenas para você.",
             color=0x2b2d31 
         )
         embed_mural.set_thumbnail(url="https://brawltools.net/img/brand/bt_logo4.webp")
-
         view = PersistentMuralView(self.config)
 
-        await interaction.response.send_message(embed=embed_mural, view=view)
+        # Envia o mural diretamente para o canal
+        await interaction.channel.send(embed=embed_mural, view=view)
+        
+        # Responde à interação de forma invisível
+        await interaction.response.send_message("✅ Mural instalado com sucesso neste canal!", ephemeral=True)
+
+    @app_commands.command(name="rmural", description="[ADMIN] Recarrega os textos do mural do JSON sem reiniciar o bot.")
+    @app_commands.default_permissions(manage_guild=True)
+    async def reload_mural(self, interaction: discord.Interaction):
+        # ⚠️ ATENÇÃO: Verifique se este caminho reflete exatamente onde seu JSON está!
+        # Path.cwd() aponta para a pasta principal onde você roda o bot (ex: main.py)
+        caminho_arquivo = Path.cwd() / "locales" / "pt_br" / "general_config_commands.json"
+        
+        try:
+            # Lê o arquivo JSON atualizado
+            with open(caminho_arquivo, "r", encoding="utf-8") as f:
+                nova_config = json.load(f)
+                
+            # Atualiza a configuração interna
+            self.config = nova_config
+            
+            # Re-registra a View no bot para atualizar botões antigos que já estão no chat
+            self.bot.add_view(PersistentMuralView(self.config))
+            
+            await interaction.response.send_message("✅ **JSON recarregado com sucesso!** O mural já está usando as novas configurações.", ephemeral=True)
+            
+        except FileNotFoundError:
+            await interaction.response.send_message(f"❌ **Erro:** Arquivo não encontrado em `{caminho_arquivo}`. Ajuste o caminho no código.", ephemeral=True)
+        except json.JSONDecodeError as e:
+            await interaction.response.send_message(f"❌ **Erro de Sintaxe no JSON:** Verifique se você não esqueceu de fechar alguma aspa ou vírgula.\nDetalhe: `{e}`", ephemeral=True)
+        except Exception as e:
+            await interaction.response.send_message(f"❌ **Erro inesperado ao recarregar:** {e}", ephemeral=True)
 
 
-async def setup(bot):
+async def setup(bot: commands.Bot):
     await bot.add_cog(SystemCommands(bot))
