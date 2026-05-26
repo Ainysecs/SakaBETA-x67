@@ -16,7 +16,7 @@ admin: ✓
 ----- O Erro Silencioso no reload_error com interaction.response
 ----- O limite invisível do Autocomplete
 
->>> support:
+>>> support: ✓
 -----
 -----
 -----
