@@ -32,10 +32,11 @@ class Support(commands.Cog):
         self.bot.add_view(ViewSAC(self.bot))
 
     @app_commands.command(name="support", description="[ADMIN] Inicia o painel de suporte")
-    @app_commands.checks.has_role(int(os.getenv('ROLE_ID', 0))) # Oculta o comando se não tiver cargo
+    @app_commands.default_permissions(administrator=True) # <-- CORREÇÃO: Oculta o comando visualmente de membros comuns
+    @app_commands.checks.has_role(int(os.getenv('ROLE_ID', 0))) # Mantém a checagem extra de segurança no backend
     async def support(self, interaction: discord.Interaction):
         canal_id = int(os.getenv('SUPPORT_CHANNEL_ID', '0'))
-        
+
         if canal_id and interaction.channel.id != canal_id:
             msg = self.bot.config.locales_pt_br_admin_support["responses"]["erro_canal"].format(canal_id=canal_id)
             await interaction.response.send_message(msg, ephemeral=True)
