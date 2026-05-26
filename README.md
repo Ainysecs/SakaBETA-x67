@@ -62,12 +62,12 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 1. Clone o repositório:
 ```bash
-   git clone [https://github.com/Ainysecs/SakaBOT.git](https://github.com/Ainysecs/SakaBOT.git)
+git clone [https://github.com/Ainysecs/SakaBOT.git](https://github.com/Ainysecs/SakaBOT.git)
 ```
 
 2. Instale as dependências:
 ```bash
-   pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
 3. Configure as credenciais (.env): 
@@ -75,12 +75,12 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 Se preferir fazer isso rapidamente pelo terminal, execute:
 ```bash
-   cp config/.env.example .env
+cp config/.env.example .env
 ```
 
 4. Inicie o bot:
 ```bash
-   python3 saka.py
+python3 saka.py
 ```
 
 ---
