@@ -102,31 +102,15 @@ class PersistentMuralView(discord.ui.View):
     @discord.ui.button(label="Ver Comandos Gerais", style=discord.ButtonStyle.primary, custom_id="btn_mural_gerais", emoji="⚙️")
     async def btn_gerais(self, interaction: discord.Interaction, button: discord.ui.Button):
         gerais_config = self.config.get("gerais", {})
+        pages = gerais_config.get("pages", [])
         embed_base = gerais_config.get("embed_base", {})
-        fields = gerais_config.get("fields", [])
 
-        color_str = embed_base.get("color", "2b2d31")
-        color_int = int(str(color_str).replace("#", ""), 16) if color_str else 0x2b2d31
+        if not pages:
+            await interaction.response.send_message("⚠️ Nenhuma página de comando configurada para esta sessão.", ephemeral=True)
+            return
 
-        embed = discord.Embed(
-            title=embed_base.get("title", "Comandos Gerais"),
-            description=embed_base.get("description", ""),
-            color=color_int
-        )
-        
-        if thumbnail := embed_base.get("thumbnail"):
-            embed.set_thumbnail(url=thumbnail)
-            
-        embed.set_footer(text=embed_base.get("footer", ""))
-
-        for field in fields:
-            embed.add_field(
-                name=field.get("name", "Comando"), 
-                value=field.get("value", "-"), 
-                inline=field.get("inline", False)
-            )
-
-        await interaction.response.send_message(embed=embed, ephemeral=True)
+        view = EphemeralPaginator(pages=pages, embed_base=embed_base)
+        await interaction.response.send_message(embed=view.create_embed(), view=view, ephemeral=True)
         
     async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item) -> None:
         logger.error(f"Erro no Mural Fixo: {error}\n{traceback.format_exc()}")
