@@ -48,7 +48,10 @@ Se houver incompatibilidade de bibliotecas, force a versão no painel do Render:
 ## 🛑 Erros Comuns
 
 ### 1. `AttributeError`
-**Mensagem:** `Extension '{modulo}' raised an error: AttributeError: Configuração '{caminho}' não existe.`
+**Mensagem de Erro:** 
+```text
+`Extension '{modulo}' raised an error: AttributeError: Configuração '{caminho}' não existe.`
+```
 
 * **Causa:** O código tentou acessar uma chave de configuração que não existe no seu arquivo `.env` ou o arquivo de config não foi carregado.
 
