@@ -18,7 +18,7 @@ v2.0
 [rmural] --> 100%
 
 # /gcmd falta paginar os comandos do servidor
-# atualizar o /help
+# atualize as tabelas de comandos
 
 --------
 
