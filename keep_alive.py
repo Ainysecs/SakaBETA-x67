@@ -3,7 +3,6 @@ import os
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
 
-# Usa o mesmo padrão de logger do seu projeto
 logger = logging.getLogger('saka.keep_alive')
 
 class Handler(BaseHTTPRequestHandler):
@@ -15,8 +14,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # Responde a acessos normais pelo navegador
     def do_GET(self):
-        self.do_HEAD() # Reaproveita a lógica do HEAD
-        # Adicionei um brilho na resposta, afinal é o Saka ✨
+        self.do_HEAD()
         self.wfile.write("Saka is alive! 💅✨".encode('utf-8'))
 
     # Silencia os logs no terminal para não poluir o console
