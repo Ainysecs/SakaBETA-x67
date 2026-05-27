@@ -3,20 +3,6 @@
 
 v2.0
 
-[ai_chat] --> 0%
-[system_commands] --> 99%
-[clear] --> 100% (pronto)
-[help] --> 100% (pronto)
-
-[cogs_manager] --> 100% (pronto)
-[members] --> 100% (pronto)
-[reload] --> 100% (pronto)
-[support] --> 100% (pronto)
-[sync] --> 100% (pronto)
-[system_status] --> 100% (pronto)
-
-[rmural] --> 100%
-
 # /gcmd falta paginar os comandos do servidor
 # atualize as tabelas de comandos
 
