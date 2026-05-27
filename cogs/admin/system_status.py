@@ -66,7 +66,6 @@ class Admin(commands.Cog):
                         return self._get_msg("responses.sem_monitores")
 
                     monitor = monitors[0]
-                    # buscando as strings diretamente do YAML
                     status_chave = "responses.uptime_online" if monitor.get('status') == 2 else "responses.uptime_offline"
                     status_localizado = self._get_msg(status_chave)
                     
@@ -78,14 +77,11 @@ class Admin(commands.Cog):
             logger.error(f"Erro na API UptimeRobot: {e}")
             return self._get_msg("responses.fora_alcance")
 
-    # Esconde do !help
     @commands.hybrid_command(name="stats", hidden=True, description="[DEV] Verifica os sinais vitais do bot e dos servidores")
-    # Esconde do menu de slash commands para quem não é Administrador
     @app_commands.default_permissions(administrator=True)
     @commands.is_owner()
     @commands.guild_only()
     async def stats(self, ctx: commands.Context) -> None:
-        # Defer direto suportando slash e prefixo.
         await ctx.defer(ephemeral=True)
 
         async with aiohttp.ClientSession() as session:
