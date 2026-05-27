@@ -164,7 +164,7 @@ class SystemCommands(commands.Cog):
     async def reload_mural(self, interaction: discord.Interaction):
         
         # Path.cwd() aponta para a pasta principal onde o bot roda
-        caminho_arquivo = Path.cwd() / "config" / "locales" / "pt_br" / "config_commands.json"
+        caminho_arquivo = config.locales_pt_br_general_config_commands
         
         try:
             with open(caminho_arquivo, "r", encoding="utf-8") as f:
