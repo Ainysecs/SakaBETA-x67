@@ -122,7 +122,7 @@ class GerenciadorMembros(commands.Cog):
             credenciais_dict = json.loads(google_creds_json)
 
             self.gc = await asyncio.to_thread(gspread.service_account_from_dict, credenciais_dict)
-            self.sh = await asyncio.to_thread(self.gc.open, 'GOOGLE_SHEET_NAME')
+            self.sh = await asyncio.to_thread(self.gc.open, 'NerdsSEDEXO')
             self.ws = await asyncio.to_thread(self.sh.worksheet, 'Membros')
 
             await self._atualizar_cache()
