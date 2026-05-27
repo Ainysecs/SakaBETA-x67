@@ -1,46 +1,45 @@
 {
   "messages": {
-    "main_title": "🚀 Central de Ajuda da Saka",
-    "main_description": "Bem-vindo ao painel de controle!\n\nUtilize o **menu suspenso abaixo** para navegar pelas categorias de comandos que eu ofereço. O painel foi aberto de forma privada para não poluir o chat.",
-    "hybrid_note": "> ℹ️ **Dica de Uso:** Comandos marcados com `⚡` são **Híbridos**. Você pode usá-los digitando o prefixo antigo `!` no lugar da barra `/` (ex: `!sync`).",
-    "footer": "Menu de Ajuda Interativo • Saka Bot",
-    "invalid_category": "❌ Categoria '{cat}' não encontrada. Use `/help` sem argumentos para ver o menu completo."
+    "main_title": "Central de Ajuda da Saka",
+    "main_description": "Hmph... Não sei por que você precisa de um manual para coisas tão óbvias, mas aqui está. Selecione uma categoria no menu abaixo para ver o que eu posso fazer.",
+    "hybrid_note": "⚡ **Dica:** Alguns comandos são **Híbridos**. Isso significa que eles funcionam tanto pelo menu novo (`/`) quanto pelo meu prefixo clássico (`!`).",
+    "footer": "Saka OS - Sistema de Ajuda",
+    "invalid_category": "❌ B-Baka! A categoria '{cat}' não existe. Aprenda a digitar direito!"
   },
   "categorias": {
     "admin": {
-      "nome": "⚙️ Administração (Sistema)",
-      "descricao": "Painel de controle técnico para gerir o núcleo do bot. Permite atualizar configurações em tempo real e monitorar o desempenho dos módulos.",
+      "nome": "⚙️ Administração",
+      "descricao": "Painel de controle técnico para gerir meu núcleo perfeito. Só o meu criador tem permissão para mexer aqui!",
       "comandos": [
-        {"cmd": "`/sync` ⚡", "desc": "Sincronização e limpeza do cache de comandos."},
-        {"cmd": "`/reload` ⚡", "desc": "Recarrega módulos em tempo de execução."},
-        {"cmd": "`/cogs` ⚡", "desc": "Monitoramento e status dos módulos."},
-        {"cmd": "`/stats` ⚡", "desc": "Verificação de performance e uptime."}
+        { "cmd": "/sync", "desc": "⚡ [Híbrido] Sincroniza ou limpa a árvore de comandos na API do Discord." },
+        { "cmd": "/reload", "desc": "⚡ [Híbrido] Recarrega meus módulos (Cogs) instantaneamente." },
+        { "cmd": "/cogs", "desc": "⚡ [Híbrido] Painel de monitoramento e gestão dos módulos ativos." },
+        { "cmd": "/stats", "desc": "⚡ [Híbrido] Verifica meus sinais vitais, ping e status das APIs." }
       ]
     },
-    "mod": {
-      "nome": "🛡️ Moderação (Servidor)",
-      "descricao": "Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura, agilizando as tarefas diárias de moderação.",
+    "moderação": {
+      "nome": "🛡️ Moderação",
+      "descricao": "Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura.",
       "comandos": [
-        {"cmd": "`/clear`", "desc": "Limpeza de histórico de mensagens."},
-        {"cmd": "`/member`", "desc": "Gestão de membros (add, remove, edit, list)."}
+        { "cmd": "/clear", "desc": "🗑️ [Slash] Faz a limpeza de histórico no chat atual." },
+        { "cmd": "/member", "desc": "👥 [Slash] Gestão na planilha. Subcomandos: `list`, `add`, `remove`, `edit`." }
       ]
     },
-    "utils": {
+    "utilidades": {
       "nome": "🧩 Extras & Utilidades",
-      "descricao": "Sistemas auxiliares, integrações de APIs externas e painéis interativos criados para facilitar o suporte e o dia a dia dos membros.",
+      "descricao": "Sistemas auxiliares, murais persistentes e painéis interativos de suporte.",
       "comandos": [
-        {"cmd": "`/help` ⚡", "desc": "Mostra o painel de ajuda."},
-        {"cmd": "`/support`", "desc": "Canal de atendimento privado (SAC)."},
-        {"cmd": "`/nerdscmd`", "desc": "Mural de informações dos Nerds."},
-        {"cmd": "`/btcmd`", "desc": "Painel de ferramentas do Brawl Tools."},
-        {"cmd": "`/gcmd`", "desc": "Painel de comandos gerais."}
+        { "cmd": "/help", "desc": "⚡ [Híbrido] Abre este lindo painel interativo de ajuda." },
+        { "cmd": "/support", "desc": "🎫 [Slash] Inicia o painel do canal de atendimento (SAC)." },
+        { "cmd": "/gcmd", "desc": "📌 [Slash] Gera o mural persistente de comandos gerais." },
+        { "cmd": "/rmural", "desc": "🧹 [Slash] Remove e gerencia os murais fixados no servidor." }
       ]
     },
-    "public": {
-      "nome": "🌐 Área Pública (Comunitários)",
-      "descricao": "Recursos interativos e de entretenimento focados no utilizador final.",
+    "publico": {
+      "nome": "🌐 Área Pública",
+      "descricao": "Recursos interativos e o meu cérebro brilhante à disposição de vocês.",
       "comandos": [
-        {"cmd": "`/ai`", "desc": "Interação com IA (texto e imagem)."}
+        { "cmd": "/ai", "desc": "⚡ [Híbrido] Bate-papo inteligente.\n**Atenção:** Use a versão de barra (`/ai`) para **tarefas individuais rápidas**. Se precisar enviar textos longos com **imagens** em anexo, use a versão antiga por prefixo (`!ai`) ou simplesmente responda a uma mensagem minha!" }
       ]
     }
   }
