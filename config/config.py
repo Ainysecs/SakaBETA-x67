@@ -10,7 +10,7 @@ try:
     import tomllib
 except ImportError:
     try:
-        import tomli as tomllib  # type: ignore
+        import tomli as tomllib
     except ImportError:
         tomllib = None
 
@@ -20,8 +20,6 @@ class BotConfig:
     """Carregador dinâmico, seguro e imutável de configurações (.txt, .json, .yaml, .toml)."""
 
     def __init__(self, config_path: str | Path | None = None) -> None:
-        # Como este arquivo (config.py) já está na pasta 'config', 
-        # o 'parent' dele é exatamente o diretório que queremos ler.
         current_dir = Path(__file__).resolve().parent
         
         self._config_dir = Path(config_path).resolve() if config_path else current_dir
