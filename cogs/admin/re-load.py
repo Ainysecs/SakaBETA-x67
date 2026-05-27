@@ -50,17 +50,14 @@ class Developer(commands.Cog):
         cog="Nome do módulo (ou 'all' para todos)",
         sync_tree="Força o sync da tree de comandos após o reload? (Padrão: False)"
     )
-    # Esconde o comando globalmente de quem não tem permissão de Administrador na API do Discord
     @app_commands.default_permissions(administrator=True)
     async def reload(self, ctx: commands.Context, cog: str, sync_tree: bool = False):
-        # O parâmetro sync_tree é opcional (Default: False)
 
         if ctx.interaction:
             await ctx.interaction.response.defer(ephemeral=True)
         else:
             await ctx.typing()
 
-        # --- VALIDAÇÃO DE SEGURANÇA ---
         is_bot_owner = await self.bot.is_owner(ctx.author)
         if not is_bot_owner:
             raise commands.NotOwner("Apenas o dono do bot pode usar este comando.")
@@ -71,7 +68,6 @@ class Developer(commands.Cog):
         executor = ctx.author.name
         logger.info(f"[RELOAD] Iniciado por {executor}. Alvo: '{cog}' | Forçar Sync: {sync_tree}")
 
-        # --- LÓGICA PARA RECARREGAR TODOS OS MÓDULOS ---
         if cog.lower() == "all":
             extensions = list(self.bot.extensions.keys())
             sucessos = 0
@@ -105,7 +101,6 @@ class Developer(commands.Cog):
             await self._responder(ctx, msg)
             return
 
-        # --- LÓGICA PARA RECARREGAR UM MÓDULO ESPECÍFICO ---
         cog_limpo = cog.replace("cog:", "").strip()
         cog_path = f"cogs.{cog_limpo}" if not cog_limpo.startswith("cogs.") else cog_limpo
 
@@ -115,7 +110,6 @@ class Developer(commands.Cog):
             return
 
         try:
-            # Tenta o reload normal (Módulo existente na memória)
             await self.bot.reload_extension(cog_path)
             msg = f"✅ Tá, tá... Recarreguei o módulo `{cog_path}`. Satisfeito, seu nerd? 🙄"
 
@@ -132,7 +126,6 @@ class Developer(commands.Cog):
             logger.info(f"[RELOAD SUCESSO] Módulo '{cog_path}' recarregado com sucesso por {executor}")
 
         except commands.ExtensionNotLoaded:
-            # INTERCEPTADO: O módulo não estava na memória. Iniciando o sistema de Load.
             logger.info(f"[LOAD AUTOMÁTICO] Módulo '{cog_path}' não estava carregado. Tentando buscar no disco...")
             try:
                 await self.bot.load_extension(cog_path)
@@ -146,7 +139,6 @@ class Developer(commands.Cog):
                 logger.info(f"[LOAD SUCESSO] Módulo novo '{cog_path}' carregado com sucesso via automação.")
 
             except commands.ExtensionNotFound:
-                # ADICIONADO: Se o arquivo FÍSICO não existir (ex: !reload abc)
                 logger.warning(f"[LOAD AVISO] Arquivo '{cog_path}' não existe no servidor (Tentativa por {executor})")
                 await self._responder(ctx, f"🔍 Eu até tentei procurar por `{cog_path}` para carregar como um módulo novo, mas não achei nenhum arquivo com esse nome. Escreveu certo? (Cuidado com subpastas!)")
 
@@ -164,7 +156,6 @@ class Developer(commands.Cog):
                 await self._responder(ctx, error_msg)
 
         except commands.ExtensionNotFound:
-            # O original fica aqui caso o discord.py mude o comportamento
             logger.warning(f"[RELOAD AVISO] Módulo '{cog_path}' não foi encontrado no projeto (Tentativa por {executor})")
             await self._responder(ctx, f"🔍 Procurei em todo o projeto e não achei nenhum arquivo para `{cog_path}`.")
 
