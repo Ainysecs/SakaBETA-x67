@@ -12,7 +12,6 @@ class ViewSAC(ui.View):
         self.bot = bot
 
     def _get_msg(self, path):
-        # mesma lógica de _get_msg do sistema de config
         return self.bot.config.locales_pt_br_admin_support.get("responses", {}).get(path, "Erro")
 
     @ui.button(label="Falar com Suporte", style=discord.ButtonStyle.green, custom_id="sac_atendente_btn_v1")
@@ -31,10 +30,8 @@ class Support(commands.Cog):
         self.bot.add_view(ViewSAC(self.bot))
 
     @app_commands.command(name="support", description="[ADMIN] Inicia o painel de suporte")
-    # Define a permissão nativa como "Gerenciar Servidor" (Manage Guild)
     @app_commands.default_permissions(manage_guild=True) 
     async def support(self, interaction: discord.Interaction):
-        # Mantive o import os apenas por causa desta linha do canal
         canal_id = int(os.getenv('SUPPORT_CHANNEL_ID', '0'))
 
         if canal_id and interaction.channel.id != canal_id:
@@ -52,7 +49,6 @@ class Support(commands.Cog):
 
     @support.error
     async def support_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        # Alterado de MissingRole para MissingPermissions
         if isinstance(error, app_commands.MissingPermissions):
             await interaction.response.send_message(self.bot.config.locales_pt_br_admin_support["errors"]["not_authorized"], ephemeral=True)
 
