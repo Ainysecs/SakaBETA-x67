@@ -135,5 +135,4 @@ class BotConfig:
         """Retorna uma cópia profunda (segura) de todas as configs carregadas."""
         return copy.deepcopy(self._data)
 
-# Instância Singleton pronta para ser importada em qualquer lugar
 bot_config = BotConfig()
