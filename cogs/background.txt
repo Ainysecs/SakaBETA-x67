@@ -1,18 +1,25 @@
 #anotações dos testes. se não houver observações sobre um módulo específico, considere-o pronto.
+--------
 
 v2.0
-[ai_chat] --> 0%
-[system_commands] --> 0%
-[clear] --> 0%
-[help] --> 0%
 
---------
-[cogs_manager] --> 100%
-[members] --> 0%
-[reload] --> 100%
-[support] --> 100%
-[sync] --> 100%
-[system_status] --> 100%
+[ai_chat] --> 0%
+[system_commands] --> 99%
+[clear] --> 100% (pronto)
+[help] --> 100% (pronto)
+
+[cogs_manager] --> 100% (pronto)
+[members] --> 100% (pronto)
+[reload] --> 100% (pronto)
+[support] --> 100% (pronto)
+[sync] --> 100% (pronto)
+[system_status] --> 100% (pronto)
+
+[rmural] --> 100%
+
+# /gcmd falta paginar os comandos do servidor
+# atualizar o /help
+
 --------
 
 obs. (melhorias):
