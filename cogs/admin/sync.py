@@ -59,8 +59,6 @@ class SakaCoreAdmin(commands.Cog):
         except Exception as e:
             await self._handle_sync_error(ctx, e, escopo)
 
-    # --- FUNÇÕES INTERNAS ---
-
     async def _sync_local(self, ctx: commands.Context):
         guild = ctx.guild
         if not guild:
@@ -68,8 +66,6 @@ class SakaCoreAdmin(commands.Cog):
 
         logger.info(f"[SYNC LOCAL] Copiando comandos globais temporariamente para a guilda: {guild.name} ({guild.id})")
 
-        # Copia os comandos globais para este servidor específico.
-        # Isso faz com que as alterações apareçam INSTANTANEAMENTE no seu servidor de testes.
         self.bot.tree.copy_global_to(guild=guild)
         synced = await self.bot.tree.sync(guild=guild)
 
@@ -94,7 +90,6 @@ class SakaCoreAdmin(commands.Cog):
         executor = ctx.author.name
         logger.warning(f"[SYNC CLEAR] Faxina total iniciada por {executor}.")
 
-        # Zera a árvore de comandos da RAM do bot e do Discord
         if guild:
             self.bot.tree.clear_commands(guild=guild)
             await self.bot.tree.sync(guild=guild)
@@ -104,7 +99,6 @@ class SakaCoreAdmin(commands.Cog):
         await self.bot.tree.sync(guild=None)
         logger.info("[SYNC CLEAR] Comandos globais apagados com sucesso da API do Discord.")
 
-        # O bot precisa recarregar os módulos para reescrever a árvore.
         msg = ("🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\n"
                "⚠️ **E agora eu estou com amnésia!** Eu deletei tudo da minha memória RAM. "
                "Você **PRECISA** usar `!reload all` agora mesmo para eu lembrar de quem eu sou e reconstruir a árvore! 💅")
