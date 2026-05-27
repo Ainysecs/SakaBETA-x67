@@ -86,7 +86,12 @@ python3 saka.py
 ---
 
 ## ❓ Problemas ou Dúvidas?
-   Se você tiver dificuldades com as credenciais do Google Sheets, variáveis no Render ou outras coisas, consulte o [Guia de Resolução de Problemas](TROUBLESHOOTING.md) para ver as instruções detalhadas.
+   Se você tiver dificuldades com as credenciais do Google Sheets, variáveis no Render ou outras coisas, consulte o [Guia de Resolução de Problemas](.github/TROUBLESHOOTING.md) para ver as instruções detalhadas.
+
+---
+
+# 📖 Changelog (v2.0)
+  Aqui sempre estarão as changelogs mais recentes. [Dê uma olhada!](.github/CHANGELOG.md)
 
 ---
 
