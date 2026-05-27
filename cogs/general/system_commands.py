@@ -122,10 +122,7 @@ class SystemCommands(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
         
-        # 1. Armazena apenas o caminho do arquivo
-        self.caminho_arquivo = self.bot.config.locales_pt_br_general_config_commands
-        
-        # 2. Carrega o dicionário com os dados na memória
+        self.caminho_arquivo = "config/locales/pt_br/general/config_commands.json"
         self.config = self._carregar_json()
 
     def _carregar_json(self) -> dict:
