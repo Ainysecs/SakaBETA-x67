@@ -16,10 +16,9 @@ class HelpDropdown(discord.ui.Select):
         for key, dados in self.categorias.items():
             nome_completo = dados.get("nome", key)
             
-            # Extrai o emoji com segurança
+            # Extrai o emoji com seguranç
             emoji = nome_completo.split()[0] if " " in nome_completo else None
             label = nome_completo.replace(emoji, "").strip() if emoji else nome_completo
-            # O Discord limita o label a 100 caracteres, então garantimos que não passe
             label = label[:100] 
 
             options.append(discord.SelectOption(
@@ -33,7 +32,7 @@ class HelpDropdown(discord.ui.Select):
             placeholder="Selecione uma categoria de comandos...",
             min_values=1,
             max_values=1,
-            options=options[:25] # O Discord permite no máximo 25 opções no Dropdown
+            options=options[:25]
         )
 
     async def callback(self, interaction: discord.Interaction):
@@ -57,7 +56,6 @@ class HelpDropdown(discord.ui.Select):
         icone_bot = self.bot_user.display_avatar.url if self.bot_user.display_avatar else None
         embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"), icon_url=icone_bot)
 
-        # Atualiza a mensagem
         await interaction.response.edit_message(embed=embed)
 
 
@@ -66,7 +64,7 @@ class HelpView(discord.ui.View):
         super().__init__(timeout=120)
         self.dropdown = HelpDropdown(config_help, bot_user)
         self.add_item(self.dropdown)
-        self.message: discord.Message = None # Será preenchido ao enviar a mensagem
+        self.message: discord.Message = None
 
     async def on_timeout(self):
         """Desativa o dropdown visualmente quando o tempo expira."""
@@ -86,7 +84,6 @@ class HelpView(discord.ui.View):
 class HelpCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        # Remove o comando 'help' nativo do discord.py de forma segura
         if self.bot.get_command("help"):
             self.bot.remove_command("help")
 
@@ -111,35 +108,32 @@ class HelpCog(commands.Cog):
         return embed
 
     # ==========================================
-    # AUTOCOMPLETE DINÂMICO LENDO DIRETO DO JSON
+    # AUTOCOMPLETE LENDO DIRETO DO JSON
     # ==========================================
     async def categoria_autocomplete(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
         try:
             config_help = self.bot.config.locales_pt_br_help
             categorias = config_help.get("categorias", {})
         except AttributeError:
-            return [] # Caso a configuração não esteja carregada ainda
+            return []
 
         choices = []
         for key, dados in categorias.items():
             nome = dados.get("nome", key)
-            # Se o usuário digitou algo, filtra. Se não, mostra tudo.
             if current.lower() in nome.lower() or current.lower() in key.lower():
-                # O nome não pode ter o emoji para não quebrar a UI de autocomplete do Discord
                 label_limpo = nome.split()[1] if " " in nome else nome
                 choices.append(app_commands.Choice(name=label_limpo, value=key))
                 
-        return choices[:25] # Limite do Discord
+        return choices[:25]
 
     # ==========================================
-    # COMANDO HÍBRIDO (Suporta /help e !help)
+    # COMANDO HÍBRIDO
     # ==========================================
     @commands.hybrid_command(name="help", description="Mostra o painel interativo de comandos da Saka.", aliases=["ajuda"])
     @app_commands.describe(categoria="Deseja ir direto para uma categoria específica?")
-    @app_commands.autocomplete(categoria=categoria_autocomplete) # Conecta o autocomplete
+    @app_commands.autocomplete(categoria=categoria_autocomplete)
     async def help_command(self, ctx: commands.Context, categoria: str = None):
         
-        # Garante que a configuração existe
         if not hasattr(self.bot, 'config') or not hasattr(self.bot.config, 'locales_pt_br_help'):
             await ctx.send("❌ As configurações de ajuda ainda não foram carregadas no bot.", ephemeral=True)
             return
@@ -177,23 +171,18 @@ class HelpCog(commands.Cog):
         view = HelpView(config_help, self.bot.user)
 
         if ctx.interaction:
-            # Em Slash Commands (efêmero)
             await ctx.send(embed=embed_inicial, view=view, ephemeral=True)
-            # Como é efêmero, recuperar a mensagem original para timeout é opcional, 
-            # mas vamos tentar garantir que o on_timeout funcione
             try:
                 view.message = await ctx.interaction.original_response()
             except discord.HTTPException:
                 pass 
         else:
-            # Em Legacy Commands (prefixo)
             msg = await ctx.send(embed=embed_inicial, view=view, delete_after=120)
-            view.message = msg # Salva a mensagem na View para desativar os botões no timeout
+            view.message = msg
             try:
                 await ctx.message.delete()
             except discord.Forbidden:
                 pass
-
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(HelpCog(bot))
