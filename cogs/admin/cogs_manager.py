@@ -5,7 +5,6 @@ from discord.ext import commands
 from pathlib import Path
 from collections import defaultdict
 
-# Logger configurado
 logger = logging.getLogger('saka.cogs.cogs_manager')
 
 class CogsManager(commands.Cog):
@@ -26,10 +25,8 @@ class CogsManager(commands.Cog):
         com base no arquivo 'config/locales/pt_br/cogs_manager.yaml'.
         """
         try:
-            # Puxando o atributo gerado dinamicamente pelo config.py
             dados = self.bot.config.locales_pt_br_admin_cogs_manager
 
-            # Divide caminhos como "errors.dir_not_found" e navega nas chaves
             for chave in path.split('.'):
                 dados = dados[chave]
 
@@ -38,9 +35,7 @@ class CogsManager(commands.Cog):
             logger.error(f"Falha ao recuperar string no cogs_manager para o caminho '{path}': {e}")
             return f"❌ [Erro de Localização: {path}]"
 
-    # Esconde do !help
     @commands.hybrid_command(name="cogs", hidden=True, description="[DEV] Painel detalhado com o status de todos os módulos")
-    # Esconde do menu de slash commands para quem não é Administrador
     @app_commands.default_permissions(administrator=True)
     @commands.is_owner()
     async def cogs(self, ctx: commands.Context) -> None:
@@ -65,7 +60,6 @@ class CogsManager(commands.Cog):
 
             total_encontrados += 1
             if modulo in carregados:
-                # Usa o YAML e injeta o nome do módulo dinamicamente
                 categorias[nome_pasta].append(self._get_msg("status.online").format(modulo=modulo))
                 total_online += 1
             else:
@@ -90,11 +84,9 @@ class CogsManager(commands.Cog):
                         break
                     valor_field += f"{mod}\n"
 
-                # Injeta o nome da pasta no título do field
                 nome_field = self._get_msg("embeds.folder").format(pasta=pasta)
                 embed.add_field(name=nome_field, value=valor_field.strip(), inline=False)
 
-        # Injeta os contadores no footer
         footer_text = self._get_msg("embeds.footer").format(online=total_online, total=total_encontrados)
         embed.set_footer(text=footer_text)
 
