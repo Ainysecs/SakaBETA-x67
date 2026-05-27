@@ -39,7 +39,7 @@
       "nome": "🌐 Área Pública",
       "descricao": "Recursos interativos e o meu cérebro brilhante à disposição de vocês.",
       "comandos": [
-        { "cmd": "/ai", "desc": "⚡ [Híbrido] Bate-papo inteligente.\n**Atenção:** Use a versão de barra (`/ai`) para **tarefas individuais rápidas**. Se precisar enviar textos longos com **imagens** em anexo, use a versão antiga por prefixo (`!ai`) ou simplesmente responda a uma mensagem minha!" }
+        { "cmd": "/ai", "desc": "⚡ [Híbrido] Bate-papo inteligente.\n**Atenção:** Use a versão de barra (`/ai`) para **tarefas individuais rápidas**. Se precisar enviar textos longos com **imagens** em anexo, use a versão antiga por prefixo (`!ai`)!" }
       ]
     }
   }
