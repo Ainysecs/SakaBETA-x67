@@ -137,7 +137,21 @@ class PersistentMuralView(discord.ui.View):
 class SystemCommands(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.config = self.bot.config.locales_pt_br_general_config_commands
+        
+        # 1. Armazena apenas o caminho do arquivo
+        self.caminho_arquivo = self.bot.config.locales_pt_br_general_config_commands
+        
+        # 2. Carrega o dicionário com os dados na memória
+        self.config = self._carregar_json()
+
+    def _carregar_json(self) -> dict:
+        """Função auxiliar para ler o JSON e evitar quebrar se o arquivo não existir"""
+        try:
+            with open(self.caminho_arquivo, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception as e:
+            logger.error(f"Falha ao carregar arquivo de configuração do mural: {e}")
+            return {}
 
     async def cog_load(self):
         """Registra o mural na inicialização para resistir a reboots"""
@@ -163,11 +177,8 @@ class SystemCommands(commands.Cog):
     @app_commands.default_permissions(manage_guild=True)
     async def reload_mural(self, interaction: discord.Interaction):
         
-        # aponta para o arquivo
-        caminho_arquivo = self.bot.config.locales_pt_br_general_config_commands
-        
         try:
-            with open(caminho_arquivo, "r", encoding="utf-8") as f:
+            with open(self.caminho_arquivo, "r", encoding="utf-8") as f:
                 nova_config = json.load(f)
                 
             self.config = nova_config
@@ -177,7 +188,7 @@ class SystemCommands(commands.Cog):
             await interaction.response.send_message("✅ **JSON recarregado com sucesso!** O mural já está usando as novas configurações.", ephemeral=True)
             
         except FileNotFoundError:
-            await interaction.response.send_message(f"❌ **Erro:** Arquivo não encontrado em `{caminho_arquivo}`. Ajuste o caminho no código.", ephemeral=True)
+            await interaction.response.send_message(f"❌ **Erro:** Arquivo não encontrado em `{self.caminho_arquivo}`. Ajuste o caminho no código.", ephemeral=True)
         except json.JSONDecodeError as e:
             await interaction.response.send_message(f"❌ **Erro de Sintaxe no JSON:** Verifique se você não esqueceu de fechar alguma aspa ou vírgula.\nDetalhe: `{e}`", ephemeral=True)
         except Exception as e:
