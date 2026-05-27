@@ -15,9 +15,7 @@ class Util(commands.Cog):
     @app_commands.guild_only() 
     @app_commands.default_permissions(manage_messages=True) 
     @app_commands.checks.has_permissions(manage_messages=True)
-    # Adicionamos a verificação prévia de permissão do BOT
     @app_commands.checks.bot_has_permissions(manage_messages=True, read_message_history=True)
-    # Adicionamos o cooldown (ex: 1 uso a cada 10 segundos por usuário)
     @app_commands.checks.cooldown(1, 10.0, key=lambda i: i.user.id)
     async def clear(self, interaction: discord.Interaction, amount: app_commands.Range[int, 1, 100] = 20):
 
@@ -27,17 +25,14 @@ class Util(commands.Cog):
             await interaction.followup.send("❌ Eu só posso limpar mensagens em canais de texto de servidores, baka!", ephemeral=True)
             return
 
-        # Calcula a data de corte (14 dias atrás) para evitar a armadilha do purge
         limite_14_dias = discord.utils.utcnow() - datetime.timedelta(days=14)
 
         try:
-            # Executa a limpeza apenas em mensagens mais novas que 14 dias
             deleted = await interaction.channel.purge(
                 limit=amount,
                 check=lambda m: m.created_at > limite_14_dias
             )
 
-            # Caso não tenha apagado nada (todas eram velhas demais ou canal vazio)
             if len(deleted) == 0:
                 await interaction.followup.send(
                     "🙄 Não encontrei nenhuma mensagem recente para apagar. Lembre-se que eu não toco em lixo com mais de 14 dias!",
@@ -67,7 +62,6 @@ class Util(commands.Cog):
         if isinstance(error, app_commands.MissingPermissions):
             msg = "💢 Quem você pensa que é? Você não tem permissão para me dar ordens de limpeza! Hmph!!"
         elif isinstance(error, app_commands.BotMissingPermissions):
-            # Tratamento movido para cá, onde o erro prévio é capturado
             msg = "🚨 B-Baka! Eu não tenho permissão de `Gerenciar Mensagens` ou de ler o histórico neste canal. Ajuste meus cargos antes de me dar ordens!"
         elif isinstance(error, app_commands.CommandOnCooldown):
             msg = f"⏳ Calma lá! Eu acabei de varrer o chão, espere {error.retry_after:.1f} segundos para pedir de novo."
