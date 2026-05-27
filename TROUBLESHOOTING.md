@@ -64,7 +64,10 @@ Se houver incompatibilidade de bibliotecas, force a versão no painel do Render:
 ### 2. `ModuleNotFoundError`
 * **Causa:** Dependência não instalada no ambiente.
 
-* **Solução:** Execute `pip install -r requirements.txt`. Se estiver usando `venv`, certifique-se de que ele está ativado.
+* **Solução:** Execute o comando abaixo. Se estiver usando `venv`, certifique-se de que ele está ativado.
+```bash
+`pip install -r requirements.txt`.
+```
 
 ### 3. `discord.errors.LoginFailure`
 * **Causa:** Token do bot inválido ou expirado.
