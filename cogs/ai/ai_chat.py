@@ -9,24 +9,20 @@ import logging
 import traceback
 from pathlib import Path
 
-# Configurando o Logger para este arquivo
 logger = logging.getLogger(__name__)
 
 class ChatAI(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
         
-        # INICIA A API
         api_key = os.getenv("AI_API_KEY")
         if not api_key:
             logger.warning("Variável de ambiente 'AI_API_KEY' não encontrada. A IA não vai funcionar.")
         self.client = genai.Client(api_key=api_key)
 
-        # CACHE DO CANAL PERMITIDO
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-        # CONFIGURAÇÃO DOS DIRETÓRIOS BASE
         self.base_dir = Path.cwd() / "config" / "locales" / "pt_br" / "ai"
         self.config_ai = self._carregar_config_ai()
         self.personalidade = self._carregar_persona()
@@ -60,18 +56,15 @@ class ChatAI(commands.Cog):
         msgs = self.config_ai.get("messages", {})
         limits = self.config_ai.get("limits", {})
 
-        # Validação de Canal
         if self.canal_permitido_id and channel_id != self.canal_permitido_id:
             msg_canal = msgs.get("wrong_channel", f"❌ Canal incorreto! Use: <#{self.canal_permitido_id}>")
             await enviar_mensagem_func(msg_canal)
             return
 
-        # Validação de Conteúdo Vazio
         if not ask and not img:
             await enviar_mensagem_func("❌ **Ops!** Você precisa me enviar um texto, uma imagem, ou os dois juntos.")
             return
 
-        # Validação de Segurança da Imagem
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
             max_size = limits.get("max_image_size_bytes", 5242880) 
@@ -98,7 +91,6 @@ class ChatAI(commands.Cog):
                 )
                 conteudo_para_enviar.append(dados_image)
 
-            # API GenAI
             api_config = types.GenerateContentConfig(system_instruction=self.personalidade)
             response = await self.client.aio.models.generate_content(
                 model='gemini-2.5-flash',
@@ -108,7 +100,6 @@ class ChatAI(commands.Cog):
 
             texto_resposta = response.text if response.text else msgs.get("ignored", "A Saka apenas te olhou e ignorou...")
 
-            # Envio Seguro (Chunking)
             tamanho_maximo = 1950 
             if len(texto_resposta) > tamanho_maximo:
                 chunks = [texto_resposta[i:i + tamanho_maximo] for i in range(0, len(texto_resposta), tamanho_maximo)]
@@ -124,7 +115,7 @@ class ChatAI(commands.Cog):
 
 
     # =================================================================
-    # 1. COMANDO DE PREFIXO (!ai ou !ia) - O Jeito Natural
+    # 1. COMANDO DE PREFIXO (!ai ou !ia)
     # =================================================================
     @commands.command(name="ai", aliases=["ia"])
     @commands.cooldown(1, 30.0, commands.BucketType.user)
@@ -132,17 +123,15 @@ class ChatAI(commands.Cog):
         """
         Uso: !ai <texto> e anexe uma imagem se quiser.
         """
-        # Pega a primeira imagem anexada na mensagem, se existir
         img = ctx.message.attachments[0] if ctx.message.attachments else None
         
-        # Mostra o bot "digitando..." enquanto a IA pensa
         async with ctx.typing():
             await self._gerar_resposta(
                 user_id=ctx.author.id,
                 channel_id=ctx.channel.id,
                 ask=ask,
                 img=img,
-                enviar_mensagem_func=ctx.reply # Responde marcando o usuário
+                enviar_mensagem_func=ctx.reply
             )
 
     @prefix_ai.error
@@ -152,7 +141,7 @@ class ChatAI(commands.Cog):
 
 
     # =================================================================
-    # 2. SLASH COMMAND (/ai) - O Jeito Visual do Discord
+    # 2. SLASH COMMAND (/ai)
     # =================================================================
     @app_commands.command(name="ai", description="Converse com a Saka. Envie texto, imagem, ou os dois!")
     @app_commands.guild_only()
@@ -162,10 +151,8 @@ class ChatAI(commands.Cog):
     )
     @app_commands.checks.cooldown(1, 30.0, key=lambda i: i.user.id)
     async def slash_ai(self, interaction: discord.Interaction, ask: str = None, img: discord.Attachment = None):
-        # Mostra o bot "Pensando..." para a interação não expirar
         await interaction.response.defer(thinking=True)
         
-        # Como o defer já foi dado, usamos o followup para enviar a resposta final
         await self._gerar_resposta(
             user_id=interaction.user.id,
             channel_id=interaction.channel_id,
