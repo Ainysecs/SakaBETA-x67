@@ -29,16 +29,17 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
 | `/clear` | Limpeza de histórico. | `Slash Only` |
-| `/member` | Gestão de membros. | `Slash Only` |
+| `/member` | Gestão de membros (list, add, remove, edit). | `Slash Only` |
 
 ### 🧩 Extras & Utilidades
 *Sistemas auxiliares, integrações de APIs externas e painéis interativos criados para facilitar o suporte e o dia a dia dos membros.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
-| `/help` | Lista de comandos. | `⚡ Hybrid` |
+| `/help` | Lista de comandos interativa. | `⚡ Hybrid` |
 | `/support` | Canal de atendimento (SAC). | `Slash Only` |
-| `/gcmd` | Comandos gerais. | `Slash Only` |
+| `/gcmd` | Comandos gerais/Painel fixo. | `Slash Only` |
+| `/rmural` | Remoção/gerenciamento de mural. | `Slash Only` |
 
 ### 🌐 Área Pública (Comunitários)
 *Recursos interativos e de entretenimento focados no utilizador final.*
