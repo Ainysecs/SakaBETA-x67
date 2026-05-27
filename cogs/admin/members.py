@@ -8,7 +8,7 @@ from discord import app_commands
 from discord.ext import commands
 
 # ==========================================
-# SISTEMA DE PAGINAÇÃO POR BOTÕES (UI PRIVADA)
+# SISTEMA DE PAGINAÇÃO POR BOTÕES
 # ==========================================
 class PaginatorView(discord.ui.View):
     """
@@ -16,7 +16,7 @@ class PaginatorView(discord.ui.View):
     para cada usuário sem conflito global.
     """
     def __init__(self, embeds: list[discord.Embed]):
-        super().__init__(timeout=180)  # Expira em 3 minutos para limpar RAM
+        super().__init__(timeout=180)  #3 minutos
         self.embeds = embeds
         self.current_page = 0
         self._update_buttons()
@@ -62,18 +62,18 @@ class PersistentMemberMuralView(discord.ui.View):
 
     @discord.ui.button(label="Ver Lista de Membros", style=discord.ButtonStyle.blurple, custom_id="mural_member_list_btn_v1", emoji="👥")
     async def view_list(self, interaction: discord.Interaction, button: discord.ui.Button):
-        # 1. Avisa o Discord que estamos processando de forma privada
+        
         await interaction.response.defer(ephemeral=True)
         
         try:
-            # 2. Solicita os embeds gerados a partir do cache/planilha do Cog
+            
             embeds = await self.cog.gerar_embeds_membros()
             
             if not embeds:
                 await interaction.followup.send("🌵 A lista de membros está vazia no momento.", ephemeral=True)
                 return
 
-            # 3. Entrega o paginador privado (apenas quem clicou enxerga)
+            
             view = PaginatorView(embeds)
             await interaction.followup.send(embed=embeds[0], view=view, ephemeral=True)
             
@@ -91,14 +91,11 @@ class GerenciadorMembros(commands.Cog):
         self.sh = None
         self.ws = None
 
-        # SISTEMA DE CACHE LOCAL
         self._cache = []
         self._cache_carregado = False
 
-        # LINK DO MASCOTE
         self.mascote_url = "https://i.pinimg.com/736x/30/e1/1c/30e11c78a6661cd42dd1f5390aa4bbd3.jpg"
 
-        # CARREGAMENTO DO ARQUIVO DE IDIOMA/FALAS
         self.locales = self._load_locales()
 
     def _load_locales(self):
@@ -113,7 +110,6 @@ class GerenciadorMembros(commands.Cog):
 
     async def cog_load(self):
         """Roda automaticamente quando o módulo liga, em background."""
-        # REGISTRO DA VIEW PERSISTENTE DO MURAL (Crucial para funcionar após reinicializações)
         self.bot.add_view(PersistentMemberMuralView(self))
 
         try:
@@ -126,7 +122,7 @@ class GerenciadorMembros(commands.Cog):
             credenciais_dict = json.loads(google_creds_json)
 
             self.gc = await asyncio.to_thread(gspread.service_account_from_dict, credenciais_dict)
-            self.sh = await asyncio.to_thread(self.gc.open, 'NerdsSEDEXO')
+            self.sh = await asyncio.to_thread(self.gc.open, 'GOOGLE_SHEET_NAME')
             self.ws = await asyncio.to_thread(self.sh.worksheet, 'Membros')
 
             await self._atualizar_cache()
@@ -182,13 +178,11 @@ class GerenciadorMembros(commands.Cog):
 
         embeds.append(current_embed)
 
-        # Aplica rodapé dinâmico contendo o número exato de páginas
         for i, emb in enumerate(embeds):
             emb.set_footer(text=f"Página {i+1}/{len(embeds)} • SAKAnagem Enterprise • 2026")
 
         return embeds
 
-    # Somente quem tem "Gerenciar Servidor" vê ou executa os comandos do grupo
     member_group = app_commands.Group(
         name="member", 
         description="Gerenciamento da Elite SEDEXO.",
