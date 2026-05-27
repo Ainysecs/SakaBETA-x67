@@ -1,5 +1,3 @@
-# config/locales/admin/members.yaml
-
 messages:
   add_success: "Tsc... Certo, adicionei o **{nome}** como **{funcao}**. Tente não estragar a lista."
   remove_success: "Pronto. Removi o **{nome}**. Ele era inútil mesmo."
