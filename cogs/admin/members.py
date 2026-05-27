@@ -190,24 +190,22 @@ class GerenciadorMembros(commands.Cog):
     )
 
     # ---------------------------------------------------------
-    # COMANDO: /member list (ESTABELECE O MURAL FIXO)
+    # COMANDO: /member list
     # ---------------------------------------------------------
     @member_group.command(name="list", description="[ADMIN] Envia o mural oficial fixo de membros para este canal.")
     async def list(self, interaction: discord.Interaction):
-        # Resposta pública (mural visível para todo o servidor)
         await interaction.response.defer(ephemeral=False)
 
         if not self.ws:
             return await interaction.followup.send("❌ Erro crítico: Sem conexão ativa com o banco de dados.", ephemeral=True)
 
         try:
-            # Embed de boas-vindas do mural estático
             embed_mural = discord.Embed(
                 title="🏆 Galeria de Membros Oficiais",
                 description="Clique no botão abaixo para consultar a lista de membros e suas respectivas funções na **Elite SEDEXO**.\n\n*Nota: O painel abrirá de forma individual e privada para você.*",
                 color=0x2b2d31
             )
-            embed_mural.set_image(url="https://brawltools.net/img/brand/bt_logo4.webp") # Substitua ou mantenha uma bela arte de banner
+            embed_mural.set_image(url="https://i.pinimg.com/originals/26/3e/3f/263e3f082246cb9cc522bedf09ccb80c.gif")
             embed_mural.set_footer(text="Painel de Consulta Operacional • Clique abaixo")
 
             view = PersistentMemberMuralView(self)
@@ -217,7 +215,7 @@ class GerenciadorMembros(commands.Cog):
             await interaction.followup.send(f"⚠️ Erro ao implantar o mural: {e}", ephemeral=True)
 
     # ---------------------------------------------------------
-    # COMANDOS DE MANUTENÇÃO (PRIVADOS/EPHEMERAL)
+    # COMANDOS DE MANUTENÇÃO
     # ---------------------------------------------------------
     @member_group.command(name="add", description="[ADMIN] Adiciona um novo membro.")
     async def add(self, interaction: discord.Interaction, nome: str, funcao: str, descricao: str):
