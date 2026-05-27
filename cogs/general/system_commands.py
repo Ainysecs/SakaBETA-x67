@@ -137,7 +137,7 @@ class PersistentMuralView(discord.ui.View):
 class SystemCommands(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.config = self.bot.config.locales_pt_br_general_config_commands 
+        self.config = self.bot.config.locales_pt_br_general_config_commands
 
     async def cog_load(self):
         """Registra o mural na inicialização para resistir a reboots"""
@@ -164,7 +164,7 @@ class SystemCommands(commands.Cog):
     async def reload_mural(self, interaction: discord.Interaction):
         
         # aponta para o arquivo
-        caminho_arquivo = self.config.locales_pt_br_general_config_commands
+        caminho_arquivo = self.bot.config.locales_pt_br_general_config_commands
         
         try:
             with open(caminho_arquivo, "r", encoding="utf-8") as f:
