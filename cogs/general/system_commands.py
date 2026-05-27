@@ -6,7 +6,6 @@ import traceback
 import json
 from pathlib import Path
 
-# Configurando o logger para capturar erros silenciosos nas Views
 logger = logging.getLogger(__name__)
 
 class EphemeralPaginator(discord.ui.View):
@@ -19,7 +18,6 @@ class EphemeralPaginator(discord.ui.View):
         self.embed_base = embed_base
         self.current_page = 0
         
-        # Desativa o botão "Avançar" na largada se só houver 1 página
         if not self.pages or len(self.pages) <= 1:
             self.next_button.disabled = True
             
@@ -30,16 +28,15 @@ class EphemeralPaginator(discord.ui.View):
         try:
             return int(str(color_str).replace("#", ""), 16)
         except (ValueError, TypeError):
-            return 0x2b2d31 # Cor cinza padrão do Discord em caso de falha
+            return 0x2b2d31
 
     def create_embed(self) -> discord.Embed:
-        # Usa dict.get() para evitar key errors caso algo falte na config
         page_data = self.pages[self.current_page]
         color_int = self._parse_color(self.embed_base.get("color", "2b2d31"))
 
         embed = discord.Embed(
             title=self.embed_base.get("title", "Comandos"),
-            url=self.embed_base.get("url"), # Retorna None se não existir, o Embed lida bem com isso
+            url=self.embed_base.get("url"),
             description=self.embed_base.get("description", ""),
             color=color_int
         )
@@ -47,7 +44,6 @@ class EphemeralPaginator(discord.ui.View):
         if thumbnail := self.embed_base.get("thumbnail"):
             embed.set_thumbnail(url=thumbnail)
 
-        # Formata os comandos juntando a lista com quebras de linha
         commands_format = "\n".join(page_data.get("commands", []))
         embed.add_field(
             name=page_data.get("title", f"Página {self.current_page + 1}"), 
@@ -109,7 +105,6 @@ class PersistentMuralView(discord.ui.View):
         embed_base = gerais_config.get("embed_base", {})
         fields = gerais_config.get("fields", [])
 
-        # Parse seguro de cor
         color_str = embed_base.get("color", "2b2d31")
         color_int = int(str(color_str).replace("#", ""), 16) if color_str else 0x2b2d31
 
@@ -142,7 +137,6 @@ class PersistentMuralView(discord.ui.View):
 class SystemCommands(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        # Carrega a configuração inicial puxando da sua variável global
         self.config = self.bot.config.locales_pt_br_general_config_commands 
 
     async def cog_load(self):
@@ -152,7 +146,7 @@ class SystemCommands(commands.Cog):
     @app_commands.command(name="gcmd", description="[ADMIN] Instala o mural de comandos interativo neste canal.")
     @app_commands.default_permissions(manage_guild=True)
     async def setup_mural(self, interaction: discord.Interaction):
-        # Cria o embed do mural principal
+        
         embed_mural = discord.Embed(
             title="Central de Comandos",
             description="Selecione abaixo qual lista de comandos você deseja consultar. O menu será aberto de forma privada apenas para você.",
@@ -161,28 +155,23 @@ class SystemCommands(commands.Cog):
         embed_mural.set_thumbnail(url="https://brawltools.net/img/brand/bt_logo4.webp")
         view = PersistentMuralView(self.config)
 
-        # Envia o mural diretamente para o canal
         await interaction.channel.send(embed=embed_mural, view=view)
         
-        # Responde à interação de forma invisível
         await interaction.response.send_message("✅ Mural instalado com sucesso neste canal!", ephemeral=True)
 
     @app_commands.command(name="rmural", description="[ADMIN] Recarrega os textos do mural do JSON sem reiniciar o bot.")
     @app_commands.default_permissions(manage_guild=True)
     async def reload_mural(self, interaction: discord.Interaction):
-        # ⚠️ ATENÇÃO: Verifique se este caminho reflete exatamente onde seu JSON está!
-        # Path.cwd() aponta para a pasta principal onde você roda o bot (ex: main.py)
+        
+        # Path.cwd() aponta para a pasta principal onde o bot roda
         caminho_arquivo = Path.cwd() / "config" / "locales" / "pt_br" / "config_commands.json"
         
         try:
-            # Lê o arquivo JSON atualizado
             with open(caminho_arquivo, "r", encoding="utf-8") as f:
                 nova_config = json.load(f)
                 
-            # Atualiza a configuração interna
             self.config = nova_config
             
-            # Re-registra a View no bot para atualizar botões antigos que já estão no chat
             self.bot.add_view(PersistentMuralView(self.config))
             
             await interaction.response.send_message("✅ **JSON recarregado com sucesso!** O mural já está usando as novas configurações.", ephemeral=True)
