@@ -21,7 +21,6 @@ class ChatAI(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-        # Inicializa o cliente da API
         api_key = os.getenv("AI_API_KEY")
         if not api_key:
             logger.warning("Variável 'AI_API_KEY' não encontrada. A IA não vai funcionar.")
@@ -30,11 +29,9 @@ class ChatAI(commands.Cog):
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-        # Caminhos e configurações
         self.config_path = Path.cwd() / "config" / "guild_configs.json"
         self.guild_configs: Dict[str, dict] = self._carregar_todas_configs_sync()
 
-        # Cache
         self.locales_cache: Dict[str, dict] = {}
         self._precarregar_locales_sync()
 
@@ -89,7 +86,6 @@ class ChatAI(commands.Cog):
             config_ai = {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES}}
             persona = ""
 
-            # Carrega JSON
             caminho_json = ai_dir / "config_ai.json"
             if caminho_json.exists():
                 try:
@@ -98,7 +94,6 @@ class ChatAI(commands.Cog):
                 except Exception as e:
                     logger.error(f"Erro ao carregar json de {locale_name}: {e}")
 
-            # Carrega Persona
             caminho_txt = ai_dir / "saka_persona.txt"
             if caminho_txt.exists():
                 try:
@@ -125,13 +120,10 @@ class ChatAI(commands.Cog):
         """Quebra textos longos de forma inteligente (sem cortar palavras no meio)."""
         chunks = []
         while len(text) > max_length:
-            # Tenta cortar na última quebra de linha antes do limite
             split_index = text.rfind('\n', 0, max_length)
             if split_index == -1:
-                # Se não tiver quebra de linha, tenta no último espaço
                 split_index = text.rfind(' ', 0, max_length)
                 if split_index == -1:
-                    # Se for uma palavra gigante, corta bruto
                     split_index = max_length
 
             chunks.append(text[:split_index])
@@ -190,7 +182,6 @@ class ChatAI(commands.Cog):
                 dados_image = types.Part.from_bytes(data=bytes_image, mime_type=img.content_type or "image/png")
                 conteudo_para_enviar.append(dados_image)
 
-            # Injeção de Contexto
             avatar_url = self.bot.user.display_avatar.url if self.bot.user and self.bot.user.display_avatar else "Nenhuma URL"
             desc_foto = locale_data.get("config", {}).get("bot_avatar_desc", "")
 
@@ -211,7 +202,6 @@ class ChatAI(commands.Cog):
             texto_resposta = response.text if response.text else msg("ignored")
             tamanho_maximo = limits.get("max_message_length", MAX_DISCORD_MSG_LEN)
 
-            # Usando o Smart Chunker
             if len(texto_resposta) > tamanho_maximo:
                 chunks = self._chunk_text(texto_resposta, tamanho_maximo)
                 for chunk in chunks:
@@ -220,7 +210,6 @@ class ChatAI(commands.Cog):
                 await enviar_mensagem_func(texto_resposta)
 
         except Exception as e:
-            # Segurança: Loga o erro real no console, mas manda genérico para o user.
             logger.error(f"Erro ao gerar resposta da API: {e}\n{traceback.format_exc()}")
             await enviar_mensagem_func(msg("unexpected_error")) 
 
@@ -253,7 +242,6 @@ class ChatAI(commands.Cog):
 
         self.guild_configs[guild_id_str] = config_atual
 
-        # Desvia o salvamento de disco para uma thread separada para não travar o bot
         await asyncio.to_thread(self._salvar_configs_sync)
 
         await interaction.response.send_message(
