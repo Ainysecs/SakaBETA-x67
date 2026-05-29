@@ -15,66 +15,137 @@ class ChatAI(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
+        # Inicializa o cliente da API
         api_key = os.getenv("AI_API_KEY")
         if not api_key:
-            logger.warning("Variável de ambiente 'AI_API_KEY' não encontrada. A IA não vai funcionar.")
-        self.client = genai.Client(api_key=api_key)
+            logger.warning("Variável 'AI_API_KEY' não encontrada. A IA não vai funcionar.")
+        self.client = genai.Client(api_key=api_key) if api_key else None
 
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-        self.base_dir = Path.cwd() / "config" / "locales" / "pt_br" / "ai"
-        self.config_ai = self._carregar_config_ai()
-        self.personalidade = self._carregar_persona()
+        # Caminho para salvar as configurações dos servidores
+        self.config_path = Path.cwd() / "config" / "guild_configs.json"
+        self.guild_configs = self._carregar_todas_configs()
 
-    def _carregar_config_ai(self):
-        caminho_config = self.base_dir / "config_ai.json"
-        try:
-            with open(caminho_config, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except FileNotFoundError:
-            return {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": 8388608}}
-        except Exception as e:
-            logger.error(f"Falha ao carregar {caminho_config}: {e}")
-            return {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": 8388608}}
-
-    def _carregar_persona(self):
-        caminho_persona = self.base_dir / "saka_persona.txt"
-        try:
-            with open(caminho_persona, "r", encoding="utf-8") as f:
-                return f.read()
-        except FileNotFoundError:
-            return ""
-        except Exception as e:
-            logger.error(f"Falha ao carregar {caminho_persona}: {e}")
-            return ""
+        # Cache de dados de tradução e personas para evitar leituras repetidas de disco
+        self.locales_cache = {}
+        self._precarregar_locales()
 
     # =================================================================
-    # MOTOR PRINCIPAL DA IA (Usado tanto pelo / quanto pelo !)
+    # PERSISTÊNCIA DE CONFIGURAÇÕES POR SERVIDOR
     # =================================================================
-    async def _gerar_resposta(self, user_id: int, channel_id: int, ask: str, img: discord.Attachment, enviar_mensagem_func):
-        msgs = self.config_ai.get("messages", {})
-        prompts = self.config_ai.get("prompts", {})
-        limits = self.config_ai.get("limits", {})
+    def _carregar_todas_configs(self) -> dict:
+        """Carrega o arquivo de configuração dos servidores."""
+        if self.config_path.exists():
+            try:
+                with open(self.config_path, "r", encoding="utf-8") as f:
+                    return json.load(f)
+            except Exception as e:
+                logger.error(f"Erro ao ler {self.config_path}: {e}")
+        return {}
+
+    def _salvar_configs(self):
+        """Salva as configurações atuais no arquivo JSON."""
+        try:
+            self.config_path.parent.mkdir(parents=True, exist_ok=True)
+            with open(self.config_path, "w", encoding="utf-8") as f:
+                json.dump(self.guild_configs, f, indent=4, ensure_ascii=False)
+        except Exception as e:
+            logger.error(f"Erro ao salvar {self.config_path}: {e}")
+
+    def _get_guild_data(self, guild_id: str) -> dict:
+        """Retorna as configurações de um servidor específico ou os valores padrão."""
+        return self.guild_configs.get(
+            guild_id, 
+            {
+                "locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower(),
+                "model_name": os.getenv("AI_MODEL_NAME", "gemini-2.5-flash")
+            }
+        )
+
+    # =================================================================
+    # GERENCIAMENTO E CACHE DE LOCALES
+    # =================================================================
+    def _precarregar_locales(self):
+        """Varre a pasta de locales e carrega na memória os arquivos JSON e TXT disponíveis."""
+        base_locales_dir = Path.cwd() / "config" / "locales"
+        if not base_locales_dir.exists():
+            return
+
+        for locale_dir in base_locales_dir.iterdir():
+            if locale_dir.is_dir():
+                locale_name = locale_dir.name.lower()
+                ai_dir = locale_dir / "ai"
+                
+                config_ai = {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": 8388608}}
+                persona = ""
+
+                # Carrega JSON
+                caminho_json = ai_dir / "config_ai.json"
+                if caminho_json.exists():
+                    try:
+                        with open(caminho_json, "r", encoding="utf-8") as f:
+                            config_ai = json.load(f)
+                    except Exception as e:
+                        logger.error(f"Erro ao carregar json de {locale_name}: {e}")
+
+                # Carrega Persona
+                caminho_txt = ai_dir / "saka_persona.txt"
+                if caminho_txt.exists():
+                    try:
+                        with open(caminho_txt, "r", encoding="utf-8") as f:
+                            persona = f.read()
+                    except Exception as e:
+                        logger.error(f"Erro ao carregar persona de {locale_name}: {e}")
+
+                self.locales_cache[locale_name] = {
+                    "config": config_ai,
+                    "persona": persona
+                }
+
+    def _get_translation(self, locale: str, section: str, key: str, **kwargs) -> str:
+        """Busca dinamicamente uma mensagem baseada no locale atual do servidor."""
+        locale_data = self.locales_cache.get(locale, {})
+        text = locale_data.get("config", {}).get(section, {}).get(key, f"[Missing: {section}.{key} for {locale}]")
+        return text.format(**kwargs) if kwargs else text
+
+    # =================================================================
+    # MOTOR PRINCIPAL DA IA
+    # =================================================================
+    async def _gerar_resposta(self, guild_id: int, channel_id: int, ask: str, img: discord.Attachment, enviar_mensagem_func):
+        # Busca o locale e o modelo configurados para ESTE servidor específico
+        guild_id_str = str(guild_id) if guild_id else "dm"
+        guild_data = self._get_guild_data(guild_id_str)
+        current_locale = guild_data["locale"]
+        current_model = guild_data["model_name"]
+
+        # Atalho para tradução
+        def msg(k, **kw): return self._get_translation(current_locale, "messages", k, **kw)
+        def prompt(k, **kw): return self._get_translation(current_locale, "prompts", k, **kw)
+
+        if not self.client:
+            await enviar_mensagem_func(msg("api_key_missing"))
+            return
 
         if self.canal_permitido_id and channel_id != self.canal_permitido_id:
-            msg_canal = msgs.get("wrong_channel", "Canal errado.").replace("{channel_id}", str(self.canal_permitido_id))
-            await enviar_mensagem_func(msg_canal)
+            await enviar_mensagem_func(msg("wrong_channel", channel_id=self.canal_permitido_id))
             return
 
         if not ask and not img:
-            await enviar_mensagem_func(msgs.get("empty_prompt", "Texto ou imagem necessários."))
+            await enviar_mensagem_func(msg("empty_prompt"))
             return
+
+        locale_data = self.locales_cache.get(current_locale, {"config": {}})
+        limits = locale_data.get("config", {}).get("limits", {"max_image_size_bytes": 8388608})
 
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
             max_size = limits.get("max_image_size_bytes", 8388608) 
-            is_valid_size = img.size <= max_size
-
-            if not is_valid_type or not is_valid_size:
+            
+            if not is_valid_type or img.size > max_size:
                 max_mb = f"{max_size / (1024*1024):.0f}"
-                msg_img = msgs.get("invalid_image", "Imagem inválida.").replace("{max_mb}", max_mb)
-                await enviar_mensagem_func(msg_img)
+                await enviar_mensagem_func(msg("invalid_image", max_mb=max_mb))
                 return
 
         try:
@@ -83,40 +154,34 @@ class ChatAI(commands.Cog):
             if ask:
                 conteudo_para_enviar.append(ask)
             elif img and not ask:
-                texto_padrao = prompts.get("default_image_analysis", "Analise esta imagem.")
-                conteudo_para_enviar.append(texto_padrao)
+                conteudo_para_enviar.append(prompt("default_image_analysis"))
 
             if img:
                 bytes_image = await img.read()
-                dados_image = types.Part.from_bytes(
-                    data=bytes_image,
-                    mime_type=img.content_type or "image/png",
-                )
+                dados_image = types.Part.from_bytes(data=bytes_image, mime_type=img.content_type or "image/png")
                 conteudo_para_enviar.append(dados_image)
 
             # --- INJEÇÃO DE CONTEXTO ---
             avatar_url = self.bot.user.display_avatar.url if self.bot.user.display_avatar else "Nenhuma URL"
-            desc_foto = self.config_ai.get("bot_avatar_desc", "")
+            desc_foto = locale_data.get("config", {}).get("bot_avatar_desc", "")
+
+            instrucao_dinamica = locale_data.get("persona", "")
+            template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
             
-            instrucao_dinamica = self.personalidade
-            template_injecao = prompts.get("system_injection_template", "")
-            
-            if template_injecao:
-                injecao_formatada = template_injecao.replace("{avatar_url}", avatar_url).replace("{desc_foto}", desc_foto)
-                instrucao_dinamica += injecao_formatada
+            if template_injecao and not template_injecao.startswith("[Missing"):
+                instrucao_dinamica += template_injecao
 
             api_config = types.GenerateContentConfig(system_instruction=instrucao_dinamica)
-            # --- FIM DA INJEÇÃO ---
 
             response = await self.client.aio.models.generate_content(
-                model='gemini-2.5-flash',
+                model=current_model,
                 contents=conteudo_para_enviar,
                 config=api_config
             )
 
-            texto_resposta = response.text if response.text else msgs.get("ignored", "...")
+            texto_resposta = response.text if response.text else msg("ignored")
 
-            tamanho_maximo = 1950 
+            tamanho_maximo = limits.get("max_message_length", 1950)
             if len(texto_resposta) > tamanho_maximo:
                 chunks = [texto_resposta[i:i + tamanho_maximo] for i in range(0, len(texto_resposta), tamanho_maximo)]
                 for chunk in chunks:
@@ -126,74 +191,96 @@ class ChatAI(commands.Cog):
 
         except Exception as e:
             logger.error(f"Erro ao gerar resposta da API: {e}\n{traceback.format_exc()}")
-            erro_msg = msgs.get("internal_error", "Erro interno.").replace("{error}", str(e))
-            await enviar_mensagem_func(erro_msg)
-
+            await enviar_mensagem_func(msg("internal_error", error=str(e)))
 
     # =================================================================
-    # 1. COMANDO DE PREFIXO (!ai ou !ia)
+    # COMANDOS DE CONFIGURAÇÃO VIA SLASH (Apenas para Administradores)
+    # =================================================================
+    @app_commands.command(name="ai_config", description="Altera as configurações locais da Inteligência Artificial.")
+    @app_commands.guild_only()
+    @app_commands.default_permissions(administrator=True) # Apenas administradores podem usar
+    @app_commands.choices(
+        locale=[
+            app_commands.Choice(name="Português (pt_br)", value="pt_br"),
+            app_commands.Choice(name="English (en_us)", value="en_us")
+        ],
+        model_name=[
+            app_commands.Choice(name="Gemini 2.5 Flash (Padrão)", value="gemini-2.5-flash"),
+            app_commands.Choice(name="Gemini 2.5 Pro (Avançado)", value="gemini-2.5-pro")
+        ]
+    )
+    async def ai_config(self, interaction: discord.Interaction, locale: str = None, model_name: str = None):
+        guild_id_str = str(interaction.guild_id)
+        
+        # Garante que já exista uma config ou puxa o padrão
+        config_atual = self._get_guild_data(guild_id_str)
+
+        if not locale and not model_name:
+            await interaction.response.send_message(
+                f"🔧 **Configurações Atuais:**\n"
+                f"🌐 Idioma: `{config_atual['locale']}`\n"
+                f"🧠 Modelo: `{config_atual['model_name']}`", 
+                ephemeral=True
+            )
+            return
+
+        if locale:
+            config_atual["locale"] = locale.lower()
+        if model_name:
+            config_atual["model_name"] = model_name
+
+        # Salva na memória e persiste no arquivo json
+        self.guild_configs[guild_id_str] = config_atual
+        self._salvar_configs()
+
+        await interaction.response.send_message(
+            f"✅ **Configurações atualizadas com sucesso!**\n"
+            f"🌐 Idioma definido para: `{config_atual['locale']}`\n"
+            f"🧠 Modelo definido para: `{config_atual['model_name']}`", 
+            ephemeral=True
+        )
+
+    # =================================================================
+    # COMANDOS DA IA (COM ADAPTAÇÃO PARA PASSAR O GUILD_ID)
     # =================================================================
     @commands.command(name="ai", aliases=["ia"])
     @commands.cooldown(1, 30.0, commands.BucketType.user)
     async def prefix_ai(self, ctx: commands.Context, *, ask: str = None):
         img = ctx.message.attachments[0] if ctx.message.attachments else None
-
         async with ctx.typing():
-            await self._gerar_resposta(
-                user_id=ctx.author.id,
-                channel_id=ctx.channel.id,
-                ask=ask,
-                img=img,
-                enviar_mensagem_func=ctx.reply
-            )
+            await self._gerar_resposta(ctx.guild.id if ctx.guild else None, ctx.channel.id, ask, img, ctx.reply)
 
     @prefix_ai.error
     async def prefix_ai_error(self, ctx: commands.Context, error):
         if isinstance(error, commands.CommandOnCooldown):
-            msgs = self.config_ai.get("messages", {})
-            msg_cooldown = msgs.get("cooldown", "Aguarde.").replace("{retry_after}", f"{error.retry_after:.1f}")
+            guild_id = ctx.guild.id if ctx.guild else None
+            guild_data = self._get_guild_data(str(guild_id) if guild_id else "dm")
+            msg_cooldown = self._get_translation(guild_data["locale"], "messages", "cooldown", retry_after=f"{error.retry_after:.1f}")
             await ctx.reply(msg_cooldown)
 
-
-    # =================================================================
-    # 2. SLASH COMMAND (/ai)
-    # =================================================================
-    @app_commands.command(name="ai", description="Converse com a Saka. Envie texto, imagem, ou os dois!")
+    @app_commands.command(name="ai", description="Converse com a IA. Envie texto, imagem, ou os dois!")
     @app_commands.guild_only()
-    @app_commands.describe(
-        ask="O que você quer perguntar/falar com a Saka?",
-        img="Uma imagem para ela analisar (opcional)"
-    )
     @app_commands.checks.cooldown(1, 30.0, key=lambda i: i.user.id)
     async def slash_ai(self, interaction: discord.Interaction, ask: str = None, img: discord.Attachment = None):
         await interaction.response.defer(thinking=True)
-
-        await self._gerar_resposta(
-            user_id=interaction.user.id,
-            channel_id=interaction.channel_id,
-            ask=ask,
-            img=img,
-            enviar_mensagem_func=interaction.followup.send
-        )
+        await self._gerar_resposta(interaction.guild_id, interaction.channel_id, ask, img, interaction.followup.send)
 
     @slash_ai.error
     async def slash_ai_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        msgs = self.config_ai.get("messages", {})
-        
-        if isinstance(error, app_commands.CommandOnCooldown):
-            msg = msgs.get("cooldown", "Aguarde.").replace("{retry_after}", f"{error.retry_after:.1f}")
-            if interaction.response.is_done():
-                await interaction.followup.send(msg, ephemeral=True)
-            else:
-                await interaction.response.send_message(msg, ephemeral=True)
-            return
+        guild_id = interaction.guild_id
+        guild_data = self._get_guild_data(str(guild_id) if guild_id else "dm")
+        locale = guild_data["locale"]
 
-        logger.error(f"Erro no comando /ai: {error}")
-        msg_erro = msgs.get("unexpected_error", "Erro inesperado.")
-        if interaction.response.is_done():
-            await interaction.followup.send(msg_erro, ephemeral=True)
+        if isinstance(error, app_commands.CommandOnCooldown):
+            msg = self._get_translation(locale, "messages", "cooldown", retry_after=f"{error.retry_after:.1f}")
         else:
-            await interaction.response.send_message(msg_erro, ephemeral=True)
+            logger.error(f"Erro no comando /ai: {error}")
+            msg = self._get_translation(locale, "messages", "unexpected_error")
+
+        if interaction.response.is_done():
+            await interaction.followup.send(msg, ephemeral=True)
+        else:
+            await interaction.response.send_message(msg, ephemeral=True)
 
 async def setup(bot):
     await bot.add_cog(ChatAI(bot))
