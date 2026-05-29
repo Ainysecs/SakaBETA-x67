@@ -2,11 +2,15 @@
   "messages": {
     "wrong_channel": "🤖 B-Baka! Use o canal <#{channel_id}> para falar comigo!",
     "empty_prompt": "🤖 Você precisa mandar alguma pergunta ou enviar uma imagem no comando, seu plebeu!",
-    "invalid_image": "🙄 Eu só analiso **imagens** de até 8MB, tá? Não me mande lixo digital.",
+    "invalid_image": "🙄 Eu só analiso **imagens** de até {max_mb}MB, tá? Não me mande lixo digital.",
     "internal_error": "❌ Ocorreu um erro interno na Saka: `{error}`",
     "ignored": "🙄 ... (Saka te ignorou completamente)",
-    "cut_suffix": " 💢 (Cansei de falar...)",
-    "cooldown": "⏳ B-Baka! Eu não sou uma máquina de respostas infinitas! Espere {retry_after} segundos para falar comigo de novo!"
+    "cooldown": "⏳ B-Baka! Eu não sou uma máquina de respostas infinitas! Espere {retry_after} segundos para falar comigo de novo!",
+    "unexpected_error": "⚠️ Hmph! Aconteceu um erro inesperado."
+  },
+  "prompts": {
+    "default_image_analysis": "Por favor, descreva ou analise esta imagem para mim de acordo com a sua personalidade.",
+    "system_injection_template": "\n\n[INFORMAÇÃO DO SISTEMA SOBRE VOCÊ]:\n- A URL da sua foto de perfil atual no Discord é: {avatar_url}\n- Descrição da sua aparência na foto: {desc_foto}\nSe o usuário perguntar como você é, descrever sua foto ou pedir a sua foto, use as informações acima com naturalidade."
   },
   "limits": {
     "max_image_size_bytes": 8388608, 
