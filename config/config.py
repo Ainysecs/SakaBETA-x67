@@ -28,7 +28,6 @@ class BotConfig:
         self._exclude_dirs = {".git", ".venv", "__pycache__"}
 
         self._data: dict[str, Any] = {}
-        # NOVO: Mapeia a chave de configuração para o caminho exato do arquivo no disco
         self._file_map: dict[str, Path] = {} 
 
         if not self._config_dir.exists() or not self._config_dir.is_dir():
@@ -56,7 +55,7 @@ class BotConfig:
         return copy.deepcopy(self._data)
 
     # =================================================================
-    # MODIFICAÇÃO E SALVAMENTO (NOVO)
+    # MODIFICAÇÃO E SALVAMENTO
     # =================================================================
     def set(self, key: str, value: Any) -> None:
         """
@@ -78,7 +77,6 @@ class BotConfig:
         suffix = file_path.suffix.lower()
 
         try:
-            # Cria a pasta caso ela tenha sido apagada com o bot rodando
             file_path.parent.mkdir(parents=True, exist_ok=True)
 
             if suffix == '.json':
@@ -171,7 +169,6 @@ class BotConfig:
                     return
                 self._data[key] = tomllib.loads(raw_content)
 
-            # NOVO: Associa a chave gerada ao arquivo para possibilitar o salvamento futuro
             self._file_map[key] = file_path
 
             logger.debug(f"✅ Carregado: {file_path.relative_to(self._config_dir)} -> bot_config.{key}")
