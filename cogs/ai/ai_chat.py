@@ -33,10 +33,10 @@ class ChatAI(commands.Cog):
             with open(caminho_config, "r", encoding="utf-8") as f:
                 return json.load(f)
         except FileNotFoundError:
-            return {"messages": {}, "limits": {"max_image_size_bytes": 5242880}}
+            return {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": 8388608}}
         except Exception as e:
             logger.error(f"Falha ao carregar {caminho_config}: {e}")
-            return {"messages": {}, "limits": {"max_image_size_bytes": 5242880}}
+            return {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": 8388608}}
 
     def _carregar_persona(self):
         caminho_persona = self.base_dir / "saka_persona.txt"
@@ -44,44 +44,47 @@ class ChatAI(commands.Cog):
             with open(caminho_persona, "r", encoding="utf-8") as f:
                 return f.read()
         except FileNotFoundError:
-            return "Você é uma assistente útil e amigável."
+            return ""
         except Exception as e:
             logger.error(f"Falha ao carregar {caminho_persona}: {e}")
-            return "Você é uma assistente útil e amigável."
+            return ""
 
     # =================================================================
     # MOTOR PRINCIPAL DA IA (Usado tanto pelo / quanto pelo !)
     # =================================================================
     async def _gerar_resposta(self, user_id: int, channel_id: int, ask: str, img: discord.Attachment, enviar_mensagem_func):
         msgs = self.config_ai.get("messages", {})
+        prompts = self.config_ai.get("prompts", {})
         limits = self.config_ai.get("limits", {})
 
         if self.canal_permitido_id and channel_id != self.canal_permitido_id:
-            msg_canal = msgs.get("wrong_channel", f"❌ Canal incorreto! Use: <#{self.canal_permitido_id}>")
+            msg_canal = msgs.get("wrong_channel", "Canal errado.").replace("{channel_id}", str(self.canal_permitido_id))
             await enviar_mensagem_func(msg_canal)
             return
 
         if not ask and not img:
-            await enviar_mensagem_func("❌ **Ops!** Você precisa me enviar um texto, uma imagem, ou os dois juntos.")
+            await enviar_mensagem_func(msgs.get("empty_prompt", "Texto ou imagem necessários."))
             return
 
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
-            max_size = limits.get("max_image_size_bytes", 5242880) 
+            max_size = limits.get("max_image_size_bytes", 8388608) 
             is_valid_size = img.size <= max_size
 
             if not is_valid_type or not is_valid_size:
-                await enviar_mensagem_func(msgs.get("invalid_image", f"❌ A imagem enviada é inválida ou passa de {max_size / (1024*1024):.0f}MB."))
+                max_mb = f"{max_size / (1024*1024):.0f}"
+                msg_img = msgs.get("invalid_image", "Imagem inválida.").replace("{max_mb}", max_mb)
+                await enviar_mensagem_func(msg_img)
                 return
 
         try:
             conteudo_para_enviar = []
 
-            # Se tiver texto, adiciona. Se tiver SÓ imagem, adiciona um texto padrão.
             if ask:
                 conteudo_para_enviar.append(ask)
             elif img and not ask:
-                conteudo_para_enviar.append("Por favor, descreva ou analise esta imagem para mim.")
+                texto_padrao = prompts.get("default_image_analysis", "Analise esta imagem.")
+                conteudo_para_enviar.append(texto_padrao)
 
             if img:
                 bytes_image = await img.read()
@@ -91,26 +94,19 @@ class ChatAI(commands.Cog):
                 )
                 conteudo_para_enviar.append(dados_image)
 
-            # --- INÍCIO DA INJEÇÃO DE CONTEXTO (MEMÓRIA DA FOTO) ---
-            # 1. Pega a URL da foto atual do bot direto do Discord
+            # --- INJEÇÃO DE CONTEXTO ---
             avatar_url = self.bot.user.display_avatar.url if self.bot.user.display_avatar else "Nenhuma URL"
-            
-            # 2. Pega a descrição em texto que você colocou no config_ai.json
             desc_foto = self.config_ai.get("bot_avatar_desc", "")
-
-            # 3. Junta tudo: A persona do saka_persona.txt + as informações visuais
+            
             instrucao_dinamica = self.personalidade
-            instrucao_dinamica += f"\n\n[INFORMAÇÃO DO SISTEMA SOBRE VOCÊ]:\n"
-            instrucao_dinamica += f"- A URL da sua foto de perfil atual no Discord é: {avatar_url}\n"
+            template_injecao = prompts.get("system_injection_template", "")
             
-            if desc_foto:
-                instrucao_dinamica += f"- Descrição da sua aparência na foto: {desc_foto}\n"
-                
-            instrucao_dinamica += "Se o usuário perguntar como você é, descrever sua foto ou pedir a sua foto, use as informações acima com naturalidade."
-            
-            # 4. Envia essa nova instrução (agora com memória) para a IA
+            if template_injecao:
+                injecao_formatada = template_injecao.replace("{avatar_url}", avatar_url).replace("{desc_foto}", desc_foto)
+                instrucao_dinamica += injecao_formatada
+
             api_config = types.GenerateContentConfig(system_instruction=instrucao_dinamica)
-            # --- FIM DA INJEÇÃO DE CONTEXTO ---
+            # --- FIM DA INJEÇÃO ---
 
             response = await self.client.aio.models.generate_content(
                 model='gemini-2.5-flash',
@@ -118,7 +114,7 @@ class ChatAI(commands.Cog):
                 config=api_config
             )
 
-            texto_resposta = response.text if response.text else msgs.get("ignored", "A Saka apenas te olhou e ignorou...")
+            texto_resposta = response.text if response.text else msgs.get("ignored", "...")
 
             tamanho_maximo = 1950 
             if len(texto_resposta) > tamanho_maximo:
@@ -130,7 +126,7 @@ class ChatAI(commands.Cog):
 
         except Exception as e:
             logger.error(f"Erro ao gerar resposta da API: {e}\n{traceback.format_exc()}")
-            erro_msg = msgs.get("internal_error", "❌ Ocorreu um erro interno na IA. Tente novamente mais tarde.")
+            erro_msg = msgs.get("internal_error", "Erro interno.").replace("{error}", str(e))
             await enviar_mensagem_func(erro_msg)
 
 
@@ -140,9 +136,6 @@ class ChatAI(commands.Cog):
     @commands.command(name="ai", aliases=["ia"])
     @commands.cooldown(1, 30.0, commands.BucketType.user)
     async def prefix_ai(self, ctx: commands.Context, *, ask: str = None):
-        """
-        Uso: !ai <texto> e anexe uma imagem se quiser.
-        """
         img = ctx.message.attachments[0] if ctx.message.attachments else None
 
         async with ctx.typing():
@@ -157,7 +150,9 @@ class ChatAI(commands.Cog):
     @prefix_ai.error
     async def prefix_ai_error(self, ctx: commands.Context, error):
         if isinstance(error, commands.CommandOnCooldown):
-            await ctx.reply(f"⏳ Calma lá! Aguarde {error.retry_after:.1f} segundos para falar comigo de novo.")
+            msgs = self.config_ai.get("messages", {})
+            msg_cooldown = msgs.get("cooldown", "Aguarde.").replace("{retry_after}", f"{error.retry_after:.1f}")
+            await ctx.reply(msg_cooldown)
 
 
     # =================================================================
@@ -183,8 +178,10 @@ class ChatAI(commands.Cog):
 
     @slash_ai.error
     async def slash_ai_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        msgs = self.config_ai.get("messages", {})
+        
         if isinstance(error, app_commands.CommandOnCooldown):
-            msg = f"⏳ Calma lá! Aguarde {error.retry_after:.1f} segundos para falar comigo de novo."
+            msg = msgs.get("cooldown", "Aguarde.").replace("{retry_after}", f"{error.retry_after:.1f}")
             if interaction.response.is_done():
                 await interaction.followup.send(msg, ephemeral=True)
             else:
@@ -192,12 +189,11 @@ class ChatAI(commands.Cog):
             return
 
         logger.error(f"Erro no comando /ai: {error}")
-        msg_erro = "⚠️ Ocorreu um erro inesperado."
+        msg_erro = msgs.get("unexpected_error", "Erro inesperado.")
         if interaction.response.is_done():
             await interaction.followup.send(msg_erro, ephemeral=True)
         else:
             await interaction.response.send_message(msg_erro, ephemeral=True)
-
 
 async def setup(bot):
     await bot.add_cog(ChatAI(bot))
