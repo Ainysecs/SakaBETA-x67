@@ -85,7 +85,7 @@ class ChatAI(commands.Cog):
 
             locale_name = locale_dir.name.lower()
             ai_dir = locale_dir / "ai"
-            
+
             config_ai = {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES}}
             persona = ""
 
@@ -133,10 +133,10 @@ class ChatAI(commands.Cog):
                 if split_index == -1:
                     # Se for uma palavra gigante, corta bruto
                     split_index = max_length
-            
+
             chunks.append(text[:split_index])
             text = text[split_index:].lstrip()
-            
+
         if text:
             chunks.append(text)
         return chunks
@@ -171,7 +171,7 @@ class ChatAI(commands.Cog):
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
             max_size = limits.get("max_image_size_bytes", MAX_IMAGE_SIZE_BYTES) 
-            
+
             if not is_valid_type or img.size > max_size:
                 max_mb = f"{max_size / (1024*1024):.0f}"
                 await enviar_mensagem_func(msg("invalid_image", max_mb=max_mb))
@@ -196,7 +196,7 @@ class ChatAI(commands.Cog):
 
             instrucao_dinamica = locale_data.get("persona", "")
             template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
-            
+
             if template_injecao and not template_injecao.startswith("[Missing"):
                 instrucao_dinamica += template_injecao
 
@@ -222,52 +222,43 @@ class ChatAI(commands.Cog):
         except Exception as e:
             # Segurança: Loga o erro real no console, mas manda genérico para o user.
             logger.error(f"Erro ao gerar resposta da API: {e}\n{traceback.format_exc()}")
-            # Em produção, você pode remover `error=str(e)` para não vazar a Exceção pura.
             await enviar_mensagem_func(msg("unexpected_error")) 
 
     # =================================================================
     # COMANDOS DE CONFIGURAÇÃO VIA SLASH
     # =================================================================
-    @app_commands.command(name="ai_config", description="Altera as configurações locais da Inteligência Artificial.")
+    @app_commands.command(name="ai_config", description="Altera o modelo da Inteligência Artificial.")
     @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
     @app_commands.choices(
-        locale=[
-            app_commands.Choice(name="Português (pt_br)", value="pt_br"),
-            app_commands.Choice(name="English (en_us)", value="en_us")
-        ],
         model_name=[
             app_commands.Choice(name="Gemini 2.5 Flash (Padrão)", value="gemini-2.5-flash"),
             app_commands.Choice(name="Gemini 2.5 Pro (Avançado)", value="gemini-2.5-pro")
         ]
     )
-    async def ai_config(self, interaction: discord.Interaction, locale: str = None, model_name: str = None):
+    async def ai_config(self, interaction: discord.Interaction, model_name: str = None):
         guild_id_str = str(interaction.guild_id)
         config_atual = self._get_guild_data(guild_id_str)
 
-        if not locale and not model_name:
+        if not model_name:
             await interaction.response.send_message(
-                f"🔧 **Configurações Atuais:**\n"
-                f"🌐 Idioma: `{config_atual['locale']}`\n"
-                f"🧠 Modelo: `{config_atual['model_name']}`", 
+                f"🔧 **Configuração Atual da IA:**\n"
+                f"🧠 Modelo: `{config_atual['model_name']}`\n"
+                f"*(O idioma do servidor é gerenciado separadamente)*", 
                 ephemeral=True
             )
             return
 
-        if locale:
-            config_atual["locale"] = locale.lower()
-        if model_name:
-            config_atual["model_name"] = model_name
+        config_atual["model_name"] = model_name
 
         self.guild_configs[guild_id_str] = config_atual
-        
+
         # Desvia o salvamento de disco para uma thread separada para não travar o bot
         await asyncio.to_thread(self._salvar_configs_sync)
 
         await interaction.response.send_message(
-            f"✅ **Configurações atualizadas com sucesso!**\n"
-            f"🌐 Idioma definido para: `{config_atual['locale']}`\n"
-            f"🧠 Modelo definido para: `{config_atual['model_name']}`", 
+            f"✅ **Modelo atualizado com sucesso!**\n"
+            f"🧠 Novo modelo definido para: `{config_atual['model_name']}`", 
             ephemeral=True
         )
 
