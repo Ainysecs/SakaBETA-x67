@@ -4,12 +4,13 @@ from discord.ext import commands
 from google import genai
 from google.genai import types
 import os
-import json
 import logging
 import traceback
 import asyncio
-from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Optional
+
+# IMPORTANTE: Importando a sua "obra-prima", o gerenciador global de configurações
+from config.config import bot_config 
 
 logger = logging.getLogger(__name__)
 
@@ -29,37 +30,16 @@ class ChatAI(commands.Cog):
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-        self.config_path = Path.cwd() / "config" / "guild_configs.json"
-        self.guild_configs: Dict[str, dict] = self._carregar_todas_configs_sync()
-
-        self.locales_cache: Dict[str, dict] = {}
-        self._precarregar_locales_sync()
+        # Adeus carregamento de arquivos locais! O bot_config cuida de tudo.
 
     # =================================================================
-    # PERSISTÊNCIA DE CONFIGURAÇÕES POR SERVIDOR
+    # COMUNICAÇÃO COM O SEU CONFIG.PY
     # =================================================================
-    def _carregar_todas_configs_sync(self) -> dict:
-        """Carrega o arquivo de configuração dos servidores (Rodado apenas no startup)."""
-        if self.config_path.exists():
-            try:
-                with open(self.config_path, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception as e:
-                logger.error(f"Erro ao ler {self.config_path}: {e}")
-        return {}
-
-    def _salvar_configs_sync(self):
-        """Salva as configurações atuais no arquivo JSON de forma síncrona."""
-        try:
-            self.config_path.parent.mkdir(parents=True, exist_ok=True)
-            with open(self.config_path, "w", encoding="utf-8") as f:
-                json.dump(self.guild_configs, f, indent=4, ensure_ascii=False)
-        except Exception as e:
-            logger.error(f"Erro ao salvar {self.config_path}: {e}")
-
     def _get_guild_data(self, guild_id: str) -> dict:
-        """Retorna as configs de um servidor ou os defaults."""
-        return self.guild_configs.get(
+        """Puxa as configurações do servidor do cache gerenciado pelo bot_config."""
+        # A chave 'guild_configs' vem de config/guild_configs.json
+        guild_configs = bot_config.get("guild_configs", {})
+        return guild_configs.get(
             guild_id, 
             {
                 "locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower(),
@@ -67,50 +47,14 @@ class ChatAI(commands.Cog):
             }
         )
 
-    # =================================================================
-    # GERENCIAMENTO E CACHE DE LOCALES
-    # =================================================================
-    def _precarregar_locales_sync(self):
-        """Varre a pasta de locales e carrega na memória (Rodado apenas no startup)."""
-        base_locales_dir = Path.cwd() / "config" / "locales"
-        if not base_locales_dir.exists():
-            return
-
-        for locale_dir in base_locales_dir.iterdir():
-            if not locale_dir.is_dir():
-                continue
-
-            locale_name = locale_dir.name.lower()
-            ai_dir = locale_dir / "ai"
-
-            config_ai = {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES}}
-            persona = ""
-
-            caminho_json = ai_dir / "config_ai.json"
-            if caminho_json.exists():
-                try:
-                    with open(caminho_json, "r", encoding="utf-8") as f:
-                        config_ai = json.load(f)
-                except Exception as e:
-                    logger.error(f"Erro ao carregar json de {locale_name}: {e}")
-
-            caminho_txt = ai_dir / "saka_persona.txt"
-            if caminho_txt.exists():
-                try:
-                    with open(caminho_txt, "r", encoding="utf-8") as f:
-                        persona = f.read()
-                except Exception as e:
-                    logger.error(f"Erro ao carregar persona de {locale_name}: {e}")
-
-            self.locales_cache[locale_name] = {
-                "config": config_ai,
-                "persona": persona
-            }
-
     def _get_translation(self, locale: str, section: str, key: str, **kwargs) -> str:
-        """Busca dinamicamente uma mensagem."""
-        locale_data = self.locales_cache.get(locale, {})
-        text = locale_data.get("config", {}).get(section, {}).get(key, f"[Missing: {section}.{key} for {locale}]")
+        """Busca mensagens e prompts baseando-se nas chaves geradas pelo bot_config."""
+        # O seu regex converte 'config/locales/pt_br/ai/config_ai.json' em: locales_pt_br_ai_config_ai
+        config_key = f"locales_{locale}_ai_config_ai"
+        
+        locale_data = bot_config.get(config_key, {})
+        text = locale_data.get(section, {}).get(key, f"[Missing: {section}.{key} for {locale}]")
+        
         return text.format(**kwargs) if kwargs else text
 
     # =================================================================
@@ -157,8 +101,10 @@ class ChatAI(commands.Cog):
             await enviar_mensagem_func(msg("empty_prompt"))
             return
 
-        locale_data = self.locales_cache.get(current_locale, {"config": {}})
-        limits = locale_data.get("config", {}).get("limits", {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES})
+        # Puxa o JSON de configurações da linguagem atual via bot_config
+        config_key = f"locales_{current_locale}_ai_config_ai"
+        config_ai = bot_config.get(config_key, {})
+        limits = config_ai.get("limits", {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES})
 
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
@@ -183,9 +129,12 @@ class ChatAI(commands.Cog):
                 conteudo_para_enviar.append(dados_image)
 
             avatar_url = self.bot.user.display_avatar.url if self.bot.user and self.bot.user.display_avatar else "Nenhuma URL"
-            desc_foto = locale_data.get("config", {}).get("bot_avatar_desc", "")
+            desc_foto = config_ai.get("bot_avatar_desc", "")
 
-            instrucao_dinamica = locale_data.get("persona", "")
+            # Puxa o .txt com a persona via bot_config (locales_pt_br_ai_saka_persona)
+            persona_key = f"locales_{current_locale}_ai_saka_persona"
+            instrucao_dinamica = bot_config.get(persona_key, "")
+            
             template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
 
             if template_injecao and not template_injecao.startswith("[Missing"):
@@ -238,15 +187,20 @@ class ChatAI(commands.Cog):
             )
             return
 
+        # Puxa o dicionário inteiro do bot_config
+        todas_configs = bot_config.get("guild_configs", {})
+        
+        # Atualiza apenas os dados deste servidor
         config_atual["model_name"] = model_name
+        todas_configs[guild_id_str] = config_atual
 
-        self.guild_configs[guild_id_str] = config_atual
-
-        await asyncio.to_thread(self._salvar_configs_sync)
+        # Atualiza a memória e manda salvar no disco (usando thread para não travar o Discord)
+        bot_config.set("guild_configs", todas_configs)
+        await asyncio.to_thread(bot_config.save, "guild_configs")
 
         await interaction.response.send_message(
             f"✅ **Modelo atualizado com sucesso!**\n"
-            f"🧠 Novo modelo definido para: `{config_atual['model_name']}`", 
+            f"🧠 Novo modelo definido para: `{model_name}`", 
             ephemeral=True
         )
 
@@ -263,8 +217,8 @@ class ChatAI(commands.Cog):
     @prefix_ai.error
     async def prefix_ai_error(self, ctx: commands.Context, error):
         if isinstance(error, commands.CommandOnCooldown):
-            guild_id = ctx.guild.id if ctx.guild else None
-            guild_data = self._get_guild_data(str(guild_id) if guild_id else "dm")
+            guild_id_str = str(ctx.guild.id) if ctx.guild else "dm"
+            guild_data = self._get_guild_data(guild_id_str)
             msg_cooldown = self._get_translation(guild_data["locale"], "messages", "cooldown", retry_after=f"{error.retry_after:.1f}")
             await ctx.reply(msg_cooldown)
 
@@ -277,8 +231,8 @@ class ChatAI(commands.Cog):
 
     @slash_ai.error
     async def slash_ai_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        guild_id = interaction.guild_id
-        guild_data = self._get_guild_data(str(guild_id) if guild_id else "dm")
+        guild_id_str = str(interaction.guild_id) if interaction.guild_id else "dm"
+        guild_data = self._get_guild_data(guild_id_str)
         locale = guild_data["locale"]
 
         if isinstance(error, app_commands.CommandOnCooldown):
