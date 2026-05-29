@@ -18,6 +18,39 @@ logger = logging.getLogger(__name__)
 MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024  # 8MB
 MAX_DISCORD_MSG_LEN = 1950
 
+# =================================================================
+# FÁBRICAS DE COOLDOWN DINÂMICO
+# =================================================================
+def _get_dynamic_cooldown_time(guild_id: Optional[int]) -> float:
+    """Lê o cooldown do JSON do idioma do servidor em tempo real."""
+    guild_id_str = str(guild_id) if guild_id else "dm"
+    guild_configs = bot_config.get("guild_configs", {})
+    
+    # Descobre o idioma atual do servidor
+    locale = guild_configs.get(
+        guild_id_str, 
+        {"locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower()}
+    ).get("locale", "pt_br").lower()
+    
+    # Busca o JSON de configuração da IA daquele idioma
+    config_key = f"locales_{locale}_ai_config_ai"
+    config_ai = bot_config.get(config_key, {})
+    
+    # Retorna o valor de cooldown (padrão 30.0 se não encontrar)
+    return float(config_ai.get("limits", {}).get("cooldown_seconds", 30.0))
+
+def slash_cooldown_factory(interaction: discord.Interaction) -> Optional[app_commands.Cooldown]:
+    """Calcula o cooldown para o comando de barra."""
+    tempo = _get_dynamic_cooldown_time(interaction.guild_id)
+    return app_commands.Cooldown(1, tempo)
+
+def prefix_cooldown_factory(message: discord.Message) -> Optional[commands.Cooldown]:
+    """Calcula o cooldown para o comando de prefixo."""
+    guild_id = message.guild.id if message.guild else None
+    tempo = _get_dynamic_cooldown_time(guild_id)
+    return commands.Cooldown(1, tempo)
+
+
 class ChatAI(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -30,14 +63,11 @@ class ChatAI(commands.Cog):
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-        # Adeus carregamento de arquivos locais! O bot_config cuida de tudo.
 
     # =================================================================
     # COMUNICAÇÃO COM O SEU CONFIG.PY
     # =================================================================
     def _get_guild_data(self, guild_id: str) -> dict:
-        """Puxa as configurações do servidor do cache gerenciado pelo bot_config."""
-        # A chave 'guild_configs' vem de config/guild_configs.json
         guild_configs = bot_config.get("guild_configs", {})
         return guild_configs.get(
             guild_id, 
@@ -48,20 +78,15 @@ class ChatAI(commands.Cog):
         )
 
     def _get_translation(self, locale: str, section: str, key: str, **kwargs) -> str:
-        """Busca mensagens e prompts baseando-se nas chaves geradas pelo bot_config."""
-        # O seu regex converte 'config/locales/pt_br/ai/config_ai.json' em: locales_pt_br_ai_config_ai
         config_key = f"locales_{locale}_ai_config_ai"
-        
         locale_data = bot_config.get(config_key, {})
         text = locale_data.get(section, {}).get(key, f"[Missing: {section}.{key} for {locale}]")
-        
         return text.format(**kwargs) if kwargs else text
 
     # =================================================================
     # UTILITÁRIOS
     # =================================================================
     def _chunk_text(self, text: str, max_length: int) -> list[str]:
-        """Quebra textos longos de forma inteligente (sem cortar palavras no meio)."""
         chunks = []
         while len(text) > max_length:
             split_index = text.rfind('\n', 0, max_length)
@@ -101,7 +126,6 @@ class ChatAI(commands.Cog):
             await enviar_mensagem_func(msg("empty_prompt"))
             return
 
-        # Puxa o JSON de configurações da linguagem atual via bot_config
         config_key = f"locales_{current_locale}_ai_config_ai"
         config_ai = bot_config.get(config_key, {})
         limits = config_ai.get("limits", {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES})
@@ -131,7 +155,6 @@ class ChatAI(commands.Cog):
             avatar_url = self.bot.user.display_avatar.url if self.bot.user and self.bot.user.display_avatar else "Nenhuma URL"
             desc_foto = config_ai.get("bot_avatar_desc", "")
 
-            # Puxa o .txt com a persona via bot_config (locales_pt_br_ai_saka_persona)
             persona_key = f"locales_{current_locale}_ai_saka_persona"
             instrucao_dinamica = bot_config.get(persona_key, "")
             
@@ -187,14 +210,10 @@ class ChatAI(commands.Cog):
             )
             return
 
-        # Puxa o dicionário inteiro do bot_config
         todas_configs = bot_config.get("guild_configs", {})
-        
-        # Atualiza apenas os dados deste servidor
         config_atual["model_name"] = model_name
         todas_configs[guild_id_str] = config_atual
 
-        # Atualiza a memória e manda salvar no disco (usando thread para não travar o Discord)
         bot_config.set("guild_configs", todas_configs)
         await asyncio.to_thread(bot_config.save, "guild_configs")
 
@@ -207,8 +226,10 @@ class ChatAI(commands.Cog):
     # =================================================================
     # COMANDOS DA IA
     # =================================================================
+    
+    # ⚡ USANDO O COOLDOWN DINÂMICO PARA PREFIXO ⚡
     @commands.command(name="ai", aliases=["ia"])
-    @commands.cooldown(1, 30.0, commands.BucketType.user)
+    @commands.dynamic_cooldown(prefix_cooldown_factory, commands.BucketType.user)
     async def prefix_ai(self, ctx: commands.Context, *, ask: str = None):
         img = ctx.message.attachments[0] if ctx.message.attachments else None
         async with ctx.typing():
@@ -222,9 +243,10 @@ class ChatAI(commands.Cog):
             msg_cooldown = self._get_translation(guild_data["locale"], "messages", "cooldown", retry_after=f"{error.retry_after:.1f}")
             await ctx.reply(msg_cooldown)
 
+    # ⚡ USANDO O COOLDOWN DINÂMICO PARA SLASH ⚡
     @app_commands.command(name="ai", description="Converse com a IA. Envie texto, imagem, ou os dois!")
     @app_commands.guild_only()
-    @app_commands.checks.cooldown(1, 30.0, key=lambda i: i.user.id)
+    @app_commands.checks.dynamic_cooldown(slash_cooldown_factory, key=lambda i: i.user.id)
     async def slash_ai(self, interaction: discord.Interaction, ask: str = None, img: discord.Attachment = None):
         await interaction.response.defer(thinking=True)
         await self._gerar_resposta(interaction.guild_id, interaction.channel_id, ask, img, interaction.followup.send)
