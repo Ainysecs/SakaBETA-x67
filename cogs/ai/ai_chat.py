@@ -8,13 +8,10 @@ import logging
 import traceback
 import asyncio
 from typing import Optional
-
-# IMPORTANTE: Importando a sua "obra-prima", o gerenciador global de configurações
 from config.config import bot_config 
 
 logger = logging.getLogger(__name__)
 
-# Constantes globais
 MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024  # 8MB
 MAX_DISCORD_MSG_LEN = 1950
 
@@ -26,17 +23,14 @@ def _get_dynamic_cooldown_time(guild_id: Optional[int]) -> float:
     guild_id_str = str(guild_id) if guild_id else "dm"
     guild_configs = bot_config.get("guild_configs", {})
     
-    # Descobre o idioma atual do servidor
     locale = guild_configs.get(
         guild_id_str, 
         {"locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower()}
     ).get("locale", "pt_br").lower()
     
-    # Busca o JSON de configuração da IA daquele idioma
     config_key = f"locales_{locale}_ai_config_ai"
     config_ai = bot_config.get(config_key, {})
     
-    # Retorna o valor de cooldown (padrão 30.0 se não encontrar)
     return float(config_ai.get("limits", {}).get("cooldown_seconds", 30.0))
 
 def slash_cooldown_factory(interaction: discord.Interaction) -> Optional[app_commands.Cooldown]:
@@ -49,7 +43,6 @@ def prefix_cooldown_factory(message: discord.Message) -> Optional[commands.Coold
     guild_id = message.guild.id if message.guild else None
     tempo = _get_dynamic_cooldown_time(guild_id)
     return commands.Cooldown(1, tempo)
-
 
 class ChatAI(commands.Cog):
     def __init__(self, bot: commands.Bot):
@@ -227,7 +220,6 @@ class ChatAI(commands.Cog):
     # COMANDOS DA IA
     # =================================================================
     
-    # ⚡ USANDO O COOLDOWN DINÂMICO PARA PREFIXO ⚡
     @commands.command(name="ai", aliases=["ia"])
     @commands.dynamic_cooldown(prefix_cooldown_factory, commands.BucketType.user)
     async def prefix_ai(self, ctx: commands.Context, *, ask: str = None):
@@ -243,7 +235,6 @@ class ChatAI(commands.Cog):
             msg_cooldown = self._get_translation(guild_data["locale"], "messages", "cooldown", retry_after=f"{error.retry_after:.1f}")
             await ctx.reply(msg_cooldown)
 
-    # ⚡ USANDO O COOLDOWN DINÂMICO PARA SLASH ⚡
     @app_commands.command(name="ai", description="Converse com a IA. Envie texto, imagem, ou os dois!")
     @app_commands.guild_only()
     @app_commands.checks.dynamic_cooldown(slash_cooldown_factory, key=lambda i: i.user.id)
