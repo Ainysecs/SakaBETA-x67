@@ -14,7 +14,7 @@ logger = logging.getLogger(__name__)
 class ChatAI(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
-        
+
         api_key = os.getenv("AI_API_KEY")
         if not api_key:
             logger.warning("Variável de ambiente 'AI_API_KEY' não encontrada. A IA não vai funcionar.")
@@ -91,7 +91,27 @@ class ChatAI(commands.Cog):
                 )
                 conteudo_para_enviar.append(dados_image)
 
-            api_config = types.GenerateContentConfig(system_instruction=self.personalidade)
+            # --- INÍCIO DA INJEÇÃO DE CONTEXTO (MEMÓRIA DA FOTO) ---
+            # 1. Pega a URL da foto atual do bot direto do Discord
+            avatar_url = self.bot.user.display_avatar.url if self.bot.user.display_avatar else "Nenhuma URL"
+            
+            # 2. Pega a descrição em texto que você colocou no config_ai.json
+            desc_foto = self.config_ai.get("bot_avatar_desc", "")
+
+            # 3. Junta tudo: A persona do saka_persona.txt + as informações visuais
+            instrucao_dinamica = self.personalidade
+            instrucao_dinamica += f"\n\n[INFORMAÇÃO DO SISTEMA SOBRE VOCÊ]:\n"
+            instrucao_dinamica += f"- A URL da sua foto de perfil atual no Discord é: {avatar_url}\n"
+            
+            if desc_foto:
+                instrucao_dinamica += f"- Descrição da sua aparência na foto: {desc_foto}\n"
+                
+            instrucao_dinamica += "Se o usuário perguntar como você é, descrever sua foto ou pedir a sua foto, use as informações acima com naturalidade."
+            
+            # 4. Envia essa nova instrução (agora com memória) para a IA
+            api_config = types.GenerateContentConfig(system_instruction=instrucao_dinamica)
+            # --- FIM DA INJEÇÃO DE CONTEXTO ---
+
             response = await self.client.aio.models.generate_content(
                 model='gemini-2.5-flash',
                 contents=conteudo_para_enviar,
@@ -124,7 +144,7 @@ class ChatAI(commands.Cog):
         Uso: !ai <texto> e anexe uma imagem se quiser.
         """
         img = ctx.message.attachments[0] if ctx.message.attachments else None
-        
+
         async with ctx.typing():
             await self._gerar_resposta(
                 user_id=ctx.author.id,
@@ -152,7 +172,7 @@ class ChatAI(commands.Cog):
     @app_commands.checks.cooldown(1, 30.0, key=lambda i: i.user.id)
     async def slash_ai(self, interaction: discord.Interaction, ask: str = None, img: discord.Attachment = None):
         await interaction.response.defer(thinking=True)
-        
+
         await self._gerar_resposta(
             user_id=interaction.user.id,
             channel_id=interaction.channel_id,
