@@ -7,12 +7,18 @@ import os
 import json
 import logging
 import traceback
+import asyncio
 from pathlib import Path
+from typing import Dict, Any, Optional
 
 logger = logging.getLogger(__name__)
 
+# Constantes globais
+MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024  # 8MB
+MAX_DISCORD_MSG_LEN = 1950
+
 class ChatAI(commands.Cog):
-    def __init__(self, bot):
+    def __init__(self, bot: commands.Bot):
         self.bot = bot
 
         # Inicializa o cliente da API
@@ -24,19 +30,19 @@ class ChatAI(commands.Cog):
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-        # Caminho para salvar as configurações dos servidores
+        # Caminhos e configurações
         self.config_path = Path.cwd() / "config" / "guild_configs.json"
-        self.guild_configs = self._carregar_todas_configs()
+        self.guild_configs: Dict[str, dict] = self._carregar_todas_configs_sync()
 
-        # Cache de dados de tradução e personas para evitar leituras repetidas de disco
-        self.locales_cache = {}
-        self._precarregar_locales()
+        # Cache
+        self.locales_cache: Dict[str, dict] = {}
+        self._precarregar_locales_sync()
 
     # =================================================================
     # PERSISTÊNCIA DE CONFIGURAÇÕES POR SERVIDOR
     # =================================================================
-    def _carregar_todas_configs(self) -> dict:
-        """Carrega o arquivo de configuração dos servidores."""
+    def _carregar_todas_configs_sync(self) -> dict:
+        """Carrega o arquivo de configuração dos servidores (Rodado apenas no startup)."""
         if self.config_path.exists():
             try:
                 with open(self.config_path, "r", encoding="utf-8") as f:
@@ -45,8 +51,8 @@ class ChatAI(commands.Cog):
                 logger.error(f"Erro ao ler {self.config_path}: {e}")
         return {}
 
-    def _salvar_configs(self):
-        """Salva as configurações atuais no arquivo JSON."""
+    def _salvar_configs_sync(self):
+        """Salva as configurações atuais no arquivo JSON de forma síncrona."""
         try:
             self.config_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.config_path, "w", encoding="utf-8") as f:
@@ -55,7 +61,7 @@ class ChatAI(commands.Cog):
             logger.error(f"Erro ao salvar {self.config_path}: {e}")
 
     def _get_guild_data(self, guild_id: str) -> dict:
-        """Retorna as configurações de um servidor específico ou os valores padrão."""
+        """Retorna as configs de um servidor ou os defaults."""
         return self.guild_configs.get(
             guild_id, 
             {
@@ -67,60 +73,83 @@ class ChatAI(commands.Cog):
     # =================================================================
     # GERENCIAMENTO E CACHE DE LOCALES
     # =================================================================
-    def _precarregar_locales(self):
-        """Varre a pasta de locales e carrega na memória os arquivos JSON e TXT disponíveis."""
+    def _precarregar_locales_sync(self):
+        """Varre a pasta de locales e carrega na memória (Rodado apenas no startup)."""
         base_locales_dir = Path.cwd() / "config" / "locales"
         if not base_locales_dir.exists():
             return
 
         for locale_dir in base_locales_dir.iterdir():
-            if locale_dir.is_dir():
-                locale_name = locale_dir.name.lower()
-                ai_dir = locale_dir / "ai"
-                
-                config_ai = {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": 8388608}}
-                persona = ""
+            if not locale_dir.is_dir():
+                continue
 
-                # Carrega JSON
-                caminho_json = ai_dir / "config_ai.json"
-                if caminho_json.exists():
-                    try:
-                        with open(caminho_json, "r", encoding="utf-8") as f:
-                            config_ai = json.load(f)
-                    except Exception as e:
-                        logger.error(f"Erro ao carregar json de {locale_name}: {e}")
+            locale_name = locale_dir.name.lower()
+            ai_dir = locale_dir / "ai"
+            
+            config_ai = {"messages": {}, "prompts": {}, "limits": {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES}}
+            persona = ""
 
-                # Carrega Persona
-                caminho_txt = ai_dir / "saka_persona.txt"
-                if caminho_txt.exists():
-                    try:
-                        with open(caminho_txt, "r", encoding="utf-8") as f:
-                            persona = f.read()
-                    except Exception as e:
-                        logger.error(f"Erro ao carregar persona de {locale_name}: {e}")
+            # Carrega JSON
+            caminho_json = ai_dir / "config_ai.json"
+            if caminho_json.exists():
+                try:
+                    with open(caminho_json, "r", encoding="utf-8") as f:
+                        config_ai = json.load(f)
+                except Exception as e:
+                    logger.error(f"Erro ao carregar json de {locale_name}: {e}")
 
-                self.locales_cache[locale_name] = {
-                    "config": config_ai,
-                    "persona": persona
-                }
+            # Carrega Persona
+            caminho_txt = ai_dir / "saka_persona.txt"
+            if caminho_txt.exists():
+                try:
+                    with open(caminho_txt, "r", encoding="utf-8") as f:
+                        persona = f.read()
+                except Exception as e:
+                    logger.error(f"Erro ao carregar persona de {locale_name}: {e}")
+
+            self.locales_cache[locale_name] = {
+                "config": config_ai,
+                "persona": persona
+            }
 
     def _get_translation(self, locale: str, section: str, key: str, **kwargs) -> str:
-        """Busca dinamicamente uma mensagem baseada no locale atual do servidor."""
+        """Busca dinamicamente uma mensagem."""
         locale_data = self.locales_cache.get(locale, {})
         text = locale_data.get("config", {}).get(section, {}).get(key, f"[Missing: {section}.{key} for {locale}]")
         return text.format(**kwargs) if kwargs else text
 
     # =================================================================
+    # UTILITÁRIOS
+    # =================================================================
+    def _chunk_text(self, text: str, max_length: int) -> list[str]:
+        """Quebra textos longos de forma inteligente (sem cortar palavras no meio)."""
+        chunks = []
+        while len(text) > max_length:
+            # Tenta cortar na última quebra de linha antes do limite
+            split_index = text.rfind('\n', 0, max_length)
+            if split_index == -1:
+                # Se não tiver quebra de linha, tenta no último espaço
+                split_index = text.rfind(' ', 0, max_length)
+                if split_index == -1:
+                    # Se for uma palavra gigante, corta bruto
+                    split_index = max_length
+            
+            chunks.append(text[:split_index])
+            text = text[split_index:].lstrip()
+            
+        if text:
+            chunks.append(text)
+        return chunks
+
+    # =================================================================
     # MOTOR PRINCIPAL DA IA
     # =================================================================
-    async def _gerar_resposta(self, guild_id: int, channel_id: int, ask: str, img: discord.Attachment, enviar_mensagem_func):
-        # Busca o locale e o modelo configurados para ESTE servidor específico
+    async def _gerar_resposta(self, guild_id: Optional[int], channel_id: int, ask: Optional[str], img: Optional[discord.Attachment], enviar_mensagem_func):
         guild_id_str = str(guild_id) if guild_id else "dm"
         guild_data = self._get_guild_data(guild_id_str)
         current_locale = guild_data["locale"]
         current_model = guild_data["model_name"]
 
-        # Atalho para tradução
         def msg(k, **kw): return self._get_translation(current_locale, "messages", k, **kw)
         def prompt(k, **kw): return self._get_translation(current_locale, "prompts", k, **kw)
 
@@ -137,11 +166,11 @@ class ChatAI(commands.Cog):
             return
 
         locale_data = self.locales_cache.get(current_locale, {"config": {}})
-        limits = locale_data.get("config", {}).get("limits", {"max_image_size_bytes": 8388608})
+        limits = locale_data.get("config", {}).get("limits", {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES})
 
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
-            max_size = limits.get("max_image_size_bytes", 8388608) 
+            max_size = limits.get("max_image_size_bytes", MAX_IMAGE_SIZE_BYTES) 
             
             if not is_valid_type or img.size > max_size:
                 max_mb = f"{max_size / (1024*1024):.0f}"
@@ -161,8 +190,8 @@ class ChatAI(commands.Cog):
                 dados_image = types.Part.from_bytes(data=bytes_image, mime_type=img.content_type or "image/png")
                 conteudo_para_enviar.append(dados_image)
 
-            # --- INJEÇÃO DE CONTEXTO ---
-            avatar_url = self.bot.user.display_avatar.url if self.bot.user.display_avatar else "Nenhuma URL"
+            # Injeção de Contexto
+            avatar_url = self.bot.user.display_avatar.url if self.bot.user and self.bot.user.display_avatar else "Nenhuma URL"
             desc_foto = locale_data.get("config", {}).get("bot_avatar_desc", "")
 
             instrucao_dinamica = locale_data.get("persona", "")
@@ -180,25 +209,28 @@ class ChatAI(commands.Cog):
             )
 
             texto_resposta = response.text if response.text else msg("ignored")
+            tamanho_maximo = limits.get("max_message_length", MAX_DISCORD_MSG_LEN)
 
-            tamanho_maximo = limits.get("max_message_length", 1950)
+            # Usando o Smart Chunker
             if len(texto_resposta) > tamanho_maximo:
-                chunks = [texto_resposta[i:i + tamanho_maximo] for i in range(0, len(texto_resposta), tamanho_maximo)]
+                chunks = self._chunk_text(texto_resposta, tamanho_maximo)
                 for chunk in chunks:
                     await enviar_mensagem_func(chunk)
             else:
                 await enviar_mensagem_func(texto_resposta)
 
         except Exception as e:
+            # Segurança: Loga o erro real no console, mas manda genérico para o user.
             logger.error(f"Erro ao gerar resposta da API: {e}\n{traceback.format_exc()}")
-            await enviar_mensagem_func(msg("internal_error", error=str(e)))
+            # Em produção, você pode remover `error=str(e)` para não vazar a Exceção pura.
+            await enviar_mensagem_func(msg("unexpected_error")) 
 
     # =================================================================
-    # COMANDOS DE CONFIGURAÇÃO VIA SLASH (Apenas para Administradores)
+    # COMANDOS DE CONFIGURAÇÃO VIA SLASH
     # =================================================================
     @app_commands.command(name="ai_config", description="Altera as configurações locais da Inteligência Artificial.")
     @app_commands.guild_only()
-    @app_commands.default_permissions(administrator=True) # Apenas administradores podem usar
+    @app_commands.default_permissions(administrator=True)
     @app_commands.choices(
         locale=[
             app_commands.Choice(name="Português (pt_br)", value="pt_br"),
@@ -211,8 +243,6 @@ class ChatAI(commands.Cog):
     )
     async def ai_config(self, interaction: discord.Interaction, locale: str = None, model_name: str = None):
         guild_id_str = str(interaction.guild_id)
-        
-        # Garante que já exista uma config ou puxa o padrão
         config_atual = self._get_guild_data(guild_id_str)
 
         if not locale and not model_name:
@@ -229,9 +259,10 @@ class ChatAI(commands.Cog):
         if model_name:
             config_atual["model_name"] = model_name
 
-        # Salva na memória e persiste no arquivo json
         self.guild_configs[guild_id_str] = config_atual
-        self._salvar_configs()
+        
+        # Desvia o salvamento de disco para uma thread separada para não travar o bot
+        await asyncio.to_thread(self._salvar_configs_sync)
 
         await interaction.response.send_message(
             f"✅ **Configurações atualizadas com sucesso!**\n"
@@ -241,7 +272,7 @@ class ChatAI(commands.Cog):
         )
 
     # =================================================================
-    # COMANDOS DA IA (COM ADAPTAÇÃO PARA PASSAR O GUILD_ID)
+    # COMANDOS DA IA
     # =================================================================
     @commands.command(name="ai", aliases=["ia"])
     @commands.cooldown(1, 30.0, commands.BucketType.user)
