@@ -9,10 +9,12 @@ import yaml
 try:
     import tomllib
 except ImportError:
-    try:
-        import tomli as tomllib
-    except ImportError:
-        tomllib = None
+    tomllib = None
+
+try:
+    import tomli_w
+except ImportError:
+    tomli_w = None
 
 logger = logging.getLogger('saka.config')
 
@@ -24,8 +26,9 @@ class BotConfig:
 
         self._config_dir = Path(config_path).resolve() if config_path else current_dir
 
-        self._exclude_files = {"config.py", ".env.example"}
-        self._exclude_dirs = {".git", ".venv", "__pycache__"}
+        self._exclude_files = {"config.py"}
+        self._exclude_prefixes = (".", "secret", "credential") 
+        self._exclude_dirs = {".git", ".venv", "__pycache__", "venv", "env"}
 
         self._data: dict[str, Any] = {}
         self._file_map: dict[str, Path] = {} 
@@ -87,10 +90,16 @@ class BotConfig:
                     yaml.dump(data_to_save, f, allow_unicode=True, default_flow_style=False)
             elif suffix == '.txt':
                 with open(file_path, "w", encoding="utf-8") as f:
-                    f.write(str(data_to_save))
+                    if isinstance(data_to_save, list):
+                        f.write("\n".join(str(item) for item in data_to_save) + "\n")
+                    else:
+                        f.write(str(data_to_save) + "\n")
             elif suffix == '.toml':
-                logger.error(f"❌ Salvamento em .toml não suportado. Atualize '{file_path.name}' manualmente.")
-                return False
+                if tomli_w is None:
+                    logger.error(f"❌ Biblioteca 'tomli_w' ausente. Instale com 'pip install tomli-w' para salvar '.toml'.")
+                    return False
+                with open(file_path, "wb") as f:
+                    tomli_w.dump(data_to_save, f)
             
             logger.debug(f"💾 Sucesso ao salvar: {file_path.relative_to(self._config_dir)}")
             return True
@@ -134,9 +143,13 @@ class BotConfig:
         for file_path in self._config_dir.rglob('*'):
             if not file_path.is_file():
                 continue
+            
             if any(part in self._exclude_dirs for part in file_path.parts):
                 continue
-            if file_path.name in self._exclude_files or file_path.suffix.lower() not in supported_extensions:
+            
+            if file_path.name in self._exclude_files or file_path.name.lower().startswith(self._exclude_prefixes):
+                continue
+            if file_path.suffix.lower() not in supported_extensions:
                 continue
 
             key = self._generate_key(file_path)
@@ -158,14 +171,14 @@ class BotConfig:
             suffix = file_path.suffix.lower()
 
             if suffix == '.txt':
-                self._data[key] = raw_content
+                self._data[key] = [line.strip() for line in raw_content.splitlines() if line.strip()]
             elif suffix == '.json':
                 self._data[key] = json.loads(raw_content)
             elif suffix in ('.yaml', '.yml'):
                 self._data[key] = yaml.safe_load(raw_content)
             elif suffix == '.toml':
                 if tomllib is None:
-                    logger.error(f"❌ Biblioteca 'tomli' ausente. Impossível ler {file_path.name}.")
+                    logger.error(f"❌ Biblioteca nativa 'tomllib' ausente. Python desatualizado? Impossível ler {file_path.name}.")
                     return
                 self._data[key] = tomllib.loads(raw_content)
 
