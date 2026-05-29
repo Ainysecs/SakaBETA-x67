@@ -11,5 +11,6 @@
   "limits": {
     "max_image_size_bytes": 8388608, 
     "cooldown_seconds": 30 
-  }
+  },
+  "bot_avatar_desc": "Sou uma estudante com aparência de garota de anime. Tenho longos e volumosos cabelos rosas amarrados em marias-chiquinhas e grandes olhos vermelhos brilhantes. Na minha foto de perfil, estou vestindo meu uniforme (uma camisa branca de gola), mostrando a língua e puxando a pálpebra inferior do olho com o dedo em um gesto provocativo e brincalhão. Tenho uma expressão convencida e debochada."
 }
