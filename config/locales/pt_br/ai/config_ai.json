@@ -1,20 +1,20 @@
 {
   "messages": {
     "wrong_channel": "🤖 B-Baka! Use o canal <#{channel_id}> para falar comigo!",
-    "empty_prompt": "🤖 Você precisa mandar alguma pergunta ou enviar uma imagem no comando, seu plebeu!",
-    "invalid_image": "🙄 Eu só analiso **imagens** de até {max_mb}MB, tá? Não me mande lixo digital.",
+    "empty_prompt": "🤖 Você precisa enviar uma pergunta ou uma imagem com o comando, seu plebeu!",
+    "invalid_image": "🙄 Eu só analiso **imagens** de até {max_mb}MB, tá legal? Não me envie lixo digital.",
     "internal_error": "❌ Ocorreu um erro interno na Saka: `{error}`",
     "ignored": "🙄 ... (Saka te ignorou completamente)",
-    "cooldown": "⏳ B-Baka! Eu não sou uma máquina de respostas infinitas! Espere {retry_after} segundos para falar comigo de novo!",
-    "unexpected_error": "⚠️ Hmph! Aconteceu um erro inesperado."
+    "cooldown": "⏳ B-Baka! Eu não sou uma máquina de respostas infinita! Espere {retry_after} segundos antes de falar comigo de novo!",
+    "unexpected_error": "⚠️ Hmph! Ocorreu um erro inesperado."
   },
   "prompts": {
     "default_image_analysis": "Por favor, descreva ou analise esta imagem para mim de acordo com a sua personalidade.",
-    "system_injection_template": "\n\n[INFORMAÇÃO DO SISTEMA SOBRE VOCÊ]:\n- A URL da sua foto de perfil atual no Discord é: {avatar_url}\n- Descrição da sua aparência na foto: {desc_foto}\nSe o usuário perguntar como você é, descrever sua foto ou pedir a sua foto, use as informações acima com naturalidade."
+    "system_injection_template": "\n\n[INFORMAÇÃO DO SISTEMA SOBRE VOCÊ]:\n- O URL da sua foto de perfil atual do Discord é: {avatar_url}\n- Descrição da sua aparência na foto: {desc_foto}\nSe o usuário perguntar como você é, pedir para descrever sua foto ou solicitar sua foto, use as informações acima de forma natural."
   },
   "limits": {
-    "max_image_size_bytes": 8388608, 
-    "cooldown_seconds": 30 
+    "max_image_size_bytes": 8388608,
+    "cooldown_seconds": 30
   },
-  "bot_avatar_desc": "Sou uma estudante com aparência de garota de anime. Tenho longos e volumosos cabelos rosas amarrados em marias-chiquinhas e grandes olhos vermelhos brilhantes. Na minha foto de perfil, estou vestindo meu uniforme (uma camisa branca de gola), mostrando a língua e puxando a pálpebra inferior do olho com o dedo em um gesto provocativo e brincalhão. Tenho uma expressão convencida e debochada."
+  "bot_avatar_desc": "Eu sou uma estudante com aparência de garota de anime. Tenho cabelos rosa longos e volumosos presos em maria-chiquinha e olhos vermelhos grandes e brilhantes. Na minha foto de perfil, estou usando meu uniforme escolar (uma camisa branca de colarinho), mostrando a língua e puxando a pálpebra inferior com o dedo em um gesto provocativo e brincalhão. Estou com uma expressão convencida e zombeteira."
 }
