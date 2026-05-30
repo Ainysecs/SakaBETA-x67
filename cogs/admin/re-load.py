@@ -6,8 +6,8 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 
-# IMPORTANTE: Importe o seu bot_config aqui! Ajuste o caminho conforme seu projeto.
-# from core.config import bot_config 
+# Importa o bot_config de dentro da pasta config (raiz)
+from config.config import bot_config 
 
 logger = logging.getLogger('saka.cogs.reload')
 
@@ -62,18 +62,21 @@ class Developer(commands.Cog):
         else:
             await ctx.typing()
 
+        # Atalho para as mensagens do JSON mapeadas pelo config.py
+        loc = bot_config.locales_pt_br_admin_reload
+
         if not await self.bot.is_owner(ctx.author):
             raise commands.NotOwner("Apenas o dono do bot pode usar este comando.")
 
         executor = ctx.author.name
         current_ext = self.__module__
-        
-        # 1. Atualiza cache do Python 
+
+        # 1. Atualiza cache de imports do Python 
         importlib.invalidate_caches()
-        
-        # 2. Atualiza Configurações de forma Assíncrona (Prevenção de I/O Blocking)
-        # await asyncio.to_thread(bot_config.reload) # <-- DESCOMENTE QUANDO IMPORTAR O BOT_CONFIG
-        
+
+        # 2. Atualiza Configurações de forma Assíncrona (Thread separada para não travar o Event Loop)
+        await asyncio.to_thread(bot_config.reload)
+
         logger.info(f"[RELOAD] Iniciado por {executor}. Alvo: '{cog}'")
 
         # --- LÓGICA: RECARREGAR TODOS ---
@@ -92,95 +95,96 @@ class Developer(commands.Cog):
                     falhas.append(f"`{ext}`: {type(erro_real).__name__}")
                     logger.error(f"[RELOAD ERROR] Falha em '{ext}': {e}", exc_info=True)
 
-            # Montagem do Embed de Resposta Múltipla
+            # Montagem do Embed de Resposta Múltipla baseada no JSON
             cor = discord.Color.orange() if falhas else discord.Color.green()
             embed = discord.Embed(
                 title="🔄 Recarga Múltipla Concluída",
-                description=f"*Ufa...* Atualizei configs, troquei de roupa e reiniciei **{sucessos}** módulos. (Ignorei a mim mesma! 😉)",
+                description=loc["all_success"].format(sucessos=sucessos),
                 color=cor
             )
-            
+
             if falhas:
-                embed.add_field(name="💢 Módulos Quebrados", value="\n".join(falhas), inline=False)
+                embed.add_field(name=loc["all_fail_title"], value="\n".join(falhas), inline=False)
 
             await self._responder(ctx, embed=embed)
             return
 
         # --- LÓGICA: RECARREGAR MÓDULO ESPECÍFICO ---
-        
-        # Correção do Edge Case: Usando startswith e slicing em vez de replace global
+
+        # Tratamento seguro do nome do módulo (Edge case)
         cog_limpo = cog.replace("cog:", "").strip()
         if cog_limpo.startswith("cogs."):
-            cog_limpo = cog_limpo[5:] # Remove apenas as 5 primeiras letras ("cogs.")
-        
+            cog_limpo = cog_limpo[5:] 
+
         cog_path = f"cogs.{cog_limpo}"
 
         if cog_path == current_ext:
-            embed = discord.Embed(description="💢 B-Baka! Eu não posso recarregar a mim mesma enquanto conversamos!", color=discord.Color.red())
+            embed = discord.Embed(description=loc["self_reload"], color=discord.Color.red())
             await self._responder(ctx, embed=embed)
             return
 
         # Tenta Reload
         try:
             await self.bot.reload_extension(cog_path)
-            
+
             embed = discord.Embed(
-                title="✅ Módulo Atualizado",
-                description=f"Tá, tá... Recarreguei o módulo `{cog_path}` e as configurações com sucesso.",
+                title=loc["reload_success_title"],
+                description=loc["reload_success_desc"].format(cog_path=cog_path),
                 color=discord.Color.green()
             )
-                
+
             await self._responder(ctx, embed=embed)
             logger.info(f"[RELOAD SUCESSO] '{cog_path}' recarregado.")
             return
 
         except commands.ExtensionNotLoaded:
             logger.info(f"[LOAD AUTOMÁTICO] '{cog_path}' não estava carregado. Tentando load...")
-            pass # Passa para o bloco de Load
-            
+            pass 
+
         except Exception as e:
             await self._lidar_erro_extensao(ctx, cog_path, e, acao="atualizar")
             return
 
-        # Tenta Load (se Reload não achou o módulo ativado)
+        # Tenta Load (se o módulo não estava ativo antes)
         try:
             await self.bot.load_extension(cog_path)
-            
+
             embed = discord.Embed(
-                title="🆕 Novo Módulo Ativado",
-                description=f"*Olha só...* Detectei que `{cog_path}` é novinho em folha, carreguei o módulo e as configs!",
+                title=loc["load_success_title"],
+                description=loc["load_success_desc"].format(cog_path=cog_path),
                 color=discord.Color.blue()
             )
-                
+
             await self._responder(ctx, embed=embed)
             logger.info(f"[LOAD SUCESSO] Novo módulo '{cog_path}' ativado.")
-            
+
         except Exception as e:
             await self._lidar_erro_extensao(ctx, cog_path, e, acao="carregar novo módulo")
 
     async def _lidar_erro_extensao(self, ctx: commands.Context, cog_path: str, e: Exception, acao: str):
-        """Helper para tratar e formatar erros específicos de Load/Reload utilizando Embeds."""
-        embed = discord.Embed(title=f"❌ Falha ao {acao}", color=discord.Color.red())
-        
+        """Helper para tratar e formatar erros utilizando as mensagens externalizadas no JSON."""
+        loc = bot_config.locales_pt_br_admin_reload
+        embed = discord.Embed(title=loc["err_title"].format(acao=acao), color=discord.Color.red())
+
         if isinstance(e, commands.ExtensionNotFound):
-            embed.description = f"🔍 Procurei em todo lugar e não achei nenhum arquivo para `{cog_path}`."
-            
+            embed.description = loc["err_not_found"].format(cog_path=cog_path)
+
         elif isinstance(e, commands.NoEntryPointError):
-            embed.description = f"💢 B-Baka! Esqueceu a função `async def setup(bot):` no final de `{cog_path}`!"
-            
+            embed.description = loc["err_no_setup"].format(cog_path=cog_path)
+
         elif isinstance(e, commands.ExtensionFailed):
             erro_real = getattr(e, 'original', e)
             tb = self._formatar_traceback(erro_real)
-            embed.description = f"B-Baka! Seu código quebrou ao tentar mexer em `{cog_path}`!"
+            embed.description = loc["err_syntax"].format(cog_path=cog_path)
             embed.add_field(name="Traceback", value=f"```py\n{tb}\n```", inline=False)
             logger.error(f"[FALHA CRÍTICA] Erro interno ao {acao} '{cog_path}': {erro_real}", exc_info=True)
-            
+
         else:
             tb = self._formatar_traceback(e)
-            embed.description = f"Ocorreu um erro bizarro que nem eu entendi ao {acao} `{cog_path}`."
+            embed.description = loc["err_bizarre"].format(acao=acao, cog_path=cog_path)
             embed.add_field(name="Detalhes", value=f"```py\n{tb}\n```", inline=False)
             logger.error(f"[ERRO IMPREVISTO] Instabilidade em '{cog_path}': {e}", exc_info=True)
-            
+
         await self._responder(ctx, embed=embed)
 
     # ==========================================
@@ -192,11 +196,11 @@ class Developer(commands.Cog):
             return []
 
         choices = [app_commands.Choice(name="all", value="all")]
-        
+
         for ext in self.bot.extensions.keys():
             if ext == self.__module__:
                 continue
-                
+
             ext_limpo = ext.replace("cogs.", "")
             if current.lower() in ext_limpo.lower():
                 choices.append(app_commands.Choice(name=ext_limpo, value=ext_limpo))
@@ -211,18 +215,19 @@ class Developer(commands.Cog):
     @reload.error
     async def reload_error(self, ctx: commands.Context, error: commands.CommandError):
         executor = ctx.author.name
+        loc = bot_config.locales_pt_br_admin_reload
         embed = discord.Embed(color=discord.Color.red())
-        
+
         if isinstance(error, commands.NotOwner):
             logger.warning(f"[RELOAD NEGADO] Usuário não autorizado '{executor}' tentou usar o comando.")
-            embed.description = "💢 Tira as patas daí! Só o meu criador pode mexer nas minhas engrenagens internas! Hmph!"
+            embed.description = loc["err_not_owner"]
         elif isinstance(error, commands.MissingRequiredArgument):
-            embed.description = "💢 B-baka! Me diz qual módulo eu devo recarregar ou escreve `all`!"
+            embed.description = loc["err_missing_arg"]
         else:
             logger.error(f"[RELOAD ERRO DESCONHECIDO] {error}", exc_info=True)
             embed.title = "❌ Erro Interno"
-            embed.description = "Ocorreu uma falha catastrófica no manipulador. Olhe o console."
-            
+            embed.description = loc["err_internal"]
+
         await self._responder(ctx, embed=embed)
 
 async def setup(bot: commands.Bot):
