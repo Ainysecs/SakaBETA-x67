@@ -6,7 +6,7 @@ import discord
 from discord.ext import commands
 from discord import app_commands
 
-# Importa o bot_config de dentro da pasta config (raiz)
+# Importa o bot_config atualizado (Dot Notation) da raiz
 from config.config import bot_config 
 
 logger = logging.getLogger('saka.cogs.reload')
@@ -14,10 +14,20 @@ logger = logging.getLogger('saka.cogs.reload')
 class Developer(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        # Define o idioma base para este Cog (Fácil de alterar depois)
+        self.idioma_base = "pt_br"
+
+    def _get_loc(self):
+        """Helper para pegar as traduções de forma segura e limpa via Dot Notation."""
+        loc = bot_config.get(f"locales.{self.idioma_base}.admin.reload")
+        # Fallback de segurança caso o arquivo JSON seja deletado ou o caminho esteja errado
+        if not loc:
+            logger.error(f"❌ JSON de tradução não encontrado em: locales.{self.idioma_base}.admin.reload")
+            return {}
+        return loc
 
     async def _responder(self, ctx: commands.Context, mensagem: str = None, embed: discord.Embed = None):
         """Responde de forma efêmera no slash e normal no prefixo, suportando texto e embeds."""
-        # Prevenção de limite de caracteres caso passe texto puro
         if mensagem and len(mensagem) > 2000:
             mensagem = mensagem[:1990] + "..."
 
@@ -31,7 +41,6 @@ class Developer(commands.Cog):
             else:
                 await ctx.interaction.response.send_message(**kwargs)
         else:
-            # Fallback seguro para comandos de prefixo
             kwargs.pop("ephemeral", None)
             try:
                 await ctx.reply(**kwargs)
@@ -46,7 +55,7 @@ class Developer(commands.Cog):
         tb = "".join(traceback.format_exception(type(erro), erro, erro.__traceback__))
         tb = tb.replace("```", "'''").replace("`", "'")
 
-        if len(tb) > 1000: # Reduzido para 1000 para caber com folga nos Embeds
+        if len(tb) > 1000:
             tb = tb[:1000] + "\n\n[... O erro era grande demais e foi cortado por segurança ...]"
         return tb
 
@@ -62,19 +71,19 @@ class Developer(commands.Cog):
         else:
             await ctx.typing()
 
-        # Atalho para as mensagens do JSON mapeadas pelo config.py
-        loc = bot_config.locales_pt_br_admin_reload
-
         if not await self.bot.is_owner(ctx.author):
-            raise commands.NotOwner("Apenas o dono do bot pode usar este comando.")
+            raise commands.NotOwner("NotOwner") # Força para cair no handler de erros
 
+        # Chama o ajudante de traduções (Dot Notation)
+        loc = self._get_loc()
+        
         executor = ctx.author.name
         current_ext = self.__module__
 
         # 1. Atualiza cache de imports do Python 
         importlib.invalidate_caches()
 
-        # 2. Atualiza Configurações de forma Assíncrona (Thread separada para não travar o Event Loop)
+        # 2. Atualiza Configurações via Thread separada (Protege o Event Loop)
         await asyncio.to_thread(bot_config.reload)
 
         logger.info(f"[RELOAD] Iniciado por {executor}. Alvo: '{cog}'")
@@ -95,23 +104,20 @@ class Developer(commands.Cog):
                     falhas.append(f"`{ext}`: {type(erro_real).__name__}")
                     logger.error(f"[RELOAD ERROR] Falha em '{ext}': {e}", exc_info=True)
 
-            # Montagem do Embed de Resposta Múltipla baseada no JSON
             cor = discord.Color.orange() if falhas else discord.Color.green()
             embed = discord.Embed(
-                title="🔄 Recarga Múltipla Concluída",
-                description=loc["all_success"].format(sucessos=sucessos),
+                title="🔄 Recarga Múltipla",
+                description=loc.get("all_success", "Módulos recarregados: {sucessos}").format(sucessos=sucessos),
                 color=cor
             )
 
             if falhas:
-                embed.add_field(name=loc["all_fail_title"], value="\n".join(falhas), inline=False)
+                embed.add_field(name=loc.get("all_fail_title", "Falhas"), value="\n".join(falhas), inline=False)
 
             await self._responder(ctx, embed=embed)
             return
 
         # --- LÓGICA: RECARREGAR MÓDULO ESPECÍFICO ---
-
-        # Tratamento seguro do nome do módulo (Edge case)
         cog_limpo = cog.replace("cog:", "").strip()
         if cog_limpo.startswith("cogs."):
             cog_limpo = cog_limpo[5:] 
@@ -119,7 +125,7 @@ class Developer(commands.Cog):
         cog_path = f"cogs.{cog_limpo}"
 
         if cog_path == current_ext:
-            embed = discord.Embed(description=loc["self_reload"], color=discord.Color.red())
+            embed = discord.Embed(description=loc.get("self_reload", "Não posso me recarregar!"), color=discord.Color.red())
             await self._responder(ctx, embed=embed)
             return
 
@@ -128,8 +134,8 @@ class Developer(commands.Cog):
             await self.bot.reload_extension(cog_path)
 
             embed = discord.Embed(
-                title=loc["reload_success_title"],
-                description=loc["reload_success_desc"].format(cog_path=cog_path),
+                title=loc.get("reload_success_title", "Sucesso"),
+                description=loc.get("reload_success_desc", "Módulo {cog_path} atualizado.").format(cog_path=cog_path),
                 color=discord.Color.green()
             )
 
@@ -145,13 +151,13 @@ class Developer(commands.Cog):
             await self._lidar_erro_extensao(ctx, cog_path, e, acao="atualizar")
             return
 
-        # Tenta Load (se o módulo não estava ativo antes)
+        # Tenta Load 
         try:
             await self.bot.load_extension(cog_path)
 
             embed = discord.Embed(
-                title=loc["load_success_title"],
-                description=loc["load_success_desc"].format(cog_path=cog_path),
+                title=loc.get("load_success_title", "Novo Módulo"),
+                description=loc.get("load_success_desc", "Módulo {cog_path} carregado.").format(cog_path=cog_path),
                 color=discord.Color.blue()
             )
 
@@ -159,29 +165,29 @@ class Developer(commands.Cog):
             logger.info(f"[LOAD SUCESSO] Novo módulo '{cog_path}' ativado.")
 
         except Exception as e:
-            await self._lidar_erro_extensao(ctx, cog_path, e, acao="carregar novo módulo")
+            await self._lidar_erro_extensao(ctx, cog_path, e, acao="carregar")
 
     async def _lidar_erro_extensao(self, ctx: commands.Context, cog_path: str, e: Exception, acao: str):
-        """Helper para tratar e formatar erros utilizando as mensagens externalizadas no JSON."""
-        loc = bot_config.locales_pt_br_admin_reload
-        embed = discord.Embed(title=loc["err_title"].format(acao=acao), color=discord.Color.red())
+        """Helper para tratar erros usando Dot Notation e fallbacks .get()"""
+        loc = self._get_loc()
+        embed = discord.Embed(title=loc.get("err_title", "Erro ao {acao}").format(acao=acao), color=discord.Color.red())
 
         if isinstance(e, commands.ExtensionNotFound):
-            embed.description = loc["err_not_found"].format(cog_path=cog_path)
+            embed.description = loc.get("err_not_found", "Arquivo para {cog_path} não encontrado.").format(cog_path=cog_path)
 
         elif isinstance(e, commands.NoEntryPointError):
-            embed.description = loc["err_no_setup"].format(cog_path=cog_path)
+            embed.description = loc.get("err_no_setup", "Falta a função setup em {cog_path}.").format(cog_path=cog_path)
 
         elif isinstance(e, commands.ExtensionFailed):
             erro_real = getattr(e, 'original', e)
             tb = self._formatar_traceback(erro_real)
-            embed.description = loc["err_syntax"].format(cog_path=cog_path)
+            embed.description = loc.get("err_syntax", "Erro de sintaxe em {cog_path}.").format(cog_path=cog_path)
             embed.add_field(name="Traceback", value=f"```py\n{tb}\n```", inline=False)
-            logger.error(f"[FALHA CRÍTICA] Erro interno ao {acao} '{cog_path}': {erro_real}", exc_info=True)
+            logger.error(f"[FALHA CRÍTICA] Erro ao {acao} '{cog_path}': {erro_real}", exc_info=True)
 
         else:
             tb = self._formatar_traceback(e)
-            embed.description = loc["err_bizarre"].format(acao=acao, cog_path=cog_path)
+            embed.description = loc.get("err_bizarre", "Erro inesperado ao {acao} {cog_path}.").format(acao=acao, cog_path=cog_path)
             embed.add_field(name="Detalhes", value=f"```py\n{tb}\n```", inline=False)
             logger.error(f"[ERRO IMPREVISTO] Instabilidade em '{cog_path}': {e}", exc_info=True)
 
@@ -210,23 +216,22 @@ class Developer(commands.Cog):
         return choices
 
     # ==========================================
-    # TRATAMENTO DE ERROS DE PERMISSÃO/ARGUMENTO
+    # TRATAMENTO DE ERROS
     # ==========================================
     @reload.error
     async def reload_error(self, ctx: commands.Context, error: commands.CommandError):
-        executor = ctx.author.name
-        loc = bot_config.locales_pt_br_admin_reload
+        loc = self._get_loc()
         embed = discord.Embed(color=discord.Color.red())
 
         if isinstance(error, commands.NotOwner):
-            logger.warning(f"[RELOAD NEGADO] Usuário não autorizado '{executor}' tentou usar o comando.")
-            embed.description = loc["err_not_owner"]
+            logger.warning(f"[RELOAD NEGADO] Usuário não autorizado '{ctx.author.name}' tentou usar o comando.")
+            embed.description = loc.get("err_not_owner", "Acesso Negado.")
         elif isinstance(error, commands.MissingRequiredArgument):
-            embed.description = loc["err_missing_arg"]
+            embed.description = loc.get("err_missing_arg", "Faltou o argumento.")
         else:
             logger.error(f"[RELOAD ERRO DESCONHECIDO] {error}", exc_info=True)
             embed.title = "❌ Erro Interno"
-            embed.description = loc["err_internal"]
+            embed.description = loc.get("err_internal", "Ocorreu uma falha no sistema.")
 
         await self._responder(ctx, embed=embed)
 
