@@ -50,34 +50,13 @@ class Developer(commands.Cog):
             tb = tb[:1000] + "\n\n[... O erro era grande demais e foi cortado por segurança ...]"
         return tb
 
-    async def _sincronizar_arvore(self, embed: discord.Embed):
-        """Helper para tentar sincronizar a árvore e adicionar o status diretamente no Embed."""
-        try:
-            await self.bot.tree.sync()
-            logger.warning("[RELOAD SYNC] Árvore sincronizada. Cuidado com Rate Limits do Discord!")
-            embed.add_field(
-                name="✨ Árvore Sincronizada", 
-                value="Cache limpo e árvore de comandos atualizada globalmente.", 
-                inline=False
-            )
-        except Exception as e:
-            logger.error(f"[RELOAD SYNC ERROR] Falha ao sincronizar comandos: {e}", exc_info=True)
-            embed.add_field(
-                name="⚠️ Falha na Sincronização", 
-                value="Recarreguei os módulos, mas a árvore falhou catastroficamente. Olha o console!", 
-                inline=False
-            )
-
     # ==========================================
     # COMANDO HÍBRIDO ÚNICO
     # ==========================================
     @commands.hybrid_command(name="reload", hidden=True, description="[DEV] Recarrega os módulos e configs da Saka.")
-    @app_commands.describe(
-        cog="Nome do módulo (ou 'all' para todos)",
-        sync_tree="Força o sync da tree? CUIDADO COM RATE LIMITS! (Padrão: False)"
-    )
+    @app_commands.describe(cog="Nome do módulo (ou 'all' para todos)")
     @app_commands.default_permissions(administrator=True)
-    async def reload(self, ctx: commands.Context, cog: str, sync_tree: bool = False):
+    async def reload(self, ctx: commands.Context, cog: str):
         if ctx.interaction:
             await ctx.interaction.response.defer(ephemeral=True)
         else:
@@ -95,7 +74,7 @@ class Developer(commands.Cog):
         # 2. Atualiza Configurações de forma Assíncrona (Prevenção de I/O Blocking)
         # await asyncio.to_thread(bot_config.reload) # <-- DESCOMENTE QUANDO IMPORTAR O BOT_CONFIG
         
-        logger.info(f"[RELOAD] Iniciado por {executor}. Alvo: '{cog}' | Sync: {sync_tree}")
+        logger.info(f"[RELOAD] Iniciado por {executor}. Alvo: '{cog}'")
 
         # --- LÓGICA: RECARREGAR TODOS ---
         if cog.lower() == "all":
@@ -117,15 +96,12 @@ class Developer(commands.Cog):
             cor = discord.Color.orange() if falhas else discord.Color.green()
             embed = discord.Embed(
                 title="🔄 Recarga Múltipla Concluída",
-                description=f"*Ufa...* Troquei de roupa e reiniciei **{sucessos}** módulos. (Ignorei a mim mesma! 😉)",
+                description=f"*Ufa...* Atualizei configs, troquei de roupa e reiniciei **{sucessos}** módulos. (Ignorei a mim mesma! 😉)",
                 color=cor
             )
             
             if falhas:
                 embed.add_field(name="💢 Módulos Quebrados", value="\n".join(falhas), inline=False)
-
-            if sync_tree:
-                await self._sincronizar_arvore(embed)
 
             await self._responder(ctx, embed=embed)
             return
@@ -150,11 +126,9 @@ class Developer(commands.Cog):
             
             embed = discord.Embed(
                 title="✅ Módulo Atualizado",
-                description=f"Tá, tá... Recarreguei o módulo `{cog_path}` e as configurações.",
+                description=f"Tá, tá... Recarreguei o módulo `{cog_path}` e as configurações com sucesso.",
                 color=discord.Color.green()
             )
-            if sync_tree:
-                await self._sincronizar_arvore(embed)
                 
             await self._responder(ctx, embed=embed)
             logger.info(f"[RELOAD SUCESSO] '{cog_path}' recarregado.")
@@ -174,11 +148,9 @@ class Developer(commands.Cog):
             
             embed = discord.Embed(
                 title="🆕 Novo Módulo Ativado",
-                description=f"*Olha só...* Detectei que `{cog_path}` é novinho em folha e carreguei ele!",
+                description=f"*Olha só...* Detectei que `{cog_path}` é novinho em folha, carreguei o módulo e as configs!",
                 color=discord.Color.blue()
             )
-            if sync_tree:
-                await self._sincronizar_arvore(embed)
                 
             await self._responder(ctx, embed=embed)
             logger.info(f"[LOAD SUCESSO] Novo módulo '{cog_path}' ativado.")
@@ -249,4 +221,9 @@ class Developer(commands.Cog):
         else:
             logger.error(f"[RELOAD ERRO DESCONHECIDO] {error}", exc_info=True)
             embed.title = "❌ Erro Interno"
-            embed.description =
+            embed.description = "Ocorreu uma falha catastrófica no manipulador. Olhe o console."
+            
+        await self._responder(ctx, embed=embed)
+
+async def setup(bot: commands.Bot):
+    await bot.add_cog(Developer(bot))
