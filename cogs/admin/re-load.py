@@ -18,12 +18,20 @@ class Developer(commands.Cog):
         self.idioma_base = "pt_br"
 
     def _get_loc(self):
-        """Helper para pegar as traduções de forma segura e limpa via Dot Notation."""
+        """Helper inteligente com fallback para o idioma padrão (pt_br)."""
+        # 1. Tenta buscar o idioma selecionado
         loc = bot_config.get(f"locales.{self.idioma_base}.admin.reload")
-        # Fallback de segurança caso o arquivo JSON seja deletado ou o caminho esteja errado
+        
+        # 2. Se o arquivo daquele idioma não existir, tenta puxar o padrão
+        if not loc and self.idioma_base != "pt_br":
+            logger.warning(f"⚠️ Tradução não encontrada para '{self.idioma_base}'. Usando fallback para 'pt_br'.")
+            loc = bot_config.get("locales.pt_br.admin.reload")
+
+        # 3. Se nem o pt_br existir, retorna dicionário vazio para usar as strings hardcoded no código
         if not loc:
-            logger.error(f"❌ JSON de tradução não encontrado em: locales.{self.idioma_base}.admin.reload")
+            logger.error("❌ JSON de tradução padrão (pt_br) não encontrado!")
             return {}
+            
         return loc
 
     async def _responder(self, ctx: commands.Context, mensagem: str = None, embed: discord.Embed = None):
@@ -74,9 +82,9 @@ class Developer(commands.Cog):
         if not await self.bot.is_owner(ctx.author):
             raise commands.NotOwner("NotOwner") # Força para cair no handler de erros
 
-        # Chama o ajudante de traduções (Dot Notation)
+        # Chama o ajudante de traduções (Dot Notation com Fallback)
         loc = self._get_loc()
-        
+
         executor = ctx.author.name
         current_ext = self.__module__
 
@@ -135,7 +143,7 @@ class Developer(commands.Cog):
 
             embed = discord.Embed(
                 title=loc.get("reload_success_title", "Sucesso"),
-                description=loc.get("reload_success_desc", "Módulo {cog_path} atualizado.").format(cog_path=cog_path),
+                description=loc.get("reload_success_desc", "Módulo `{cog_path}` atualizado.").format(cog_path=cog_path),
                 color=discord.Color.green()
             )
 
@@ -157,7 +165,7 @@ class Developer(commands.Cog):
 
             embed = discord.Embed(
                 title=loc.get("load_success_title", "Novo Módulo"),
-                description=loc.get("load_success_desc", "Módulo {cog_path} carregado.").format(cog_path=cog_path),
+                description=loc.get("load_success_desc", "Módulo `{cog_path}` carregado.").format(cog_path=cog_path),
                 color=discord.Color.blue()
             )
 
@@ -173,21 +181,21 @@ class Developer(commands.Cog):
         embed = discord.Embed(title=loc.get("err_title", "Erro ao {acao}").format(acao=acao), color=discord.Color.red())
 
         if isinstance(e, commands.ExtensionNotFound):
-            embed.description = loc.get("err_not_found", "Arquivo para {cog_path} não encontrado.").format(cog_path=cog_path)
+            embed.description = loc.get("err_not_found", "Arquivo para `{cog_path}` não encontrado.").format(cog_path=cog_path)
 
         elif isinstance(e, commands.NoEntryPointError):
-            embed.description = loc.get("err_no_setup", "Falta a função setup em {cog_path}.").format(cog_path=cog_path)
+            embed.description = loc.get("err_no_setup", "Falta a função setup em `{cog_path}`.").format(cog_path=cog_path)
 
         elif isinstance(e, commands.ExtensionFailed):
             erro_real = getattr(e, 'original', e)
             tb = self._formatar_traceback(erro_real)
-            embed.description = loc.get("err_syntax", "Erro de sintaxe em {cog_path}.").format(cog_path=cog_path)
+            embed.description = loc.get("err_syntax", "Erro de sintaxe em `{cog_path}`.").format(cog_path=cog_path)
             embed.add_field(name="Traceback", value=f"```py\n{tb}\n```", inline=False)
             logger.error(f"[FALHA CRÍTICA] Erro ao {acao} '{cog_path}': {erro_real}", exc_info=True)
 
         else:
             tb = self._formatar_traceback(e)
-            embed.description = loc.get("err_bizarre", "Erro inesperado ao {acao} {cog_path}.").format(acao=acao, cog_path=cog_path)
+            embed.description = loc.get("err_bizarre", "Erro inesperado ao {acao} `{cog_path}`.").format(acao=acao, cog_path=cog_path)
             embed.add_field(name="Detalhes", value=f"```py\n{tb}\n```", inline=False)
             logger.error(f"[ERRO IMPREVISTO] Instabilidade em '{cog_path}': {e}", exc_info=True)
 
