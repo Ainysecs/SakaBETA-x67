@@ -12,7 +12,6 @@ from dotenv import load_dotenv
 from config.config import bot_config
 from keep_alive import keep_alive
 
-# 🚀 1. OTIMIZAÇÃO EXTREMA: Tenta usar uvloop se não estiver no Windows
 if sys.platform != 'win32':
     try:
         import uvloop
@@ -20,7 +19,6 @@ if sys.platform != 'win32':
     except ImportError:
         pass
 
-# Configuração de Logging Centralizada
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
@@ -33,7 +31,7 @@ load_dotenv()
 
 intents = discord.Intents.default()
 intents.message_content = True
-# intents.members = True 
+# intents.members = True #para o futuro
 
 class SakaBot(commands.Bot):
     def __init__(self):
@@ -49,18 +47,18 @@ class SakaBot(commands.Bot):
         versao_txt = bot_config.get("version", ["vDesconhecida"])
         self.versao = versao_txt[0] if versao_txt else "vDesconhecida"
 
-        # 🌎 Cache de Idiomas (i18n)
+        # Cache de Idiomas (i18n)
         self.idioma_base = bot_config.get("config_geral.idioma_padrao", "pt_br")
         self.idiomas_servidores = {} 
         
-        # 🔗 2. Conexões Globais (A base da escalabilidade)
-        self.web_session = None  # Para aiohttp (requisições de rede otimizadas)
-        self.planilhas = None    # Espaço para sua conexão global do gspread (se precisar)
+        # Conexões Globais
+        self.web_session = None  # Para aiohttp
+        self.planilhas = None
 
     async def setup_hook(self):
-        logger.info(f"⚙️ Iniciando Saka {self.versao} (v3.0 Core Otimizado)...")
+        logger.info(f"⚙️ Iniciando a Saka {self.versao} - (v2.0 CoreGear)...")
 
-        # 🌐 Inicia a sessão web reaproveitável
+        # Inicia a sessão web reaproveitável
         try:
             import aiohttp
             self.web_session = aiohttp.ClientSession()
@@ -101,7 +99,7 @@ class SakaBot(commands.Bot):
         if self.web_session and not self.web_session.closed:
             await self.web_session.close()
             
-        # Se você criar um cliente do gspread global, feche-o aqui se ele suportar close()
+        # caso eu crie um cliente do gspread global, fechar aqui se ele suportar close()
         # if self.planilhas: await self.planilhas.close() 
 
         await super().close()
