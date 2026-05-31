@@ -1,3 +1,4 @@
+import asyncio
 import io
 import logging
 import os
@@ -11,6 +12,15 @@ from dotenv import load_dotenv
 from config.config import bot_config
 from keep_alive import keep_alive
 
+# 🚀 1. OTIMIZAÇÃO EXTREMA: Tenta usar uvloop se não estiver no Windows
+if sys.platform != 'win32':
+    try:
+        import uvloop
+        asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
+    except ImportError:
+        pass
+
+# Configuração de Logging Centralizada
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
@@ -18,39 +28,47 @@ logging.basicConfig(
 )
 logger = logging.getLogger('saka.core')
 
-# Força a saída do console para UTF-8
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-
 load_dotenv()
 
 intents = discord.Intents.default()
 intents.message_content = True
-# intents.members = True # Rastreia quem entra/sai. Útil no futuro para logs de moderação.
+# intents.members = True 
 
 class SakaBot(commands.Bot):
     def __init__(self):
-        # 💡 Puxa o prefixo do config. Se não existir, usa "!"
         prefixo_atual = bot_config.get("config_geral.prefixo", "!")
-        
+
         super().__init__(
             command_prefix=commands.when_mentioned_or(prefixo_atual),
             intents=intents,
             help_command=None
         )
         self.config = bot_config
-        
-        # 🏷️ SISTEMA DE VERSÃO (Lendo config/version.txt)
-        # O config.py retorna .txt como lista de linhas. Pegamos a primeira [0]
+
         versao_txt = bot_config.get("version", ["vDesconhecida"])
         self.versao = versao_txt[0] if versao_txt else "vDesconhecida"
-        
-        # 🌎 PREPARAÇÃO 3.1: O IDIOMA GLOBAL DO BOT
+
+        # 🌎 Cache de Idiomas (i18n)
         self.idioma_base = bot_config.get("config_geral.idioma_padrao", "pt_br")
+        self.idiomas_servidores = {} 
+        
+        # 🔗 2. Conexões Globais (A base da escalabilidade)
+        self.web_session = None  # Para aiohttp (requisições de rede otimizadas)
+        self.planilhas = None    # Espaço para sua conexão global do gspread (se precisar)
 
     async def setup_hook(self):
-        logger.info(f"⚙️ Configurações prontas. Iniciando Saka {self.versao} (v3.0 Core)...")
+        logger.info(f"⚙️ Iniciando Saka {self.versao} (v3.0 Core Otimizado)...")
 
-        logger.info("📂 Escaneando diretório 'cogs'...")
+        # 🌐 Inicia a sessão web reaproveitável
+        try:
+            import aiohttp
+            self.web_session = aiohttp.ClientSession()
+            logger.info("🌐 Sessão web (aiohttp) global iniciada.")
+        except ImportError:
+            logger.warning("⚠️ aiohttp não encontrado. Algumas cogs podem precisar dele no futuro.")
+
+        logger.info("📂 Carregando Cogs...")
         cogs_dir = Path("cogs")
         cogs_dir.mkdir(exist_ok=True)
 
@@ -64,19 +82,29 @@ class SakaBot(commands.Bot):
                 logger.info(f"✅ Módulo carregado: {cog_path}")
             except Exception as e:
                 logger.error(f"❌ Falha crítica ao carregar {cog_path}: {e}", exc_info=True)
-                
-        # NOTA: A sincronização dos slash commands (await self.tree.sync()) deve
-        # idealmente ser feita via comando (ex: /sync) para evitar punições de Rate Limit.
 
     async def on_ready(self):
-        # 🚀 O Log agora exibe a versão exata do version.txt
+        if sys.platform != 'win32' and 'uvloop' in sys.modules:
+            logger.info("⚡ Bot rodando com uvloop! Máxima performance ativada.")
+            
         logger.info(f"🚀 {self.user.name} ({self.versao}) is now ONLINE! 💅")
 
-        # 💡 Status dinâmico. Se não houver config, a versão aparece no status!
         texto_status = self.config.get("config_geral.status_texto", f"Julgando plebeus na {self.versao} 💅")
         atividade = discord.Game(name=texto_status)
 
         await self.change_presence(status=discord.Status.online, activity=atividade)
+
+    async def close(self):
+        """Desligamento seguro: previne corrupção de dados e memory leaks."""
+        logger.info("Desligando bot e limpando conexões...")
+        
+        if self.web_session and not self.web_session.closed:
+            await self.web_session.close()
+            
+        # Se você criar um cliente do gspread global, feche-o aqui se ele suportar close()
+        # if self.planilhas: await self.planilhas.close() 
+
+        await super().close()
 
 def main():
     if os.getenv("RENDER"):
@@ -92,7 +120,7 @@ def main():
     token = os.getenv('DISCORD_TOKEN')
 
     if not token:
-        logger.critical("❌ Falha de Autenticação: DISCORD_TOKEN não encontrado no .env")
+        logger.critical("❌ Falha de Autenticação: DISCORD_TOKEN não encontrado.")
         sys.exit(1)
 
     bot.run(token, log_handler=None)
