@@ -1,1 +1,2 @@
-v2.1
+version_bot: "v3.0"
+version_config: "v2.0"
