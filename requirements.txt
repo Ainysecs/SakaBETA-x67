@@ -3,6 +3,8 @@ python-dotenv
 pyyaml
 pynacl
 davey
+uvloop
+aiohttp
+google-auth
 google-genai
 gspread
-oauth2client
