@@ -58,7 +58,6 @@ class SakaBot(commands.Bot):
     async def setup_hook(self):
         logger.info(f"⚙️ Iniciando a Saka {self.versao} - (v2.0 CoreGear)...")
 
-        # Inicia a sessão web reaproveitável
         try:
             import aiohttp
             self.web_session = aiohttp.ClientSession()
