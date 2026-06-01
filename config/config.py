@@ -61,7 +61,6 @@ class BotConfig:
         return copy.deepcopy(current) if isinstance(current, (dict, list, set)) else current
 
     def __getattr__(self, item: str) -> Any:
-        """Fallback para acessar o primeiro nível (ex: bot_config.locales)."""
         if item in self._data:
             value = self._data[item]
             return copy.deepcopy(value) if isinstance(value, (dict, list, set)) else value
