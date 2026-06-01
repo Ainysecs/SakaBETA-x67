@@ -1,34 +1,69 @@
 import logging
 import os
+from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from threading import Thread
+from typing import Any
 
 logger = logging.getLogger('saka.keep_alive')
 
-class Handler(BaseHTTPRequestHandler):
-    def do_HEAD(self):
-        self.send_response(200)
-        self.send_header("Content-type", "text/plain; charset=utf-8")
+RAW_RESPONSE_MESSAGE: str = "Saka is alive! 💅✨"
+ENCODING: str = "utf-8"
+
+RESPONSE_BYTES: bytes = RAW_RESPONSE_MESSAGE.encode(ENCODING)
+RESPONSE_LENGTH_STR: str = str(len(RESPONSE_BYTES))
+
+class KeepAliveHandler(BaseHTTPRequestHandler):
+
+    def _set_headers(self) -> None:
+        self.send_response(HTTPStatus.OK)
+        self.send_header("Content-Type", f"text/plain; charset={ENCODING}")
+        self.send_header("Connection", "close")
+        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+        self.send_header("Content-Length", RESPONSE_LENGTH_STR)
         self.end_headers()
 
-    def do_GET(self):
-        self.do_HEAD()
-        self.wfile.write("Saka is alive! 💅✨".encode('utf-8'))
+    def do_HEAD(self) -> None:
+        try:
+            self._set_headers()
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
-    def log_message(self, format, *args):
-        pass
+    def do_GET(self) -> None:
+        try:
+            self._set_headers()
+            self.wfile.write(RESPONSE_BYTES)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
 
-def run_server():
-    # Pega a porta exigida pelo Render, ou usa 8080 por padrão
-    port = int(os.environ.get("PORT", 8080))
+    def log_message(self, format_str: str, *args: Any) -> None:
+        pass 
+
+class ReuseAddressServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+def run_server() -> None:
+    host = "0.0.0.0"
     
+    port_env = os.environ.get("PORT", "8080")
     try:
-        server = ThreadingHTTPServer(('0.0.0.0', port), Handler)
-        logger.info(f"🌐 Servidor Keep-Alive rodando suavemente na porta {port}...")
-        server.serve_forever()
-    except Exception as e:
-        logger.error(f"❌ Falha ao iniciar o servidor Keep-Alive na porta {port}: {e}")
+        port = int(port_env)
+    except ValueError:
+        logger.warning(f"⚠️ Variável de ambiente PORT '{port_env}' é inválida. Utilizando fallback para a porta 8080.")
+        port = 8080
 
-def keep_alive():
-    t = Thread(target=run_server, daemon=True)
-    t.start()
+    try:
+        with ReuseAddressServer((host, port), KeepAliveHandler) as server:
+            logger.info(f"🌐 Servidor Keep-Alive ativado com sucesso em http://{host}:{port}")
+            server.serve_forever()
+    except Exception as e:
+        logger.exception(f"❌ Erro crítico na execução do servidor Keep-Alive: {e}")
+
+def keep_alive() -> Thread:
+    thread = Thread(
+        target=run_server, 
+        name="SakaKeepAliveThread", 
+        daemon=True
+    )
+    thread.start()
+    return thread
