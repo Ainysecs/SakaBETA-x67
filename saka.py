@@ -57,7 +57,7 @@ class SakaBot(commands.Bot):
         self.planilhas = None
 
     async def setup_hook(self):
-        logger.info(f"⚙️ Iniciando a Saka {self.versao} (CoreGear)...")
+        logger.info(f"⚙️ Iniciando a Saka {self.versao} (CoreGear {self.versao_config})...")
 
         self.web_session = aiohttp.ClientSession()
         logger.info("🌐 Sessão web (aiohttp) global iniciada.")
