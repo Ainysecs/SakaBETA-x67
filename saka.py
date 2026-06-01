@@ -85,7 +85,6 @@ class SakaBot(commands.Bot):
         cogs_dir.mkdir(exist_ok=True)
 
         for py_file in cogs_dir.rglob("*.py"):
-            # Ignora qualquer arquivo que comece com "_" (ex: __init__.py, _utils.py)
             if py_file.name.startswith("_"): 
                 continue
 
