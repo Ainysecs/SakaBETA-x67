@@ -13,13 +13,6 @@ from dotenv import load_dotenv
 from config.config import bot_config
 from keep_alive import keep_alive
 
-if sys.platform != 'win32':
-    try:
-        import uvloop
-        asyncio.set_event_loop_policy(uvloop.EventLoopPolicy())
-    except ImportError:
-        pass
-
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
@@ -37,10 +30,10 @@ intents.message_content = True
 async def get_prefix(bot, message):
     if not message.guild:
         return "!"
-    
+
     prefixo_padrao = bot.config.get("config_geral.prefixo", "!")
     prefixo_da_guild = bot.config.get(f"prefixos.{message.guild.id}", prefixo_padrao)
-    
+
     return commands.when_mentioned_or(prefixo_da_guild)(bot, message)
 
 class SakaBot(commands.Bot):
@@ -52,8 +45,8 @@ class SakaBot(commands.Bot):
         )
         self.config = bot_config
 
-        self.versao_bot = bot_config.get("version_bot", "vDesconhecida")
-        self.versao_config = bot_config.get("version_config", "vDesconhecida")
+        self.versao_bot = bot_config.get("version.version_bot", "vDesconhecida")
+        self.versao_config = bot_config.get("version.version_config", "vDesconhecida")
 
         self.versao = self.versao_bot
 
@@ -74,10 +67,8 @@ class SakaBot(commands.Bot):
             return ctx.guild is not None
 
         async def bloquear_dms_slash(interaction: discord.Interaction):
-            if interaction.guild is None:
-                return False
-            return True
-        
+            return interaction.guild is not None
+
         self.tree.interaction_check = bloquear_dms_slash
 
         logger.info("📂 Carregando Cogs...")
@@ -96,7 +87,8 @@ class SakaBot(commands.Bot):
                 logger.error(f"❌ Falha crítica ao carregar {cog_path}: {e}", exc_info=True)
 
     async def on_ready(self):
-        if sys.platform != 'win32' and 'uvloop' in sys.modules:
+        loop_name = asyncio.get_running_loop().__class__.__name__
+        if "uvloop" in loop_name.lower():
             logger.info("⚡ Bot rodando com uvloop! Máxima performance ativada.")
 
         logger.info(f"🚀 {self.user.name} ({self.versao}) is now ONLINE! 💅")
@@ -107,17 +99,14 @@ class SakaBot(commands.Bot):
         await self.change_presence(status=discord.Status.online, activity=atividade)
 
     async def close(self):
-        """Desligamento seguro: previne corrupção de dados e memory leaks."""
         logger.info("Desligando bot e limpando conexões...")
 
         if self.web_session and not self.web_session.closed:
             await self.web_session.close()
 
-        # if self.planilhas: await self.planilhas.close() 
-
         await super().close()
 
-def main():
+async def run_bot():
     if os.getenv("RENDER"):
         try:
             keep_alive()
@@ -134,7 +123,18 @@ def main():
         logger.critical("❌ Falha de Autenticação: DISCORD_TOKEN não encontrado.")
         sys.exit(1)
 
-    bot.run(token, log_handler=None)
+    async with bot:
+        await bot.start(token)
+
+def main():
+    if sys.platform != 'win32':
+        try:
+            import uvloop
+            asyncio.run(run_bot(), loop_factory=uvloop.EventLoop)
+        except ImportError:
+            asyncio.run(run_bot())
+    else:
+        asyncio.run(run_bot())
 
 if __name__ == "__main__":
     main()
