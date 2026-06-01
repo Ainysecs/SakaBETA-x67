@@ -113,7 +113,6 @@ class SakaBot(commands.Bot):
         if self.web_session and not self.web_session.closed:
             await self.web_session.close()
 
-        # caso eu crie um cliente do gspread global, fechar aqui se ele suportar close()
         # if self.planilhas: await self.planilhas.close() 
 
         await super().close()
