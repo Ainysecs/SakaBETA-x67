@@ -1,141 +1,227 @@
-import asyncio
-import io
+import json
 import logging
-import os
-import sys
+import re
+import copy
 from pathlib import Path
+from typing import Any
+import yaml
 
-import aiohttp
-import discord
-from discord.ext import commands
-from dotenv import load_dotenv
+try:
+    import tomllib
+except ImportError:
+    tomllib = None
 
-from config.config import bot_config
-from keep_alive import keep_alive
+try:
+    import tomli_w
+except ImportError:
+    tomli_w = None
 
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s [%(levelname)s] %(name)s: %(message)s',
-    datefmt='%Y-%m-%d %H:%M:%S'
-)
-logger = logging.getLogger('saka.core')
+logger = logging.getLogger('saka.config')
 
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-load_dotenv()
+class BotConfig:
+    """Carregador dinâmico, seguro e gerenciador de estado para configurações (Versão 3.0 - Dot Notation)."""
 
-intents = discord.Intents.default()
-intents.message_content = True
-# intents.members = True # para o futuro
+    def __init__(self, config_path: str | Path | None = None) -> None:
+        current_dir = Path(__file__).resolve().parent
 
-async def get_prefix(bot, message):
-    if not message.guild:
-        return "!"
+        self._config_dir = Path(config_path).resolve() if config_path else current_dir
 
-    # Utilizando dot notation: arquivo_base.chave_interna
-    prefixo_padrao = bot.config.get("config_geral.prefixo", "!")
-    prefixo_da_guild = bot.config.get(f"prefixos.{message.guild.id}", prefixo_padrao)
+        self._exclude_files = {"config.py"}
+        self._exclude_prefixes = (".", "secret", "credential") 
+        self._exclude_dirs = {".git", ".venv", "__pycache__", "venv", "env"}
 
-    return commands.when_mentioned_or(prefixo_da_guild)(bot, message)
+        # Agora os dados formam uma árvore complexa (dicionários dentro de dicionários)
+        self._data: dict[str, Any] = {}
+        # O file_map guarda o caminho de notação de ponto até o arquivo base (ex: "locales.pt_br.admin.reload")
+        self._file_map: dict[str, Path] = {} 
 
-class SakaBot(commands.Bot):
-    def __init__(self):
-        super().__init__(
-            command_prefix=get_prefix,
-            intents=intents,
-            help_command=None
-        )
-        self.config = bot_config
+        if not self._config_dir.exists() or not self._config_dir.is_dir():
+            logger.error(f"❌ Diretório de configuração não encontrado ou inválido: {self._config_dir}")
+            return
 
-        self.versao_bot = bot_config.get("version.version_bot", "vDesconhecida")
-        self.versao_config = bot_config.get("version.version_config", "vDesconhecida")
+        self._load_all_configs()
 
-        self.versao = self.versao_bot
+    # =================================================================
+    # ACESSO E LEITURA (Dot Notation)
+    # =================================================================
+    def get(self, dot_path: str, default: Any = None) -> Any:
+        """
+        Busca um valor navegando pelas pastas e chaves usando pontos.
+        Ex: bot_config.get("locales.pt_br.admin.reload.all_success")
+        """
+        keys = dot_path.split('.')
+        current = self._data
 
-        self.idioma_base = bot_config.get("config_geral.idioma_padrao", "pt_br")
-        self.idiomas_servidores = {} 
+        for key in keys:
+            if isinstance(current, dict) and key in current:
+                current = current[key]
+            else:
+                return default
 
-        self.web_session = None
-        self.planilhas = None
+        return copy.deepcopy(current) if isinstance(current, (dict, list, set)) else current
 
-    async def setup_hook(self):
-        logger.info(f"⚙️ Iniciando a Saka {self.versao} (CoreGear)...")
+    def __getattr__(self, item: str) -> Any:
+        """Fallback para acessar o primeiro nível (ex: bot_config.locales)."""
+        if item in self._data:
+            value = self._data[item]
+            return copy.deepcopy(value) if isinstance(value, (dict, list, set)) else value
+        raise AttributeError(f"Configuração raiz '{item}' não existe ou falhou ao carregar.")
 
-        self.web_session = aiohttp.ClientSession()
-        logger.info("🌐 Sessão web (aiohttp) global iniciada.")
+    def get_all(self) -> dict[str, Any]:
+        return copy.deepcopy(self._data)
 
-        @self.check
-        async def bloquear_dms_prefixo(ctx):
-            return ctx.guild is not None
+    # =================================================================
+    # MODIFICAÇÃO E SALVAMENTO
+    # =================================================================
+    def set(self, dot_path: str, value: Any) -> None:
+        """
+        Atualiza o valor de uma configuração na memória criando o caminho se não existir.
+        Ex: bot_config.set("config_geral.prefixo", "!")
+        """
+        keys = dot_path.split('.')
+        current = self._data
 
-        async def bloquear_dms_slash(interaction: discord.Interaction):
-            return interaction.guild is not None
+        for key in keys[:-1]:
+            if key not in current or not isinstance(current[key], dict):
+                current[key] = {}
+            current = current[key]
 
-        self.tree.interaction_check = bloquear_dms_slash
+        current[keys[-1]] = value
 
-        logger.info("📂 Carregando Cogs...")
-        cogs_dir = Path("cogs")
-        cogs_dir.mkdir(exist_ok=True)
+    def save(self, file_dot_path: str) -> bool:
+        """
+        Salva o arquivo inteiro no disco baseado na sua chave de arquivo.
+        Ex: bot_config.save("locales.pt_br.admin.reload")
+        """
+        if file_dot_path not in self._file_map:
+            logger.error(f"❌ Não é possível salvar '{file_dot_path}'. O sistema não mapeou um arquivo para este caminho.")
+            return False
 
-        for py_file in cogs_dir.rglob("*.py"):
-            if py_file.name.startswith("_"): 
+        file_path = self._file_map[file_dot_path]
+        data_to_save = self.get(file_dot_path)
+        suffix = file_path.suffix.lower()
+
+        try:
+            file_path.parent.mkdir(parents=True, exist_ok=True)
+
+            if suffix == '.json':
+                with open(file_path, "w", encoding="utf-8") as f:
+                    json.dump(data_to_save, f, indent=4, ensure_ascii=False)
+            elif suffix in ('.yaml', '.yml'):
+                with open(file_path, "w", encoding="utf-8") as f:
+                    yaml.dump(data_to_save, f, allow_unicode=True, default_flow_style=False)
+            elif suffix == '.txt':
+                with open(file_path, "w", encoding="utf-8") as f:
+                    if isinstance(data_to_save, list):
+                        f.write("\n".join(str(item) for item in data_to_save) + "\n")
+                    else:
+                        f.write(str(data_to_save) + "\n")
+            elif suffix == '.toml':
+                if tomli_w is None:
+                    logger.error(f"❌ Biblioteca 'tomli_w' ausente. Instale com 'pip install tomli-w' para salvar '.toml'.")
+                    return False
+                with open(file_path, "wb") as f:
+                    tomli_w.dump(data_to_save, f)
+
+            logger.debug(f"💾 Sucesso ao salvar: {file_path.relative_to(self._config_dir)}")
+            return True
+
+        except Exception as e:
+            logger.error(f"❌ Erro ao salvar {file_path.name}: {e}")
+            return False
+
+    def save_all(self) -> None:
+        """Salva todas as configurações mapeadas no disco."""
+        logger.info("💾 Salvando todas as configurações no disco...")
+        for key in self._file_map:
+            self.save(key)
+
+    # =================================================================
+    # MOTOR INTERNO DE VARREDURA
+    # =================================================================
+    def reload(self) -> None:
+        logger.info("🔄 Recarregando configurações do bot...")
+        self._data.clear()
+        self._file_map.clear()
+        self._load_all_configs()
+
+    def _sanitize_name(self, name: str) -> str:
+        base_name = name.lower()
+        base_name = re.sub(r'[\s\-]+', '_', base_name)
+        base_name = re.sub(r'[^a-z0-9_]', '', base_name)
+        if base_name and base_name[0].isdigit():
+            base_name = f"config_{base_name}"
+        return base_name
+
+    def _get_path_parts(self, file_path: Path) -> list[str]:
+        """Extrai as pastas e o nome do arquivo em uma lista limpa."""
+        rel_path = file_path.relative_to(self._config_dir)
+        parts = [self._sanitize_name(part) for part in rel_path.parent.parts]
+        parts.append(self._sanitize_name(file_path.stem))
+        return [p for p in parts if p]
+
+    def _load_all_configs(self) -> None:
+        supported_extensions = {'.txt', '.json', '.yaml', '.yml', '.toml'}
+
+        for file_path in self._config_dir.rglob('*'):
+            if not file_path.is_file():
                 continue
 
-            cog_path = ".".join(py_file.with_suffix("").parts)
-            try:
-                await self.load_extension(cog_path)
-                logger.info(f"✅ Módulo carregado: {cog_path}")
-            except Exception as e:
-                logger.error(f"❌ Falha crítica ao carregar {cog_path}: {e}", exc_info=True)
+            if any(part in self._exclude_dirs for part in file_path.parts):
+                continue
 
-    async def on_ready(self):
-        loop_name = asyncio.get_running_loop().__class__.__name__
-        if "uvloop" in loop_name.lower():
-            logger.info("⚡ Bot rodando com uvloop! Máxima performance ativada.")
+            if file_path.name in self._exclude_files or file_path.name.lower().startswith(self._exclude_prefixes):
+                continue
+            if file_path.suffix.lower() not in supported_extensions:
+                continue
 
-        logger.info(f"🚀 {self.user.name} ({self.versao}) is now ONLINE! 💅")
+            self._process_file(file_path)
 
-        texto_status = self.config.get("config_geral.status_texto", f"Julgando plebeus na {self.versao} 💅")
-        atividade = discord.Game(name=texto_status)
-
-        await self.change_presence(status=discord.Status.online, activity=atividade)
-
-    async def close(self):
-        logger.info("Desligando bot e limpando conexões...")
-
-        if self.web_session and not self.web_session.closed:
-            await self.web_session.close()
-
-        await super().close()
-
-async def run_bot():
-    if os.getenv("RENDER"):
+    def _process_file(self, file_path: Path) -> None:
         try:
-            keep_alive()
-            logger.info("🌐 Ambiente de produção detectado. keep_alive ativado.")
+            raw_content = file_path.read_text(encoding="utf-8").strip()
+            if not raw_content:
+                logger.warning(f"⚠️ Arquivo vazio ignorado: {file_path.relative_to(self._config_dir)}")
+                return
+
+            suffix = file_path.suffix.lower()
+            content_data = None
+
+            if suffix == '.txt':
+                content_data = [line.strip() for line in raw_content.splitlines() if line.strip()]
+            elif suffix == '.json':
+                content_data = json.loads(raw_content)
+            elif suffix in ('.yaml', '.yml'):
+                content_data = yaml.safe_load(raw_content)
+            elif suffix == '.toml':
+                if tomllib is None:
+                    logger.error(f"❌ 'tomllib' ausente. Impossível ler {file_path.name}.")
+                    return
+                content_data = tomllib.loads(raw_content)
+
+            # Injeta os dados na árvore baseada no caminho de pastas
+            parts = self._get_path_parts(file_path)
+            dot_key = ".".join(parts)
+
+            if dot_key in self._file_map:
+                logger.warning(f"⚠️ Conflito resolvido: '{dot_key}' já existe. '{file_path.name}' sobrescreveu os dados.")
+
+            current = self._data
+            for part in parts[:-1]:
+                if part not in current or not isinstance(current[part], dict):
+                    current[part] = {}
+                current = current[part]
+
+            current[parts[-1]] = content_data
+            self._file_map[dot_key] = file_path
+
+            logger.debug(f"✅ Carregado: {file_path.relative_to(self._config_dir)} -> {dot_key}")
+
+        except UnicodeDecodeError:
+            logger.error(f"❌ Erro de codificação (UTF-8 inválido) no arquivo: {file_path}")
+        except (json.JSONDecodeError, yaml.YAMLError) as e:
+            logger.error(f"❌ Erro de sintaxe no arquivo {file_path}: {e}")
         except Exception as e:
-            logger.error(f"❌ Erro crítico ao iniciar o servidor keep_alive: {e}")
-    else:
-        logger.info("💻 Ambiente local detectado. keep_alive ignorado.")
+            logger.error(f"❌ Erro crítico ao ler {file_path}: {e.__class__.__name__}: {e}")
 
-    bot = SakaBot()
-    token = os.getenv('DISCORD_TOKEN')
-
-    if not token:
-        logger.critical("❌ Falha de Autenticação: DISCORD_TOKEN não encontrado.")
-        sys.exit(1)
-
-    async with bot:
-        await bot.start(token)
-
-def main():
-    if sys.platform != 'win32':
-        try:
-            import uvloop
-            asyncio.run(run_bot(), loop_factory=uvloop.EventLoop)
-        except ImportError:
-            asyncio.run(run_bot())
-    else:
-        asyncio.run(run_bot())
-
-if __name__ == "__main__":
-    main()
+bot_config = BotConfig()
