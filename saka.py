@@ -130,7 +130,6 @@ def main():
     if sys.platform != 'win32':
         try:
             import uvloop
-            # 🎯 CORREÇÃO APLICADA: new_event_loop em vez de EventLoop
             asyncio.run(run_bot(), loop_factory=uvloop.new_event_loop)
         except ImportError:
             asyncio.run(run_bot())
