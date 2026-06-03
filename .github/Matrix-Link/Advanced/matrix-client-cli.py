@@ -7,7 +7,7 @@ import time
 import base64
 import hashlib
 import hmac
-import secrets # Módulo nativo para criptografia forte
+import secrets
 from datetime import datetime
 from typing import Tuple, Set, List
 
@@ -24,40 +24,36 @@ class Color:
     DANGER = '\033[91m'  # Vermelho
     RESET = '\033[0m'    # Reset
 
-# --- CRIPTOGRAFIA AVANÇADA (100% Nativa) ---
+# --- CRIPTOGRAFIA ---
 class NativeCipher:
     @staticmethod
     def derive_key(password: str, salt: bytes) -> bytes:
-        """Usa PBKDF2 com 100.000 iterações para blindar a senha contra força bruta"""
         return hashlib.pbkdf2_hmac('sha256', password.encode(ENCODING), salt, 100000)
 
     @classmethod
     def encrypt(cls, text: str, password: str) -> str:
         if not password: return text
         
-        # 1. Gera Salt e IV (Vetor de Inicialização) únicos por mensagem
         salt = secrets.token_bytes(16)
         iv = secrets.token_bytes(16)
         key = cls.derive_key(password, salt)
 
-        # 2. XOR Dinâmico (Stream Cipher baseado em SHA-256)
+        # 1. XOR Dinâmico
         plaintext = text.encode(ENCODING)
         ciphertext = bytearray()
         counter = 0
 
         for i in range(len(plaintext)):
             if i % 32 == 0:
-                # Roda a chave a cada bloco de 32 bytes
                 keystream_block = hashlib.sha256(key + iv + counter.to_bytes(4, 'big')).digest()
                 counter += 1
             ciphertext.append(plaintext[i] ^ keystream_block[i % 32])
 
         ciphertext = bytes(ciphertext)
 
-        # 3. HMAC (Garante que a mensagem não foi alterada no meio do caminho)
+        # 2. HMAC
         mac = hmac.new(key, iv + ciphertext, hashlib.sha256).digest()
 
-        # 4. Empacota tudo (Salt + IV + MAC + Texto Cifrado) e converte pra Base64
         final_payload = salt + iv + mac + ciphertext
         return base64.b64encode(final_payload).decode(ENCODING)
 
@@ -67,7 +63,6 @@ class NativeCipher:
         try:
             raw_data = base64.b64decode(b64_text)
             
-            # Tamanho mínimo: 16(salt) + 16(iv) + 32(mac) + 1(msg) = 65 bytes
             if len(raw_data) < 65:
                 raise ValueError("Payload corrompido")
 
@@ -78,12 +73,10 @@ class NativeCipher:
 
             key = cls.derive_key(password, salt)
 
-            # 1. Verifica o HMAC ANTES de descriptografar (Previne adulteração)
             mac_calculated = hmac.new(key, iv + ciphertext, hashlib.sha256).digest()
             if not hmac.compare_digest(mac_received, mac_calculated):
                 return f"{Color.DANGER}🚨 [ALERTA] Mensagem adulterada na rede! Ignorada.{Color.RESET}"
 
-            # 2. Descriptografa com o XOR Dinâmico
             plaintext = bytearray()
             counter = 0
             for i in range(len(ciphertext)):
@@ -183,7 +176,6 @@ class ChatClient:
                         friend_name = packet.get("user", "Desconhecido")
                         encrypted_msg = packet.get("msg", "")
 
-                        # ISOLAMENTO DE SALA: Ignora pacotes de outras salas
                         if packet_room != self.room_id:
                             continue
 
@@ -258,7 +250,6 @@ class ChatClient:
 
                 encrypted_body = NativeCipher.encrypt(message, self.secret_key)
                 
-                # NOVO PACOTE JSON COM ROOM ID
                 payload = json.dumps({
                     "room": self.room_id,
                     "user": self.username, 
@@ -290,7 +281,6 @@ if __name__ == "__main__":
     user_alias = input("👤 ID do Terminal (Seu Apelido): ").strip() or "Anon_" + str(int(time.time()))[-4:]
     host_input = input("🌐 IP/Link do Host [Enter = Localhost]: ").strip()
     
-    # Nova Entrada para o Room ID
     room_input = input("🚪 ID da Sala [Enter = Global]: ").strip() or "Global"
     
     print(f"\n{Color.SYS}Deixe em branco para um chat público sem criptografia.{Color.RESET}")
