@@ -2,7 +2,6 @@ import socket
 import threading
 
 def criptografar_descriptografar(texto, chave):
-    """Aplica a cifra XOR para embaralhar/desembaralhar o texto."""
     return "".join(chr(ord(c) ^ ord(chave[i % len(chave)])) for i, c in enumerate(texto))
 
 def receber_mensagens(client_socket, chave_secreta):
