@@ -3,9 +3,6 @@ import threading
 
 clientes_conectados = []
 
-def criptografar_descriptografar(texto, chave):
-    return "".join(chr(ord(c) ^ ord(chave[i % len(chave)])) for i, c in enumerate(texto))
-
 def transmitir_mensagem(mensagem_criptografada, remetente):
     for cliente in clientes_conectados:
         if cliente != remetente:
@@ -16,23 +13,21 @@ def transmitir_mensagem(mensagem_criptografada, remetente):
                 if cliente in clientes_conectados:
                     clientes_conectados.remove(cliente)
 
-def gerenciar_cliente(conn, addr, chave_secreta):
+def gerenciar_cliente(conn, addr):
     print(f"\n[Nova Conexão] IP {addr[0]}:{addr[1]} entrou no chat.")
     clientes_conectados.append(conn)
-    
+
     while True:
         try:
             mensagem_criptografada = conn.recv(1024).decode('utf-8')
             if not mensagem_criptografada:
                 break
-        
-            mensagem_limpa = criptografar_descriptografar(mensagem_criptografada, chave_secreta)
-            print(f"IP {addr[0]} enviou -> {mensagem_limpa}")
+
             transmitir_mensagem(mensagem_criptografada, conn)
-            
+
         except:
             break
-            
+
     print(f"\n[Desconectado] IP {addr[0]}:{addr[1]} saiu do chat.")
     if conn in clientes_conectados:
         clientes_conectados.remove(conn)
@@ -40,9 +35,9 @@ def gerenciar_cliente(conn, addr, chave_secreta):
 
 def iniciar_servidor():
     print("-" * 40)
-    print(" SERVIDOR HUB - MÓDULO DE EMERGÊNCIA ")
+    print(" SERVIDOR HUB CEGO - MÓDULO DE EMERGÊNCIA ")
     print("-" * 40)
-    
+
     porta = 0
     while True:
         entrada_porta = input("🚪 Porta para abrir [Enter para 5555]: ").strip()
@@ -55,29 +50,23 @@ def iniciar_servidor():
         else:
             print("[Aviso] A porta precisa ser um número válido!")
 
-    chave_secreta = ""
-    while len(chave_secreta) < 8:
-        chave_secreta = input("🔑 Chave de Acesso do Servidor (Mínimo 8 caracteres): ").strip()
-        if len(chave_secreta) < 8:
-            print("[Aviso] Chave muito curta! Digite pelo menos 8 caracteres válidos.")
-            
     print("-" * 40)
 
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    
+
     try:
         server.bind(('0.0.0.0', porta))
-        server.listen() 
-        
+        server.listen()
+
         print(f"[Iniciando] Servidor HUB aberto na porta {porta}!")
-        print(f"[Aguardando] Pronto para rotear mensagens com a chave '{chave_secreta}'...")
+        print(f"[Aguardando] Roteamento invisível ativado. As mensagens não serão lidas aqui...")
     except Exception as e:
         print(f"\n[Erro] Falha ao iniciar o servidor: {e}")
         return
-    
+
     while True:
         conn, addr = server.accept()
-        threading.Thread(target=gerenciar_cliente, args=(conn, addr, chave_secreta), daemon=True).start()
+        threading.Thread(target=gerenciar_cliente, args=(conn, addr), daemon=True).start()
 
 if __name__ == "__main__":
     iniciar_servidor()
