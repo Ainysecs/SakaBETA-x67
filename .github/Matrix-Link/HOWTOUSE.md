@@ -4,9 +4,31 @@ Este documento detalha os procedimentos de infraestrutura de rede necessários p
 
 ---
 
-## 📋 1. Pré-requisitos do Sistema
+# 📋 1. Pré-requisitos do Aplicativo
 * **Linguagem:** Ter o **Python 3** instalado em ambas as máquinas.
 * **Dependências:** Nenhuma instalação de pacote externo via `pip` é necessária. O projeto utiliza puramente as bibliotecas nativas do Python (`socket`, `threading`, `json`, `base64`, `hashlib`).
+
+## 🗺️ Arquitetura do Projeto: Níveis de Contingência
+
+O projeto é dividido em três módulos independentes. Eles foram desenhados para oferecer uma **degradação graciosa** (*graceful degradation*) do sistema: se a versão principal falhar ou for bloqueada pelo ambiente, você sempre terá uma alternativa funcional imediatamente abaixo.
+
+---
+
+### 🛑 1. Módulo Legacy
+* **O que é:** A versão mais crua, rústica e minimalista do sistema.
+* **Propósito:** Garantir a comunicação no pior cenário possível. Ele abre um canal P2P direto ou um Hub extremamente simples usando criptografia básica por XOR.
+* **Quando usar:** Quando o tempo é escasso e você precisa colocar duas ou mais máquinas para conversar em 30 segundos, sem se importar com logs avançados, salas ou firulas visuais. É o plano de contingência definitivo: se o Python estiver instalado, ele vai rodar.
+
+### 🛡️ 2. Módulo Advanced
+* **O que é:** Uma evolução direta do módulo Legacy. Ele mantém a filosofia de **zero dependências externas** (não precisa de `pip install`), mas eleva drasticamente o nível do jogo.
+* **Propósito:** Trazer segurança real e tráfego estruturado para dentro do terminal. Ele organiza os dados em pacotes JSON, cria salas dinâmicas na memória e utiliza hashes complexos para que a criptografia seja imune a análises de frequência simples.
+* **Quando usar:** Quando você precisa de privacidade absoluta contra administradores de rede bisbilhoteiros e quer uma experiência de chat organizada por comandos, mas o ambiente onde você está rodando impede o download de bibliotecas externas.
+
+### 🚀 3. Módulo Pro
+* **O que é:** A versão topo de linha do projeto, a mais completa, robusta e que recebe atualizações contínuas de recursos.
+* **Propósito:** Entregar uma experiência de uso profissional, escalável e confortável, nos moldes de um aplicativo de mercado.
+* **Quando usar:** No dia a dia. É a sua aplicação principal, construída com arquitetura assíncrona para aguentar conexões em massa, interface gráfica (GUI) moderna e intuitiva, sistema de contas e banco de dados para salvar o histórico de mensagens.
+
 
 ---
 
