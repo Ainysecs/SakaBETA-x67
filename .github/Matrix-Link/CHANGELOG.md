@@ -64,6 +64,7 @@ Comandos nativos no prompt do servidor para neutralização de nós indesejados 
   1. **PBKDF2-HMAC (Derivação):** Hashing robusto usando o algoritmo SHA-256 da string da senha aliada a um salto (`salt`) aleatório sobre 100.000 repetições de laço (Hardening Anti-Brute-Force).
   2. **Cifra de Fluxo Dinâmica:** Um gerador XOR sequencial acoplado a um IV (*Initialization Vector*) e um *keystream block* fragmentado em pedaços de 32 bytes para prevenir quebras lineares do texto.
   3. **Validador de Integridade (HMAC-SHA256):** Qualquer adulteração sofrida na rota será invalidada e exibirá uma tarja de violação no cliente local, impossibilitando injetar comandos de tela mal-intencionados.
+</details>
 
 
 ---
@@ -93,4 +94,4 @@ Primeira interação funcional do módulo de comunicação de emergência. A arq
 - **Ausência de Isolamento:** Como não há conceito de salas, todos os clientes conectados ao IP/Porta do servidor caem na mesma conversa global.
 - **Interface Estática:** Terminal monocromático, dependente apenas de formatação de string no prompt.
 - **Conflito de Buffer de Tela:** A recepção assíncrona de pacotes desenha por cima da string `[Você]: ` no cliente, o que pode causar sobreposição visual temporária se o usuário estiver digitando simultaneamente.
-<details>
+</details>
