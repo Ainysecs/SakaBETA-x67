@@ -96,7 +96,7 @@ python3 saka.py
 
 ---
 
-## 🔥 Extras
+# 🔥 Extras
 * Talvez você encontre módulos "secretos" caso vasculhe o projeto...
 
 ---
