@@ -9,4 +9,4 @@
 
 **🔣 Mensagens criptografadas ilegíveis (Ex: `🔐 [Mensagem Criptografada - Ilegível...]`)**
 * **Causa:** Conexão bem-sucedida ao servidor, mas divergência de senha (*Password*).
-* **Solução:** Utilize o comando `/quit` para desconectar. Abra o cliente novamente garantindo que todas as partes digitem exatamente a mesma senha para a sala (respeitando letras maiúsculas e minúsculas).
+* **Solução:** Utilize o comando `/quit` para desconectar. Abra o cliente (app) novamente garantindo que todas as partes digitem exatamente a mesma senha para a sala (respeitando letras maiúsculas e minúsculas).
