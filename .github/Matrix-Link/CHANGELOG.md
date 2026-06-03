@@ -19,6 +19,7 @@ Toda a documentação oficial de mudanças do ecossistema de comunicação priva
 
 ```python
 # Cole o script completo do matrix-client-cli e/ou matrix-server-cli da versão Pro aqui.
+```
 
 ---
 
