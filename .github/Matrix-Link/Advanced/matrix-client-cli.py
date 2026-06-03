@@ -17,12 +17,12 @@ ENCODING = 'utf-8'
 DEFAULT_PORT = 5555
 
 class Color:
-    USER = '\033[92m'    # Verde
-    FRIEND = '\033[96m'  # Ciano
-    SYS = '\033[93m'     # Amarelo
-    PANIC = '\033[97m'   # Branco
-    DANGER = '\033[91m'  # Vermelho
-    RESET = '\033[0m'    # Reset
+    USER = '\033[38;5;10m'     # Verde
+    FRIEND = '\033[38;5;39m'   # Ciano
+    SYS = '\033[38;5;220m'    # Amarelo
+    PANIC = '\033[38;5;15m'    # Branco
+    DANGER = '\033[38;5;196m'  # Vermelho
+    RESET = '\033[0m'          # Reset
 
 # --- CRIPTOGRAFIA ---
 class NativeCipher:
@@ -33,7 +33,7 @@ class NativeCipher:
     @classmethod
     def encrypt(cls, text: str, password: str) -> str:
         if not password: return text
-        
+
         salt = secrets.token_bytes(16)
         iv = secrets.token_bytes(16)
         key = cls.derive_key(password, salt)
@@ -62,7 +62,7 @@ class NativeCipher:
         if not password: return b64_text
         try:
             raw_data = base64.b64decode(b64_text)
-            
+
             if len(raw_data) < 65:
                 raise ValueError("Payload corrompido")
 
@@ -140,12 +140,21 @@ class ChatClient:
 
             print(f"{Color.SYS}🤖 [Conexão Estabelecida]: {self.server_address[0]}:{self.server_address[1]}{Color.RESET}")
             print(f"{Color.SYS}🚪 [Sala Ativa]: {Color.USER}{self.room_id}{Color.RESET}")
-            
+
             if self.secret_key:
                 print(f"{Color.DANGER}🔒 [Segurança]: Suíte PBKDF2+HMAC+XOR Dinâmico Ativada.{Color.RESET}")
-            print(f"{Color.SYS}💡 Digite {Color.USER}/help{Color.SYS} para ver os comandos ocultos.{Color.RESET}\n")
+            print(f"{Color.SYS}💡 Digite {Color.USER}/help{Color.SYS} para ver comandos.{Color.RESET}\n")
 
             threading.Thread(target=self._receive_messages, daemon=True).start()
+
+            join_msg = NativeCipher.encrypt("👋 Entrou na sala.", self.secret_key)
+            payload = json.dumps({
+                "room": self.room_id,
+                "user": self.username,
+                "msg": join_msg
+            }) + "\n"
+            self.client_socket.send(payload.encode(ENCODING))
+
             self._handle_user_input()
 
         except ConnectionRefusedError:
@@ -172,6 +181,12 @@ class ChatClient:
 
                     try:
                         packet = json.loads(linha)
+
+                        if packet.get("cmd") == "kick":
+                            print(f"\n{Color.DANGER}🛑 [CONEXÃO ENCERRADA]: {packet.get('msg')}{Color.RESET}")
+                            self.is_running = False
+                            break
+
                         packet_room = packet.get("room", "")
                         friend_name = packet.get("user", "Desconhecido")
                         encrypted_msg = packet.get("msg", "")
@@ -179,11 +194,17 @@ class ChatClient:
                         if packet_room != self.room_id:
                             continue
 
-                        if friend_name != self.username and friend_name != "Desconhecido":
-                            self.active_users.add(friend_name)
-
                         if friend_name == self.username:
-                            continue
+                            old_name = self.username
+                            self.username = f"{self.username}_{secrets.randbelow(999)}"
+
+                            alerta = f"\n{Color.DANGER}🚨 [CONFLITO]: O nome '{old_name}' já está em uso na sala! Você foi renomeado para '{self.username}'.{Color.RESET}\n"
+                            sys.stdout.write(f"\r\033[K{alerta}")
+
+                            self.active_users.add(friend_name)
+                        else:
+                            if friend_name != "Desconhecido":
+                                self.active_users.add(friend_name)
 
                         decrypted_msg = NativeCipher.decrypt(encrypted_msg, self.secret_key)
                         timestamp = datetime.now().strftime("%H:%M")
@@ -205,10 +226,12 @@ class ChatClient:
 
             except:
                 break
-        
+
         if self.is_running:
             print(f"\n{Color.DANGER}❌ [Sistema]: Conexão perdida.{Color.RESET}")
             self.is_running = False
+            sys.stdout.write("\nPressione ENTER para sair...")
+            sys.stdout.flush()
 
     def _handle_user_input(self) -> None:
         while self.is_running:
@@ -218,6 +241,9 @@ class ChatClient:
                 sys.stdout.flush()
 
                 message = input().strip()
+
+                if not self.is_running:
+                    break
 
                 if not message:
                     continue
@@ -249,10 +275,10 @@ class ChatClient:
                 sys.stdout.write(f"\033[F\r\033[K{Color.USER}[{timestamp}] Você:{Color.RESET} {message}\n")
 
                 encrypted_body = NativeCipher.encrypt(message, self.secret_key)
-                
+
                 payload = json.dumps({
                     "room": self.room_id,
-                    "user": self.username, 
+                    "user": self.username,
                     "msg": encrypted_body
                 }) + "\n"
 
@@ -261,7 +287,7 @@ class ChatClient:
             except KeyboardInterrupt:
                 self.is_running = False
                 break
-            except Exception as e:
+            except Exception:
                 break
 
     def disconnect(self) -> None:
@@ -269,7 +295,7 @@ class ChatClient:
         try:
             self.client_socket.close()
         except: pass
-        sys.exit(0)
+        os._exit(0)
 
 # --- BOOT ---
 if __name__ == "__main__":
@@ -280,9 +306,9 @@ if __name__ == "__main__":
 
     user_alias = input("👤 ID do Terminal (Seu Apelido): ").strip() or "Anon_" + str(int(time.time()))[-4:]
     host_input = input("🌐 IP/Link do Host [Enter = Localhost]: ").strip()
-    
-    room_input = input("🚪 ID da Sala [Enter = Global]: ").strip() or "Global"
-    
+
+    room_input = input("💬 ID da Sala [Enter = Global]: ").strip() or "Global"
+
     print(f"\n{Color.SYS}Deixe em branco para um chat público sem criptografia.{Color.RESET}")
     encryption_key = input("🔑 Chave de Criptografia (Senha): ").strip()
 
