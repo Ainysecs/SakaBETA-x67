@@ -1,45 +1,62 @@
 import socket
 import threading
 
-def receber_mensagens(conn):
+CHAVE_SECRETA = "minha_chave_de_emergencia_123"
+
+clientes_conectados = []
+
+def criptografar_descriptografar(texto, chave):
+    """Função XOR (mesma do cliente) para lermos os logs no servidor"""
+    return "".join(chr(ord(c) ^ ord(chave[i % len(chave)])) for i, c in enumerate(texto))
+
+def transmitir_mensagem(mensagem_criptografada, remetente):
+    """Repassa a mensagem criptografada para todos, exceto quem enviou"""
+    for cliente in clientes_conectados:
+        if cliente != remetente:
+            try:
+                cliente.send(mensagem_criptografada.encode('utf-8'))
+            except:
+                cliente.close()
+                if cliente in clientes_conectados:
+                    clientes_conectados.remove(cliente)
+
+def gerenciar_cliente(conn, addr):
+    """Função que roda em paralelo para CADA cliente conectado"""
+    print(f"\n[Nova Conexão] {addr} entrou no chat.")
+    clientes_conectados.append(conn)
+    
     while True:
         try:
-            mensagem = conn.recv(1024).decode('utf-8')
-            if not mensagem:
+            mensagem_criptografada = conn.recv(1024).decode('utf-8')
+            if not mensagem_criptografada:
                 break
-            print(f"\n[Amigo]: {mensagem}")
-            print("[Você]: ", end="", flush=True)
+        
+            mensagem_limpa = criptografar_descriptografar(mensagem_criptografada, CHAVE_SECRETA)
+            print(f"[{addr[0]}] disse: {mensagem_limpa}")
+            
+            transmitir_mensagem(mensagem_criptografada, conn)
+            
         except:
-            print("\n[Erro] Conexão perdida com o amigo.")
             break
+            
+    print(f"\n[Desconectado] {addr} saiu do chat.")
+    if conn in clientes_conectados:
+        clientes_conectados.remove(conn)
+    conn.close()
 
 def iniciar_servidor():
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     
     server.bind(('0.0.0.0', 5555))
-    server.listen(1)
     
-    print("[Iniciando] Servidor aberto!")
-    print("[Aguardando] Esperando seu amigo se conectar na porta 5555...")
+    server.listen() 
     
-    conn, addr = server.accept()
-    print(f"\n[Conectado] Amigo conectado pelo IP {addr[0]}! Pode começar a digitar.")
-    
-    threading.Thread(target=receber_mensagens, args=(conn,), daemon=True).start()
+    print("[Iniciando] Servidor HUB de Emergência aberto na porta 5555!")
+    print("[Aguardando] Esperando conexões (suporta múltiplos clientes)...")
     
     while True:
-        mensagem = input("[Você]: ")
-        if mensagem.lower() == 'sair':
-            print("Encerrando o chat...")
-            break
-        try:
-            conn.send(mensagem.encode('utf-8'))
-        except:
-            print("\n[Erro] Não foi possível enviar a mensagem.")
-            break
-            
-    conn.close()
-    server.close()
+        conn, addr = server.accept()
+        threading.Thread(target=gerenciar_cliente, args=(conn, addr), daemon=True).start()
 
 if __name__ == "__main__":
     iniciar_servidor()
