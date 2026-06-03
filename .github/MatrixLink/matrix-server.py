@@ -1,6 +1,15 @@
 import socket
 import threading
 import sys
+import os
+
+class Color:
+    USER = '\033[92m'    # Verde
+    FRIEND = '\033[96m'  # Ciano
+    SYS = '\033[93m'     # Amarelo
+    PANIC = '\033[97m'   # Branco
+    DANGER = '\033[91m'  # Vermelho
+    RESET = '\033[0m'    # Reset
 
 # --- CONFIG ---
 HOST = '0.0.0.0'
@@ -9,6 +18,9 @@ BUFFER_SIZE = 4096
 
 clientes_conectados = []
 lista_lock = threading.Lock()
+
+def clear_screen() -> None:
+    os.system('cls' if os.name == 'nt' else 'clear')
 
 def broadcast(mensagem: bytes, client_origem: socket.socket) -> None:
     with lista_lock:
@@ -30,7 +42,7 @@ def broadcast(mensagem: bytes, client_origem: socket.socket) -> None:
                     pass
 
 def gerenciar_cliente(client_socket: socket.socket, endereco: tuple) -> None:
-    print(f"📡 [Node Active]: {endereco[0]}:{endereco[1]} entered the Matrix.")
+    print(f"{Color.USER}📡 [Nó Ativo]: {endereco[0]}:{endereco[1]} entrou na Matrix.{Color.RESET}")
     
     while True:
         try:
@@ -42,15 +54,15 @@ def gerenciar_cliente(client_socket: socket.socket, endereco: tuple) -> None:
         except (ConnectionResetError, ConnectionAbortedError):
             break
         except Exception as e:
-            print(f"⚠️ [Warning]: Unexpected connection error from {endereco[0]}: {e}")
+            print(f"{Color.SYS}⚠️ [Aviso]: Erro inesperado na conexão de {endereco[0]}: {e}{Color.RESET}")
             break
 
-    print(f"❌ [Disconnected]: {endereco[0]} dropped the link.")
+    print(f"{Color.DANGER}❌ [Desconectado]: {endereco[0]} quebrou o link.{Color.RESET}")
     
     with lista_lock:
         if client_socket in clientes_conectados:
             clientes_conectados.remove(client_socket)
-            print(f"👥 [Status]: {len(clientes_conectados)} agents remaining.")
+            print(f"{Color.FRIEND}👥 [Status]: {len(clientes_conectados)} agentes restantes na teia.{Color.RESET}")
     
     try:
         client_socket.close()
@@ -58,18 +70,20 @@ def gerenciar_cliente(client_socket: socket.socket, endereco: tuple) -> None:
         pass
 
 def iniciar_servidor() -> None:
+    clear_screen()
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     
     try:
         server.bind((HOST, PORT))
         server.listen()
-        print("==================================================")
-        print(f" 🌐 MATRIX-LINK CENTRAL HUB está rodando na porta {PORT} ")
-        print("  Waiting for client connections... ")
-        print("==================================================")
+        print(f"{Color.SYS}=================================================={Color.RESET}")
+        print(f"{Color.USER} 🌐 MATRIX-LINK HUB CENTRAL RODANDO NA PORTA {PORT} {Color.RESET}")
+        print(f"{Color.SYS}  Aguardando conexões de clientes na rede... {Color.RESET}")
+        print(f"{Color.SYS}=================================================={Color.RESET}\n")
     except Exception as e:
-        print(f"🛑 [Critical Error]: Failed to bind port {PORT}: {e}")
+        print(f"{Color.DANGER}🛑 [Erro Crítico]: Falha ao vincular a porta {PORT}: {e}{Color.RESET}")
         sys.exit(1)
 
     while True:
@@ -79,7 +93,7 @@ def iniciar_servidor() -> None:
                 clientes_conectados.append(client_socket)
                 total_atual = len(clientes_conectados)
                 
-            print(f"👥 [Status]: {total_atual} agents connected to the grid.")
+            print(f"{Color.FRIEND}👥 [Status]: {total_atual} agentes conectados à rede.{Color.RESET}")
             
             thread = threading.Thread(
                 target=gerenciar_cliente, 
@@ -89,10 +103,10 @@ def iniciar_servidor() -> None:
             thread.start()
             
         except KeyboardInterrupt:
-            print("\n🛑 [Shutdown]: Central server terminated by operator.")
+            print(f"\n{Color.DANGER}🛑 [Desligando]: Servidor central encerrado pelo operador.{Color.RESET}")
             break
         except Exception as e:
-            print(f"⚠️ [Main Loop Error]: {e}")
+            print(f"{Color.DANGER}⚠️ [Erro no Loop Principal]: {e}{Color.RESET}")
 
 if __name__ == "__main__":
     iniciar_servidor()
