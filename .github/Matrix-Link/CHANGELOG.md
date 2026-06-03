@@ -51,7 +51,7 @@ Tipagem Estática: Inclusão nativa do módulo typing (Tuple, Set, List) em toda
 ## [1.0] - Legacy
 
 ### 🌐 Visão Geral da Release
-Primeira iteração funcional do módulo de comunicação de emergência. A arquitetura foi desenhada sobre sockets crus (TCP/IPv4) operando em um modelo de tráfego direto de strings. O foco desta versão é puramente viabilizar a troca de mensagens criptografadas em um ambiente de terminal cego, sem depender de pacotes complexos, metadados ou salas.
+Primeira interação funcional do módulo de comunicação de emergência. A arquitetura foi desenhada sobre sockets crus (TCP/IPv4) operando em um modelo de tráfego direto de strings. O foco desta versão é puramente viabilizar a troca de mensagens criptografadas em um ambiente de terminal cego, sem depender de pacotes complexos, metadados ou salas.
 
 ### 🚀 Recursos Base (Client & Server)
 - **Roteamento Hub Cego (Broadcast):** O servidor atua estritamente como um repetidor de rede. Toda mensagem recebida de um nó é retransmitida para todos os outros clientes conectados (`transmitir_mensagem`), sem distinção de salas ou canais.
