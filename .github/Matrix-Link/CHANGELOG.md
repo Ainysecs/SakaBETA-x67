@@ -61,7 +61,7 @@ Arquitetura Pro a ser definida.
 ### Adicionado
 - **Sistema:** Primeira interação funcional do módulo base operando sobre sockets puros (TCP/IPv4).
 - **Servidor:** Rotina de tráfego em *broadcast*, atuando como repetidor cego para todos os nós conectados na rede local.
-- **Server:** Gerenciamento de conexões multi-thread nativo instanciado via `daemon=True`.
+- **Servidor:** Gerenciamento de conexões multi-thread nativo instanciado via `daemon=True`.
 - **Servidor:** Sistema de auto-limpeza de conexões defeituosas por falha de recebimento (*Memory Leak Prevention*).
 - **Client:** Fallbacks automáticos em tempo de inicialização CLI (assumindo porta `5555` e `127.0.0.1`).
 - **Client:** Desconexão segura e fechamento limpo de soquete via palavra-chave `sair`.
