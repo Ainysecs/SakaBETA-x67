@@ -13,7 +13,7 @@ Para usar o chat, você e seu amigo precisam estar na mesma rede local (conectad
 Abra o terminal do seu sistema operacional e execute o comando correspondente para descobrir o seu endereço de IP:
 
 ### 🪟 Windows
-   * No Prompt de Comando (cmd) ou PowerShell, digite:
+No Prompt de Comando (cmd) ou PowerShell, digite:
 ```bash
 ipconfig
 ```
