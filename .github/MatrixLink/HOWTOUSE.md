@@ -49,29 +49,29 @@ Quando o **Matrix-Link Central Hub** (`matrix-server.py`) é executado, ele fica
 Siga estes passos para tornar seu servidor acessível de qualquer lugar do mundo:
 
 **Passo 1: Instalação:**
-* Acesse [ngrok.com](https://ngrok.com/), crie uma conta gratuita, faça o download para o seu sistema operacional e extraia o arquivo baixado.
+>>> Acesse [ngrok.com](https://ngrok.com/), crie uma conta gratuita, faça o download para o seu sistema operacional e extraia o arquivo baixado.
 
 **Passo 2: Autenticação (Apenas na primeira vez):** 
-* Copie o seu *Auth Token* no painel principal do site do Ngrok. Abra o terminal na pasta onde o Ngrok foi extraído e execute:
+>>> Copie o seu *Auth Token* no painel principal do site do Ngrok. Abra o terminal na pasta onde o Ngrok foi extraído e execute:
 ```bash
 ngrok config add-authtoken TOKEN
 ```
 
 **Passo 3: Iniciar o Matrix Central Hub:** 
-* Execute o servidor para abrir a porta local:
+>>> Execute o servidor para abrir a porta local:
 ```bash
 python3 matrix-server.py
 ```
 
 **Passo 4: Ativar o Túnel do Ngrok:** 
-* Em uma **nova janela de terminal** (mantendo o servidor rodando na anterior), inicie o redirecionamento TCP:
+>>> Em uma **nova janela de terminal** (mantendo o servidor rodando na anterior), inicie o redirecionamento TCP:
 ```bash
 ngrok tcp 5555
 ```
 
 **Passo 5: Compartilhar o Link Público:**
-* A tela do Ngrok exibirá o status. Localize a linha **Forwarding** (ex: `tcp://0.tcp.ngrok.io:12345 -> localhost:5555`). 
-* Copie apenas a parte após o `tcp://` (neste exemplo, **`0.tcp.ngrok.io:12345`**) e envie para seus amigos.
+>>> A tela do Ngrok exibirá o status. Localize a linha **Forwarding** (ex: `tcp://0.tcp.ngrok.io:12345 -> localhost:5555`). 
+>>> Copie apenas a parte após o `tcp://` (neste exemplo, **`0.tcp.ngrok.io:12345`**) e envie para seus amigos.
 
 > ⚠️ **Aviso Crítico:** Em contas gratuitas, toda vez que você reinicia o Ngrok, os números da porta final mudam. É necessário enviar o link atualizado para o grupo.
 
@@ -79,7 +79,7 @@ ngrok tcp 5555
 O processo para quem vai apenas se conectar é imediato. **Não é necessário instalar o Ngrok.**
 
 **Passo 1: Executar o Cliente**
-* Abra o terminal na pasta do projeto e inicie o chat:
+>>> Abra o terminal na pasta do projeto e inicie o chat:
 ```bash
 python matrix_client.py
 ```
@@ -94,7 +94,7 @@ python matrix_client.py
 ## 🛠️ 4. Resolução de Problemas (Troubleshooting)
 
 **❌ Erro: Connection Refused ou Server Offline**
-* **Causa (Ngrok):** O host esqueceu de executar o `server.py` antes de abrir o Ngrok, ou o link foi atualizado após o túnel ser reiniciado.
+* **Causa (Ngrok):** O host esqueceu de executar o `matrix-server.py` antes de abrir o Ngrok, ou o link foi atualizado após o túnel ser reiniciado.
 * **Solução:** O host deve verificar se o servidor está ativo. O cliente deve confirmar se o endereço digitado corresponde ao túnel atual.
 * **Causa (Rede Local):** O Firewall do sistema operacional está bloqueando a porta 5555, ou a rede Wi-Fi possui "Isolamento de AP" (comum em redes públicas ou de faculdades).
 * **Solução:** Permita o Python nas conexões de entrada do Firewall do Windows/Linux. Caso seja bloqueio do roteador corporativo, utilizem o Ngrok em vez da rede local.
