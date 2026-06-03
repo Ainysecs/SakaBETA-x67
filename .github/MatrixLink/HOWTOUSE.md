@@ -44,7 +44,7 @@ lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
 2. Como iniciar o Chat (S.E.T.U.P.)
    Para a comunicação funcionar, um computador deve agir como o Servidor (quem abre a sala) e o outro como o Cliente (quem entra na sala).
 
-#### 🏠 Testando sozinho (Na mesma máquina)
+### 🏠 Testando sozinho (Na mesma máquina)
    * Abra um terminal e execute: python server.py
    * Abra outro terminal e execute: python client.py
    * Quando o cliente pedir o IP, digite: 127.0.0.1
