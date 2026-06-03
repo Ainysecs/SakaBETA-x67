@@ -18,12 +18,16 @@ Para comunicação local, um computador deve assumir o papel de **Servidor** (Ho
 Se os computadores estiverem na mesma rede Wi-Fi ou roteador, o Hospedeiro precisa informar seu IP local para o Convidado. Abra o terminal e execute o comando referente ao seu Sistema Operacional:
 
 **🪟 Windows (Prompt de Comando ou PowerShell):**
-`ipconfig`
+```bash
+ipconfig
+```
 
 > Procure por "Adaptador de Rede Sem Fio" ou "Ethernet" e localize a linha que começa com **Endereço IPv4**. Seu IP será algo como `192.168.1.X` ou `10.0.0.X`.
 
 **🐧 Linux / 🍏 macOS:**
-`ip a`
+```bash
+ip a
+```
 
 *(Se o comando falhar, utilize `ifconfig`).* > Procure pela sua interface de rede ativa (geralmente `en`, `eth` ou `wlan`). O IP estará listado ao lado de `inet` (ex: `inet 192.168.1.50`). Ignore o IP `127.0.0.1` (loopback), pois ele serve apenas para testes internos na sua própria máquina.
 
