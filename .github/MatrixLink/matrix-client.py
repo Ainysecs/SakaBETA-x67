@@ -59,10 +59,10 @@ class NativeCipher:
             encrypted_bytes = base64.b64decode(b64_text)
             return cls._rc4(encrypted_bytes, key).decode(ENCODING)
         except Exception:
-            return "🔐 [Encrypted Message - Unreadable/Wrong Key]"
+            return "🔐 [Mensagem Criptografada - Ilegível/Senha Incorreta]"
 
 
-# --- CLIENT KERNEL ---
+# --- KERNEL ---
 class ChatClient:
     def __init__(self, host: str, port: int, username: str, secret_key: str):
         self.server_address: Tuple[str, int] = (host, port)
@@ -80,26 +80,26 @@ class ChatClient:
 
     def trigger_panic_button(self) -> None:
         self.clear_screen()
-        print(f"{Color.PANIC}Microsoft Windows [Version 10.0.19045]")
-        print("(c) Microsoft Corporation. All rights reserved.\n")
+        print(f"{Color.PANIC}Microsoft Windows [versão 10.0.19045]")
+        print("(c) Microsoft Corporation. Todos os direitos reservados.\n")
         print("C:\\Windows\\system32> chkdsk /f /r")
-        print("The type of the file system is NTFS.")
-        print("Unmounting volume for bad cluster scan...")
-        print("Stage 1: Examining basic file system structure... 27% complete.")
+        print("O tipo do sistema de arquivos é NTFS.")
+        print("Desmontando o volume para verificação de clusters defeituosos...")
+        print("Estágio 1: Examinando a estrutura básica do sistema de arquivos... 27% concluído.")
 
     def display_help(self) -> None:
-        print(f"\n{Color.SYS}═══ HIDDEN TERMINAL COMMANDS ═══{Color.RESET}")
-        print(f"{Color.USER}/clear{Color.RESET}   -> Clears the visual chat history.")
-        print(f"{Color.USER}/panic{Color.RESET}   -> Instantly disguises as a Windows prompt.")
-        print(f"{Color.USER}/history{Color.RESET} -> Rebuilds the last 50 messages.")
-        print(f"{Color.USER}/info{Color.RESET}    -> Lists all active users detected in this session.")
-        print(f"{Color.USER}/quit{Color.RESET}    -> Disconnects gracefully.")
-        print(f"{Color.SYS}════════════════════════════════{Color.RESET}\n")
+        print(f"\n{Color.SYS}═══ COMANDOS OCULTOS DO TERMINAL ═══{Color.RESET}")
+        print(f"{Color.USER}/clear{Color.RESET}   -> Limpa o histórico visual do chat na sua tela.")
+        print(f"{Color.USER}/panic{Color.RESET}   -> Disfarça o terminal como um prompt do Windows instantaneamente.")
+        print(f"{Color.USER}/history{Color.RESET} -> Recupera e exibe as últimas 50 mensagens.")
+        print(f"{Color.USER}/info{Color.RESET}    -> Lista todos os usuários ativos detectados nesta sessão.")
+        print(f"{Color.USER}/quit{Color.RESET}    -> Desconecta da rede com segurança.")
+        print(f"{Color.SYS}════════════════════════════════════{Color.RESET}\n")
 
     def display_info(self) -> None:
-        print(f"\n{Color.SYS}👥 --- Network Intelligence ---{Color.RESET}")
-        print(f"Total Unique Nodes Detected: {len(self.active_users) + 1}")
-        print(f"[{self.username}] (You)")
+        print(f"\n{Color.SYS}👥 --- Inteligência de Rede ---{Color.RESET}")
+        print(f"Total de Nós Únicos Detectados: {len(self.active_users) + 1}")
+        print(f"[{self.username}] (Você)")
         for user in sorted(self.active_users):
             print(f"[{user}]")
         print(f"{Color.SYS}───────────────────────────────{Color.RESET}\n")
@@ -110,10 +110,10 @@ class ChatClient:
             self.is_running = True
             self.clear_screen()
             
-            print(f"{Color.SYS}🤖 [Uplink Established]: Connected to {self.server_address[0]}:{self.server_address[1]}{Color.RESET}")
+            print(f"{Color.SYS}🤖 [Conexão Estabelecida]: Conectado a {self.server_address[0]}:{self.server_address[1]}{Color.RESET}")
             if self.secret_key:
-                print(f"{Color.DANGER}🔒 [Security]: End-to-End Encryption Enabled.{Color.RESET}")
-            print(f"{Color.SYS}💡 Type {Color.USER}/help{Color.SYS} for stealth commands.{Color.RESET}\n")
+                print(f"{Color.DANGER}🔒 [Segurança]: Criptografia de Ponta a Ponta Ativada.{Color.RESET}")
+            print(f"{Color.SYS}💡 Digite {Color.USER}/help{Color.SYS} para ver os comandos ocultos.{Color.RESET}\n")
 
             receive_thread = threading.Thread(target=self._receive_messages, daemon=True)
             receive_thread.start()
@@ -121,9 +121,9 @@ class ChatClient:
             self._handle_user_input()
 
         except ConnectionRefusedError:
-            print(f"\n{Color.DANGER}❌ [Network Error]: Server offline or blocked by firewall.{Color.RESET}")
+            print(f"\n{Color.DANGER}❌ [Erro de Rede]: O Servidor está offline ou a conexão foi bloqueada pelo firewall.{Color.RESET}")
         except Exception as e:
-            print(f"\n{Color.DANGER}❌ [Critical Error]: {e}{Color.RESET}")
+            print(f"\n{Color.DANGER}❌ [Erro Crítico]: {e}{Color.RESET}")
         finally:
             self.disconnect()
 
@@ -135,7 +135,7 @@ class ChatClient:
                 raw_data = self.client_socket.recv(BUFFER_SIZE).decode(ENCODING)
 
                 if not raw_data:
-                    print(f"\n{Color.SYS}⚠️ [System]: Server terminated the connection.{Color.RESET}")
+                    print(f"\n{Color.SYS}⚠️ [Sistema]: O Servidor encerrou a conexão.{Color.RESET}")
                     self.is_running = False
                     break
 
@@ -148,10 +148,10 @@ class ChatClient:
 
                     try:
                         packet = json.loads(linha)
-                        friend_name = packet.get("user", "Unknown")
+                        friend_name = packet.get("user", "Desconhecido")
                         encrypted_msg = packet.get("msg", "")
                         
-                        if friend_name != self.username and friend_name != "Unknown":
+                        if friend_name != self.username and friend_name != "Desconhecido":
                             self.active_users.add(friend_name)
 
                         if friend_name == self.username:
@@ -176,7 +176,7 @@ class ChatClient:
                     sys.stdout.flush()
 
             except (ConnectionResetError, ConnectionAbortedError):
-                print(f"\n{Color.DANGER}❌ [System]: Link connection lost.{Color.RESET}")
+                print(f"\n{Color.DANGER}❌ [Sistema]: A conexão com o servidor central foi perdida.{Color.RESET}")
                 self.is_running = False
                 break
             except OSError:
@@ -214,14 +214,14 @@ class ChatClient:
                     continue
                 elif cmd_check == '/history':
                     self.clear_screen()
-                    print(f"{Color.SYS}📜 --- Session History Recovered ---{Color.RESET}")
+                    print(f"{Color.SYS}📜 --- Histórico da Sessão Recuperado ---{Color.RESET}")
                     for msg in self.local_history:
                         print(msg)
-                    print(f"{Color.SYS}────────────────────────────────────{Color.RESET}\n")
+                    print(f"{Color.SYS}─────────────────────────────────────────{Color.RESET}\n")
                     continue
 
                 timestamp = datetime.now().strftime("%H:%M")
-                sys.stdout.write(f"\033[F\r\033[K{Color.USER}[{timestamp}] You:{Color.RESET} {message}\n")
+                sys.stdout.write(f"\033[F\r\033[K{Color.USER}[{timestamp}] Você:{Color.RESET} {message}\n")
 
                 encrypted_body = NativeCipher.encrypt(message, self.secret_key)
                 payload = json.dumps({"user": self.username, "msg": encrypted_body}) + "\n"
@@ -229,11 +229,11 @@ class ChatClient:
                 self.client_socket.send(payload.encode(ENCODING))
 
             except KeyboardInterrupt:
-                print(f"\n{Color.DANGER}🛑 [System]: Manual physical override. Exiting...{Color.RESET}")
+                print(f"\n{Color.DANGER}🛑 [Sistema]: Interrupção manual detectada. Saindo da rede...{Color.RESET}")
                 self.is_running = False
                 break
             except Exception as e:
-                print(f"\n{Color.DANGER}❌ [Error]: Failed to process uplink command: {e}{Color.RESET}")
+                print(f"\n{Color.DANGER}❌ [Erro]: Falha ao processar o comando de envio: {e}{Color.RESET}")
                 break
 
     def disconnect(self) -> None:
@@ -245,39 +245,39 @@ class ChatClient:
         sys.exit(0)
 
 
-# --- BOOTSTRAP ---
+# --- BOOT ---
 if __name__ == "__main__":
     ChatClient.clear_screen()
     print(f"{Color.USER}========================================")
     print(f"    🕶️  MATRIX-LINK CLIENT PRO  ")
     print(f"========================================{Color.RESET}\n")
     
-    print(f"{Color.SYS}=== TUNNEL CONNECTION GUIDE (Ngrok) ===")
-    print(f"1. Host runs Ngrok on port: {Color.PANIC}ngrok tcp 5555{Color.SYS}")
-    print(f"2. Ngrok creates a tunnel link: {Color.PANIC}0.tcp.ngrok.io:12345{Color.SYS}")
-    print(f"3. Paste the entire link below when asked.")
-    print(f"======================================={Color.RESET}\n")
+    print(f"{Color.SYS}=== GUIA DE CONEXÃO DO TÚNEL (Ngrok) ===")
+    print(f"1. O Host roda o Ngrok na porta: {Color.PANIC}ngrok tcp 5555{Color.SYS}")
+    print(f"2. O Ngrok gera um link de túnel: {Color.PANIC}0.tcp.ngrok.io:12345{Color.SYS}")
+    print(f"3. Cole o link completo abaixo quando solicitado.")
+    print(f"========================================{Color.RESET}\n")
 
-    user_alias = input("Terminal ID (Username): ").strip()
+    user_alias = input("ID do Terminal (Seu Apelido): ").strip()
     if not user_alias:
         user_alias = "Anon_" + str(int(time.time()))[-4:]
         
-    host_input = input("Host IP/Link (Press Enter for Localhost): ").strip()
+    host_input = input("IP/Link do Host (Aperte Enter para Localhost): ").strip()
     
-    print(f"\n{Color.SYS}Leave blank for unencrypted public chat.{Color.RESET}")
-    encryption_key = input("Encryption Key (Room Password): ").strip()
+    print(f"\n{Color.SYS}Deixe em branco para um chat público sem criptografia.{Color.RESET}")
+    encryption_key = input("Chave de Criptografia (Senha da Sala): ").strip()
     
     if ":" in host_input:
         try:
             target_ip, port_str = host_input.split(":", 1)
             target_port = int(port_str)
         except ValueError:
-            print(f"{Color.DANGER}⚠️ Malformed link, defaulting to Localhost.{Color.RESET}")
+            print(f"{Color.DANGER}⚠️ Link malformado, usando Localhost como padrão.{Color.RESET}")
             target_ip = "127.0.0.1"
             target_port = DEFAULT_PORT
     else:
         target_ip = host_input if host_input else "127.0.0.1"
-        port_input = input(f"Target Port (Press Enter for {DEFAULT_PORT}): ").strip()
+        port_input = input(f"Porta Alvo (Aperte Enter para {DEFAULT_PORT}): ").strip()
         target_port = int(port_input) if port_input.isdigit() else DEFAULT_PORT
     
     client = ChatClient(
