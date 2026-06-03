@@ -35,7 +35,7 @@ enp2s0f1: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
 💡 Nota: O seu IP local será algo como 192.168.X.X ou 10.0.X.X.
     ⚠️ Atenção: Ignore o IP 127.0.0.1 (loopback), ele só serve para testes no seu próprio computador.
 
-2. Como iniciar o Chat
+### 2. Como iniciar o Chat
 
 Para a comunicação funcionar, um computador deve agir como o Servidor (quem abre a sala) e o outro como o Cliente (quem entra na sala).
 🏠 Testando sozinho (Na mesma máquina)
