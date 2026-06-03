@@ -81,7 +81,7 @@ O processo para quem vai apenas se conectar é imediato. **Não é necessário i
 **Passo 1: Executar o Cliente**
 - Abra o terminal na pasta do projeto e inicie o chat:
 ```bash
-python matrix_client.py
+python matrix-client.py
 ```
 
 **Passo 2: Credenciais**
@@ -99,6 +99,6 @@ python matrix_client.py
 * **Causa (Rede Local):** O Firewall do sistema operacional está bloqueando a porta 5555, ou a rede Wi-Fi possui "Isolamento de AP" (comum em redes públicas ou de faculdades).
 * **Solução:** Permita o Python nas conexões de entrada do Firewall do Windows/Linux. Caso seja bloqueio do roteador corporativo, utilizem o Ngrok em vez da rede local.
 
-**🔣 Mensagens criptografadas ilegíveis (Ex: `🔐 [Encrypted Message - Unreadable...]`)**
+**🔣 Mensagens criptografadas ilegíveis (Ex: `🔐 [Mensagem Criptografada - Ilegível...]`)**
 * **Causa:** Conexão bem-sucedida ao servidor, mas divergência de senha (*Encryption Key*).
 * **Solução:** Utilize o comando `/quit` para desconectar. Abra o cliente novamente garantindo que todas as partes digitem exatamente a mesma senha para a sala (respeitando letras maiúsculas e minúsculas).
