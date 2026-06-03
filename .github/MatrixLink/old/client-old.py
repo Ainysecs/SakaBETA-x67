@@ -16,7 +16,6 @@ def receber_mensagens(client_socket):
 def iniciar_cliente():
     client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     
-    # IMPORTANTE: Substitua pelo IP do computador do seu amigo
     ip_servidor = input("Digite o IP do Servidor: ")
     
     try:
@@ -26,10 +25,8 @@ def iniciar_cliente():
         print(f"[Erro] Não foi possível conectar: {e}")
         return
     
-    # Cria uma thread para receber mensagens em segundo plano
     threading.Thread(target=receber_mensagens, args=(client,), daemon=True).start()
     
-    # Loop para enviar mensagens
     while True:
         mensagem = input("[Você]: ")
         if mensagem.lower() == 'sair':
