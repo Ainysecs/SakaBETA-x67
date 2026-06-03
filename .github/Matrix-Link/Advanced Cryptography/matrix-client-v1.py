@@ -6,6 +6,8 @@ import json
 import time
 import base64
 import hashlib
+import hmac
+import secrets # Módulo nativo para criptografia forte
 from datetime import datetime
 from typing import Tuple, Set, List
 
@@ -22,53 +24,87 @@ class Color:
     DANGER = '\033[91m'  # Vermelho
     RESET = '\033[0m'    # Reset
 
-# --- CRIPTOGRAFIA ---
+# --- CRIPTOGRAFIA AVANÇADA (100% Nativa) ---
 class NativeCipher:
     @staticmethod
-    def _rc4(data: bytes, key: bytes) -> bytes:
-        S = list(range(256))
-        j = 0
-        out = bytearray()
-        
-        for i in range(256):
-            j = (j + S[i] + key[i % len(key)]) % 256
-            S[i], S[j] = S[j], S[i]
-            
-        i = j = 0
-        for char in data:
-            i = (i + 1) % 256
-            j = (j + S[i]) % 256
-            S[i], S[j] = S[j], S[i]
-            out.append(char ^ S[(S[i] + S[j]) % 256])
-            
-        return bytes(out)
+    def derive_key(password: str, salt: bytes) -> bytes:
+        """Usa PBKDF2 com 100.000 iterações para blindar a senha contra força bruta"""
+        return hashlib.pbkdf2_hmac('sha256', password.encode(ENCODING), salt, 100000)
 
     @classmethod
     def encrypt(cls, text: str, password: str) -> str:
         if not password: return text
-        key = hashlib.sha256(password.encode(ENCODING)).digest()
-        encrypted_bytes = cls._rc4(text.encode(ENCODING), key)
-        return base64.b64encode(encrypted_bytes).decode(ENCODING)
+        
+        # 1. Gera Salt e IV (Vetor de Inicialização) únicos por mensagem
+        salt = secrets.token_bytes(16)
+        iv = secrets.token_bytes(16)
+        key = cls.derive_key(password, salt)
+
+        # 2. XOR Dinâmico (Stream Cipher baseado em SHA-256)
+        plaintext = text.encode(ENCODING)
+        ciphertext = bytearray()
+        counter = 0
+
+        for i in range(len(plaintext)):
+            if i % 32 == 0:
+                # Roda a chave a cada bloco de 32 bytes
+                keystream_block = hashlib.sha256(key + iv + counter.to_bytes(4, 'big')).digest()
+                counter += 1
+            ciphertext.append(plaintext[i] ^ keystream_block[i % 32])
+
+        ciphertext = bytes(ciphertext)
+
+        # 3. HMAC (Garante que a mensagem não foi alterada no meio do caminho)
+        mac = hmac.new(key, iv + ciphertext, hashlib.sha256).digest()
+
+        # 4. Empacota tudo (Salt + IV + MAC + Texto Cifrado) e converte pra Base64
+        final_payload = salt + iv + mac + ciphertext
+        return base64.b64encode(final_payload).decode(ENCODING)
 
     @classmethod
     def decrypt(cls, b64_text: str, password: str) -> str:
         if not password: return b64_text
         try:
-            key = hashlib.sha256(password.encode(ENCODING)).digest()
-            encrypted_bytes = base64.b64decode(b64_text)
-            return cls._rc4(encrypted_bytes, key).decode(ENCODING)
-        except Exception:
-            return "🔐 [Mensagem Criptografada - Ilegível/Senha Incorreta]"
+            raw_data = base64.b64decode(b64_text)
+            
+            # Tamanho mínimo: 16(salt) + 16(iv) + 32(mac) + 1(msg) = 65 bytes
+            if len(raw_data) < 65:
+                raise ValueError("Payload corrompido")
 
+            salt = raw_data[:16]
+            iv = raw_data[16:32]
+            mac_received = raw_data[32:64]
+            ciphertext = raw_data[64:]
+
+            key = cls.derive_key(password, salt)
+
+            # 1. Verifica o HMAC ANTES de descriptografar (Previne adulteração)
+            mac_calculated = hmac.new(key, iv + ciphertext, hashlib.sha256).digest()
+            if not hmac.compare_digest(mac_received, mac_calculated):
+                return f"{Color.DANGER}🚨 [ALERTA] Mensagem adulterada na rede! Ignorada.{Color.RESET}"
+
+            # 2. Descriptografa com o XOR Dinâmico
+            plaintext = bytearray()
+            counter = 0
+            for i in range(len(ciphertext)):
+                if i % 32 == 0:
+                    keystream_block = hashlib.sha256(key + iv + counter.to_bytes(4, 'big')).digest()
+                    counter += 1
+                plaintext.append(ciphertext[i] ^ keystream_block[i % 32])
+
+            return plaintext.decode(ENCODING)
+        except Exception:
+            return f"🔐 {Color.SYS}[Mensagem Ilegível ou Senha Incorreta]{Color.RESET}"
 
 # --- KERNEL ---
 class ChatClient:
-    def __init__(self, host: str, port: int, username: str, secret_key: str):
+    def __init__(self, host: str, port: int, username: str, secret_key: str, room_id: str):
         self.server_address: Tuple[str, int] = (host, port)
         self.username: str = username
         self.secret_key: str = secret_key
+        self.room_id: str = room_id
         self.client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        
+
         self.is_running: bool = False
         self.local_history: List[str] = []
         self.active_users: Set[str] = set()
@@ -89,38 +125,38 @@ class ChatClient:
     def display_help(self) -> None:
         print(f"\n{Color.SYS}═══ COMANDOS OCULTOS DO TERMINAL ═══{Color.RESET}")
         print(f"{Color.USER}/clear{Color.RESET}   -> Limpa o histórico visual do chat na sua tela.")
-        print(f"{Color.USER}/panic{Color.RESET}   -> Disfarça o terminal como um prompt do Windows instantaneamente.")
-        print(f"{Color.USER}/history{Color.RESET} -> Recupera e exibe as últimas 50 mensagens.")
-        print(f"{Color.USER}/info{Color.RESET}    -> Lista todos os usuários ativos detectados nesta sessão.")
+        print(f"{Color.USER}/panic{Color.RESET}   -> Disfarça o terminal instantaneamente.")
+        print(f"{Color.USER}/history{Color.RESET} -> Recupera as últimas 50 mensagens.")
+        print(f"{Color.USER}/info{Color.RESET}    -> Lista os usuários ativos na sala '{self.room_id}'.")
         print(f"{Color.USER}/quit{Color.RESET}    -> Desconecta da rede com segurança.")
         print(f"{Color.SYS}════════════════════════════════════{Color.RESET}\n")
 
     def display_info(self) -> None:
-        print(f"\n{Color.SYS}👥 --- Inteligência de Rede ---{Color.RESET}")
-        print(f"Total de Nós Únicos Detectados: {len(self.active_users) + 1}")
+        print(f"\n{Color.SYS}👥 --- Inteligência de Rede (Sala: {self.room_id}) ---{Color.RESET}")
+        print(f"Total de Nós Únicos: {len(self.active_users) + 1}")
         print(f"[{self.username}] (Você)")
         for user in sorted(self.active_users):
             print(f"[{user}]")
-        print(f"{Color.SYS}───────────────────────────────{Color.RESET}\n")
+        print(f"{Color.SYS}──────────────────────────────────────────{Color.RESET}\n")
 
     def connect(self) -> None:
         try:
             self.client_socket.connect(self.server_address)
             self.is_running = True
             self.clear_screen()
+
+            print(f"{Color.SYS}🤖 [Conexão Estabelecida]: {self.server_address[0]}:{self.server_address[1]}{Color.RESET}")
+            print(f"{Color.SYS}🚪 [Sala Ativa]: {Color.USER}{self.room_id}{Color.RESET}")
             
-            print(f"{Color.SYS}🤖 [Conexão Estabelecida]: Conectado a {self.server_address[0]}:{self.server_address[1]}{Color.RESET}")
             if self.secret_key:
-                print(f"{Color.DANGER}🔒 [Segurança]: Criptografia de Ponta a Ponta Ativada.{Color.RESET}")
+                print(f"{Color.DANGER}🔒 [Segurança]: Suíte PBKDF2+HMAC+XOR Dinâmico Ativada.{Color.RESET}")
             print(f"{Color.SYS}💡 Digite {Color.USER}/help{Color.SYS} para ver os comandos ocultos.{Color.RESET}\n")
 
-            receive_thread = threading.Thread(target=self._receive_messages, daemon=True)
-            receive_thread.start()
-
+            threading.Thread(target=self._receive_messages, daemon=True).start()
             self._handle_user_input()
 
         except ConnectionRefusedError:
-            print(f"\n{Color.DANGER}❌ [Erro de Rede]: O Servidor está offline ou a conexão foi bloqueada pelo firewall.{Color.RESET}")
+            print(f"\n{Color.DANGER}❌ [Erro de Rede]: Servidor offline ou bloqueado.{Color.RESET}")
         except Exception as e:
             print(f"\n{Color.DANGER}❌ [Erro Crítico]: {e}{Color.RESET}")
         finally:
@@ -128,14 +164,10 @@ class ChatClient:
 
     def _receive_messages(self) -> None:
         buffer = ""
-
         while self.is_running:
             try:
                 raw_data = self.client_socket.recv(BUFFER_SIZE).decode(ENCODING)
-
                 if not raw_data:
-                    print(f"\n{Color.SYS}⚠️ [Sistema]: O Servidor encerrou a conexão.{Color.RESET}")
-                    self.is_running = False
                     break
 
                 buffer += raw_data
@@ -147,9 +179,14 @@ class ChatClient:
 
                     try:
                         packet = json.loads(linha)
+                        packet_room = packet.get("room", "")
                         friend_name = packet.get("user", "Desconhecido")
                         encrypted_msg = packet.get("msg", "")
-                        
+
+                        # ISOLAMENTO DE SALA: Ignora pacotes de outras salas
+                        if packet_room != self.room_id:
+                            continue
+
                         if friend_name != self.username and friend_name != "Desconhecido":
                             self.active_users.add(friend_name)
 
@@ -169,33 +206,32 @@ class ChatClient:
                     if len(self.local_history) > 50:
                         self.local_history.pop(0)
 
-                    current_prompt = f"{Color.USER}[{self.username}]:{Color.RESET} "
+                    current_prompt = f"{Color.USER}[{self.room_id}] [{self.username}]:{Color.RESET} "
                     sys.stdout.write(f"\r\033[K{formatted_msg}\n")
                     sys.stdout.write(current_prompt)
                     sys.stdout.flush()
 
-            except (ConnectionResetError, ConnectionAbortedError):
-                print(f"\n{Color.DANGER}❌ [Sistema]: A conexão com o servidor central foi perdida.{Color.RESET}")
-                self.is_running = False
+            except:
                 break
-            except OSError:
-                break
+        
+        if self.is_running:
+            print(f"\n{Color.DANGER}❌ [Sistema]: Conexão perdida.{Color.RESET}")
+            self.is_running = False
 
     def _handle_user_input(self) -> None:
         while self.is_running:
             try:
-                current_prompt = f"{Color.USER}[{self.username}]:{Color.RESET} "
+                current_prompt = f"{Color.USER}[{self.room_id}] [{self.username}]:{Color.RESET} "
                 sys.stdout.write(current_prompt)
                 sys.stdout.flush()
-                
+
                 message = input().strip()
 
                 if not message:
                     continue
-                
+
                 cmd_check = message.lower()
 
-                # --- COMANDOS ---
                 if cmd_check in ('/quit', '/exit'):
                     self.is_running = False
                     break
@@ -213,9 +249,7 @@ class ChatClient:
                     continue
                 elif cmd_check == '/history':
                     self.clear_screen()
-                    print(f"{Color.SYS}📜 --- Histórico da Sessão Recuperado ---{Color.RESET}")
-                    for msg in self.local_history:
-                        print(msg)
+                    for msg in self.local_history: print(msg)
                     print(f"{Color.SYS}─────────────────────────────────────────{Color.RESET}\n")
                     continue
 
@@ -223,66 +257,55 @@ class ChatClient:
                 sys.stdout.write(f"\033[F\r\033[K{Color.USER}[{timestamp}] Você:{Color.RESET} {message}\n")
 
                 encrypted_body = NativeCipher.encrypt(message, self.secret_key)
-                payload = json.dumps({"user": self.username, "msg": encrypted_body}) + "\n"
                 
+                # NOVO PACOTE JSON COM ROOM ID
+                payload = json.dumps({
+                    "room": self.room_id,
+                    "user": self.username, 
+                    "msg": encrypted_body
+                }) + "\n"
+
                 self.client_socket.send(payload.encode(ENCODING))
 
             except KeyboardInterrupt:
-                print(f"\n{Color.DANGER}🛑 [Sistema]: Interrupção manual detectada. Saindo da rede...{Color.RESET}")
                 self.is_running = False
                 break
             except Exception as e:
-                print(f"\n{Color.DANGER}❌ [Erro]: Falha ao processar o comando de envio: {e}{Color.RESET}")
                 break
 
     def disconnect(self) -> None:
         self.is_running = False
         try:
             self.client_socket.close()
-        except Exception:
-            pass
+        except: pass
         sys.exit(0)
-
 
 # --- BOOT ---
 if __name__ == "__main__":
     ChatClient.clear_screen()
     print(f"{Color.USER}========================================")
-    print(f"    🕶️  MATRIX-LINK CLIENT PRO  ")
-    print(f"========================================{Color.RESET}\n")
-    
-    print(f"{Color.SYS}=== GUIA DE CONEXÃO DO TÚNEL (Ngrok) ===")
-    print(f"1. O Host roda o Ngrok na porta: {Color.PANIC}ngrok tcp 5555{Color.SYS}")
-    print(f"2. O Ngrok gera um link de túnel: {Color.PANIC}0.tcp.ngrok.io:12345{Color.SYS}")
-    print(f"3. Cole o link completo abaixo quando solicitado.")
+    print(f"    🕶️  MATRIX-LINK CLIENT ADVANCED  ")
     print(f"========================================{Color.RESET}\n")
 
-    user_alias = input("ID do Terminal (Seu Apelido): ").strip()
-    if not user_alias:
-        user_alias = "Anon_" + str(int(time.time()))[-4:]
-        
-    host_input = input("IP/Link do Host (Aperte Enter para Localhost): ").strip()
+    user_alias = input("👤 ID do Terminal (Seu Apelido): ").strip() or "Anon_" + str(int(time.time()))[-4:]
+    host_input = input("🌐 IP/Link do Host [Enter = Localhost]: ").strip()
+    
+    # Nova Entrada para o Room ID
+    room_input = input("🚪 ID da Sala [Enter = Global]: ").strip() or "Global"
     
     print(f"\n{Color.SYS}Deixe em branco para um chat público sem criptografia.{Color.RESET}")
-    encryption_key = input("Chave de Criptografia (Senha da Sala): ").strip()
-    
+    encryption_key = input("🔑 Chave de Criptografia (Senha): ").strip()
+
     if ":" in host_input:
         try:
             target_ip, port_str = host_input.split(":", 1)
             target_port = int(port_str)
         except ValueError:
-            print(f"{Color.DANGER}⚠️ Link malformado, usando Localhost como padrão.{Color.RESET}")
-            target_ip = "127.0.0.1"
-            target_port = DEFAULT_PORT
+            target_ip, target_port = "127.0.0.1", DEFAULT_PORT
     else:
         target_ip = host_input if host_input else "127.0.0.1"
-        port_input = input(f"Porta Alvo (Aperte Enter para {DEFAULT_PORT}): ").strip()
+        port_input = input(f"🚪 Porta Alvo [Enter = {DEFAULT_PORT}]: ").strip()
         target_port = int(port_input) if port_input.isdigit() else DEFAULT_PORT
-    
-    client = ChatClient(
-        host=target_ip, 
-        port=target_port, 
-        username=user_alias, 
-        secret_key=encryption_key
-    )
+
+    client = ChatClient(target_ip, target_port, user_alias, encryption_key, room_input)
     client.connect()
