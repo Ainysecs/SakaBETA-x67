@@ -14,7 +14,6 @@ BUFFER_SIZE = 4096
 ENCODING = 'utf-8'
 DEFAULT_PORT = 5555
 
-# --- CORES ---
 class Color:
     USER = '\033[92m'    # Verde
     FRIEND = '\033[96m'  # Ciano
