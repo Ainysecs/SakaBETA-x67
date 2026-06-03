@@ -1,5 +1,5 @@
 # 🌐 Guia de Configuração de Rede (Chat Terminal)
-     Para usar o chat, você e seu amigo precisam estar na mesma rede local (conectados no mesmo Wi-Fi ou roteador). Siga os passos abaixo para descobrir qual IP colocar no programa.
+* Para usar o chat, você e seu amigo precisam estar na mesma rede local (conectados no mesmo Wi-Fi ou roteador). Siga os passos abaixo para descobrir qual IP colocar no programa.
 
 ---
 
