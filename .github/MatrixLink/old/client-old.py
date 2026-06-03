@@ -1,52 +1,60 @@
 import socket
 import threading
 
-CHAVE_SECRETA = "minha_chave_de_emergencia_123"
-
 def criptografar_descriptografar(texto, chave):
     return "".join(chr(ord(c) ^ ord(chave[i % len(chave)])) for i, c in enumerate(texto))
 
-def receber_mensagens(client_socket):
+def receber_mensagens(client_socket, chave_secreta):
     while True:
         try:
             mensagem_criptografada = client_socket.recv(1024).decode('utf-8')
             if not mensagem_criptografada:
                 break
+            mensagem_limpa = criptografar_descriptografar(mensagem_criptografada, chave_secreta)
             
-            mensagem_limpa = criptografar_descriptografar(mensagem_criptografada, CHAVE_SECRETA)
-            
-            print(f"\n[Mensagem]: {mensagem_limpa}")
+            print(f"\n{mensagem_limpa}")
             print("[Você]: ", end="", flush=True)
             
         except Exception:
-            print("\n[Erro] Conexão perdida ou encerrada.")
+            print("\n[Erro] Conexão perdida com o servidor.")
             break
 
 def iniciar_cliente():
-    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    print("-" * 40)
+    print(" TERMINAL SECRETO - MÓDULO DE EMERGÊNCIA ")
+    print("-" * 40)
     
-    ip_servidor = input("Digite o IP do Servidor: ")
-    porta = input("Digite a Porta (ex: 5555): ")
+    ip_servidor = input("🌐 IP do Servidor: ")
+    porta = input("🚪 Porta (ex: 5555): ")
+    nome = input("👤 Seu Apelido: ")
+    chave_secreta = input("🔑 Chave de Acesso (Senha): ")
+    
+    print("-" * 40)
+    
+    client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     
     try:
         client.connect((ip_servidor, int(porta)))
-        print("[Conectado] Você entrou no chat! Digite 'sair' para desconectar.")
+        print(f"\n[Conectado] Bem-vindo, {nome}! (Digite 'sair' para desconectar)")
     except Exception as e:
-        print(f"[Erro] Não foi possível conectar: {e}")
+        print(f"\n[Erro] Não foi possível conectar: {e}")
         return
     
-    threading.Thread(target=receber_mensagens, args=(client,), daemon=True).start()
+    threading.Thread(target=receber_mensagens, args=(client, chave_secreta), daemon=True).start()
     
     while True:
         mensagem = input("[Você]: ")
         
         if mensagem.lower() == 'sair':
+            print("Desconectando...")
             client.close()
             break
             
         if mensagem.strip() != "":
             try:
-                mensagem_segura = criptografar_descriptografar(mensagem, CHAVE_SECRETA)
+                mensagem_formatada = f"[{nome}]: {mensagem}"
+                mensagem_segura = criptografar_descriptografar(mensagem_formatada, chave_secreta)
+                
                 client.send(mensagem_segura.encode('utf-8'))
             except Exception:
                 print("\n[Erro] Falha ao enviar mensagem.")
