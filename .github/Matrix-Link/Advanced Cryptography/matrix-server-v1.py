@@ -23,7 +23,6 @@ def clear_screen() -> None:
     os.system('cls' if os.name == 'nt' else 'clear')
 
 def broadcast(mensagem: bytes, client_origem: socket.socket) -> None:
-    """O servidor funciona como um espelho cego. Apenas reflete o tráfego."""
     with lista_lock:
         clientes_mortos = []
 
@@ -48,11 +47,9 @@ def gerenciar_cliente(client_socket: socket.socket, endereco: tuple) -> None:
         try:
             mensagem = client_socket.recv(BUFFER_SIZE)
             
-            # Filtro anti-spam (ignora pacotes vazios)
             if not mensagem: 
                 break
             
-            # Métrica visual de tráfego no servidor (opcional para dar um feedback visual)
             # print(f"{Color.SYS}⚡ [Tráfego]: Roteando pacote de {len(mensagem)} bytes de {endereco[0]}{Color.RESET}")
             
             broadcast(mensagem, client_socket)
@@ -79,7 +76,6 @@ def iniciar_servidor() -> None:
     clear_screen()
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     
-    # Permite que a porta seja reutilizada imediatamente se o servidor reiniciar
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
 
     try:
