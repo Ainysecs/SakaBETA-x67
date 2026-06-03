@@ -1,4 +1,4 @@
-# Changelog - Matrix-Link Sub-Project
+# Changelog - Matrix-Link
 
 Toda a documentação oficial de mudanças do ecossistema de comunicação privada **Matrix-Link**.
 
