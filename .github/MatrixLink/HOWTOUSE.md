@@ -1,141 +1,92 @@
-# 🌐 Guia de Configuração de Rede (Chat Terminal)
-Para usar o chat, você e seu amigo precisam estar na mesma rede local (conectados no mesmo Wi-Fi ou roteador). Siga os passos abaixo para configurar e rodar o sistema.
+# 🌐 Matrix-Link: Documentação Oficial e Guia de Uso
+
+Este documento detalha os procedimentos de infraestrutura de rede necessários para rodar o chat **Matrix-Link**. O sistema suporta desde testes isolados na própria máquina até comunicação global criptografada via internet.
 
 ---
 
-## 📋 Pré-requisitos
-* Ter o **Python 3** instalado em ambas as máquinas.
-* **Nenhuma instalação extra é necessária!** O projeto usa apenas as bibliotecas nativas `socket` e `threading`.
+## 📋 1. Pré-requisitos do Sistema
+* **Linguagem:** Ter o **Python 3** instalado em ambas as máquinas.
+* **Dependências:** Nenhuma instalação de pacote externo via `pip` é necessária. O projeto utiliza puramente as bibliotecas nativas do Python (`socket`, `threading`, `json`, `base64`, `hashlib`).
 
 ---
 
-## 1. Descobrindo seu IP Local
-Abra o terminal do seu sistema operacional e execute o comando correspondente para descobrir o seu endereço de IP:
+## 🏠 2. Uso Básico: Mesma Máquina ou Rede Local (LAN)
 
-### 🪟 Windows
-No Prompt de Comando (cmd) ou PowerShell, digite:
-```bash
-ipconfig
-```
+Para comunicação local, um computador deve assumir o papel de **Servidor** (Hospedeiro/Host) e o outro de **Cliente** (Convidado/Guest). 
 
-Procure por "Adaptador Rede Sem Fio Wi-Fi" ou "Adaptador Ethernet" e localize a linha:
-* Endereço IPv4. . . . . . . . . . . . . . . : 192.168.1.X
+### Descobrindo o IP Local (Para o Hospedeiro)
+Se os computadores estiverem na mesma rede Wi-Fi ou roteador, o Hospedeiro precisa informar seu IP local para o Convidado. Abra o terminal e execute o comando referente ao seu Sistema Operacional:
 
-### 🐧 Linux / 🍏 macOS
-No terminal, digite:
-```bash
-ip a
-```
+**🪟 Windows (Prompt de Comando ou PowerShell):**
+`ipconfig`
 
-(Se não funcionar, tente ifconfig). Procure pela sua interface ativa (geralmente começa com en, eth ou wlan). O resultado será parecido com este:
-```plaintext
-enp2s0f1: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
-        inet 192.168.1.50  netmask 255.255.255.0  broadcast 192.168.1.255
-```
-💡 Nota: O seu IP local será algo como 192.168.X.X ou 10.0.X.X.
-    ⚠️ Atenção: Ignore o IP 127.0.0.1 (loopback), ele só serve para testes no seu próprio computador.
+> Procure por "Adaptador de Rede Sem Fio" ou "Ethernet" e localize a linha que começa com **Endereço IPv4**. Seu IP será algo como `192.168.1.X` ou `10.0.0.X`.
 
-## 2. Guia de Tunelamento de Rede usando o Ngrok (opcional)
-   * Quando você executa o Matrix-Link Central Hub (server.py), ele fica rodando estritamente na sua máquina local. Por padrão, dispositivos fora da sua rede Wi-Fi ou cabo local não conseguem enxergar ou se conectar a ele devido às barreiras do Firewall e do NAT do seu roteador.
+**🐧 Linux / 🍏 macOS:**
+`ip a`
 
-   * Para burlar isso sem precisar mexer em configurações arriscadas de abertura de portas no roteador, usamos o Ngrok. O Ngrok cria um túnel público e seguro direto para a porta local do servidor.
+*(Se o comando falhar, utilize `ifconfig`).* > Procure pela sua interface de rede ativa (geralmente `en`, `eth` ou `wlan`). O IP estará listado ao lado de `inet` (ex: `inet 192.168.1.50`). Ignore o IP `127.0.0.1` (loopback), pois ele serve apenas para testes internos na sua própria máquina.
 
-👤 Parte 1: Para o Host (A pessoa que vai rodar o Servidor)
-   * Se você é quem vai hospedar a sala de chat, siga estes passos para tornar seu servidor acessível de qualquer lugar do mundo:
-Passo 1: Instalar o Ngrok
-    Acesse ngrok.com, crie uma conta gratuita e faça o download da versão correspondente ao seu Sistema Operacional (Windows, macOS ou Linux).
-    Extraia o arquivo .zip baixado em uma pasta de sua preferência.
+### Fluxo de Conexão (Rede Local)
 
-Passo 2: Autenticar seu Agente
-   * Antes de abrir canais, você precisa vincular o programa à sua conta usando seu token de autenticação pessoal (você só precisa fazer isso uma única vez).
-   * Copie o seu Auth Token no painel principal do site do Ngrok.
-   * Abra o terminal/prompt de comando na pasta onde você extraiu o Ngrok e execute:
-```bash
-ngrok config add-authtoken SEU_TOKEN_DE_AUTENTICACAO_AQUI
-```
+| Papel | Ação 1: Inicialização | Ação 2: Conexão |
+| :--- | :--- | :--- |
+| **Hospedeiro (Servidor)** | Executa `python server.py` | Informa seu **IP Local** descoberto acima aos amigos. |
+| **Convidado (Cliente)** | Executa `python matrix_client.py` | Digita o **IP Local** do amigo quando o terminal pedir. |
+| **Teste Solitário (Você com você)** | Executa `python server.py` em um terminal | Abre outro terminal, roda o cliente e digita `127.0.0.1` (IP de loopback). |
 
-Passo 3: Iniciar o Matrix Central Hub
-Primeiro, execute o script do servidor para que exista uma porta local ativa escutando conexões:
-```bash
-python3 matrix-server.py
-```
+---
 
-Você verá a mensagem: 🌐 MATRIX-LINK CENTRAL HUB RUNNING ON PORT 5555.
-Passo 4: Ativar o Túnel do Ngrok
+## 🌍 3. Acesso Global via Internet (Tunelamento Ngrok)
 
-Abra uma nova janela de terminal separada (mantenha o terminal do servidor rodando em segundo plano) e diga ao Ngrok para redirecionar o tráfego TCP para a porta do seu servidor:
-Bash
+Quando o **Matrix-Link Central Hub** (`server.py`) é executado, ele fica restrito à sua máquina ou rede local. O Firewall e o NAT do seu roteador bloqueiam conexões externas de pessoas em outras cidades ou redes. Para contornar isso com segurança, utilizamos o **Ngrok**.
 
-ngrok tcp 5555
+### 👤 Parte 1: Para o Host (A pessoa que vai rodar o Servidor)
+Siga estes passos para tornar seu servidor acessível de qualquer lugar do mundo:
 
-Passo 5: Extrair o Link Público
+**Passo 1: Instalação**
+Acesse [ngrok.com](https://ngrok.com/), crie uma conta gratuita, faça o download para o seu sistema operacional e extraia o arquivo baixado.
 
-O Ngrok vai limpar a tela do terminal e exibir o status da conexão. Olhe atentamente para a linha Forwarding:
-Plaintext
+**Passo 2: Autenticação (Apenas na primeira vez)**
+Copie o seu *Auth Token* no painel principal do site do Ngrok. Abra o terminal na pasta onde o Ngrok foi extraído e execute:
+`ngrok config add-authtoken SEU_TOKEN_DE_AUTENTICACAO_AQUI`
 
-Session Status                online
-Account                       Seu Nome (User_ID)
-Version                       3.x.x
-Region                        United States (us)
-Latency                       45ms
-Web Interface                 http://127.0.0.1:4040
-Forwarding                    tcp://0.tcp.ngrok.io:12345 -> localhost:5555
+**Passo 3: Iniciar o Matrix Central Hub**
+Execute o servidor para abrir a porta local:
+`python server.py`
 
-    O Endereço de Ouro: Identifique o texto que começa com tcp://.
+**Passo 4: Ativar o Túnel do Ngrok**
+Em uma **nova janela de terminal** (mantendo o servidor rodando na anterior), inicie o redirecionamento TCP:
+`ngrok tcp 5555`
 
-        Exemplo da imagem: 0.tcp.ngrok.io:12345
+**Passo 5: Compartilhar o Link Público**
+A tela do Ngrok exibirá o status. Localize a linha **Forwarding** (ex: `tcp://0.tcp.ngrok.io:12345 -> localhost:5555`). 
+Copie apenas a parte após o `tcp://` (neste exemplo, **`0.tcp.ngrok.io:12345`**) e envie para seus amigos.
 
-    Ação: Copie apenas o trecho após o tcp:// (neste caso, 0.tcp.ngrok.io:12345) e envie para os seus amigos.
-    
-    ⚠️ AVISO CRÍTICO: Sempre que você fechar e reabrir o Ngrok na conta gratuita, os números da porta no final do link (ex: :12345) mudam. Você precisará enviar o novo link atualizado para os clientes caso reinicie o túnel.
+> ⚠️ **Aviso Crítico:** Em contas gratuitas, toda vez que você reinicia o Ngrok, os números da porta final mudam. É necessário enviar o link atualizado para o grupo.
 
-👥 Parte 2: Para os Clientes (As pessoas que vão entrar no chat)
+### 👥 Parte 2: Para os Clientes (Pessoas entrando no chat)
+O processo para quem vai apenas se conectar é imediato. **Não é necessário instalar o Ngrok.**
 
-Se outra pessoa está hospedando o servidor e te passou o link do Ngrok, o seu processo é extremamente simples. Você não precisa instalar o Ngrok.
-Passo 1: Executar o Cliente
+**Passo 1: Executar o Cliente**
+Abra o terminal na pasta do projeto e inicie o chat:
+`python matrix_client.py`
 
-Abra o seu terminal na pasta do arquivo e execute o cliente Matrix-Link:
-```bash
-python matrix_client.py
-```
+**Passo 2: Credenciais**
+* **Terminal ID (Username):** Digite seu apelido.
+* **Host IP/Link:** Cole exatamente o link que o Host forneceu (ex: `0.tcp.ngrok.io:12345`). O cliente processará esse formato automaticamente.
+* **Encryption Key:** Digite a senha da sala. (Todos devem inserir a *mesma* senha).
 
-Passo 2: Inserir as Credenciais
-    Terminal ID (Username): Digite o seu apelido de preferência.
-    Host IP/Link: Cole o endereço exato que o host te enviou.
-        Exemplo de Entrada: 0.tcp.ngrok.io:12345
-        (O script do cliente foi programado para quebrar esse texto automaticamente, separando o link da porta sozinho).
-    Encryption Key: Digite a senha secreta combinada estritamente com o seu grupo.
+---
 
-Passo 3: Conectar
+## 🛠️ 4. Resolução de Problemas (Troubleshooting)
 
-Pressione Enter. A tela será limpa e você entrará na rede oculta e criptografada.
-🛠️ Resolução de Problemas (Troubleshooting)
-    Erro: Connection Refused ou Server Offline
-        Causa: O host esqueceu de ligar o server.py antes de abrir o Ngrok, ou o link do Ngrok expirou/mudou após reiniciar.
-        Solução: O host deve verificar se o servidor está ativo, reiniciar o Ngrok e conferir se os números no final do link batem com o que o cliente tentou colar.
-        As mensagens aparecem como códigos malucos (🔐 [Encrypted Message - Unreadable...])
-        Causa: Você se conectou com sucesso ao servidor, mas a sua Encryption Key (senha da sala) é diferente da senha de quem enviou a mensagem.
-        Solução: Use o comando /quit para sair, abra o cliente novamente e certifique-se de que todo mundo digite exatamente a mesma senha, respeitando maiúsculas e minúsculas.
+**❌ Erro: Connection Refused ou Server Offline**
+* **Causa (Ngrok):** O host esqueceu de executar o `server.py` antes de abrir o Ngrok, ou o link foi atualizado após o túnel ser reiniciado.
+* **Solução:** O host deve verificar se o servidor está ativo. O cliente deve confirmar se o endereço digitado corresponde ao túnel atual.
+* **Causa (Rede Local):** O Firewall do sistema operacional está bloqueando a porta 5555, ou a rede Wi-Fi possui "Isolamento de AP" (comum em redes públicas ou de faculdades).
+* **Solução:** Permita o Python nas conexões de entrada do Firewall do Windows/Linux. Caso seja bloqueio do roteador corporativo, utilizem o Ngrok em vez da rede local.
 
-## 3. Como iniciar o Chat
-   * Para a comunicação funcionar, um computador deve agir como o Servidor (quem abre a sala) e o outro como o Cliente (quem entra na sala).
-
-### 🏠 Testando sozinho (Na mesma máquina)
-   * Abra um terminal e execute: python server.py
-   * Abra outro terminal e execute: python client.py
-   * Quando o cliente pedir o IP, digite: 127.0.0.1
-
-### 👥 Conversando com um Amigo (Na mesma rede)
-```
-===========================================================
-  [PASSO 1: O HOSPEDEIRO]      |  [PASSO 2: O CONVIDADO]
-===========================================================
-  Quem vai abrir o servidor:   |  Quem vai se conectar:
-                               |
-  1. Roda: python server.py    |  1. Roda: python client.py
-  2. Descobre seu IP local     |  2. Digita o IP do amigo
-  3. Passa o IP para o amigo   |     quando o terminal pedir
-```
-### ⚠️ Resolução de Problemas (Se não conectar)
-   * Firewall: O Firewall do Windows ou Linux pode bloquear a porta padrão do chat (Porta 5555). Se der erro de conexão, tente permitir o Python nas conexões de entrada ou desativar temporariamente o firewall.
-   * Redes Isoladas: Algumas redes Wi-Fi públicas, hoteleiras ou corporativas (como de universidades) possuem "Isolamento de AP", o que bloqueia a comunicação direta entre computadores. O chat funciona melhor em redes domésticas.
+**🔣 Mensagens criptografadas ilegíveis (Ex: `🔐 [Encrypted Message - Unreadable...]`)**
+* **Causa:** Conexão bem-sucedida ao servidor, mas divergência de senha (*Encryption Key*).
+* **Solução:** Utilize o comando `/quit` para desconectar. Abra o cliente novamente garantindo que todas as partes digitem exatamente a mesma senha para a sala (respeitando letras maiúsculas e minúsculas).
