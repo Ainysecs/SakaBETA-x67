@@ -183,7 +183,6 @@ class ChatClient:
                 break
 
     def _handle_user_input(self) -> None:
-        """Captures input, checks local commands, and transmits encrypted payload."""
         while self.is_running:
             try:
                 current_prompt = f"{Color.USER}[{self.username}]:{Color.RESET} "
