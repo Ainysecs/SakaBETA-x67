@@ -53,7 +53,7 @@ ipconfig
 ip a
 ```
 
-*Se o comando falhar, utilize:
+*Se o comando falhar, utilize:*
 ```bash
 ifconfig
 ```
