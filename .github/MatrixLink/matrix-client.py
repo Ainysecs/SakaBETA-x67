@@ -14,7 +14,7 @@ DEFAULT_PORT = 5555
 C_USER = '\033[92m'     # Verde
 C_FRIEND = '\033[96m'   # Ciano
 C_SYS = '\033[93m'      # Amarelo
-C_PANIC = '\033[97m'    # Branco para o disfarce
+C_PANIC = '\033[97m'    # Branco
 C_RESET = '\033[0m'     # Reset
 
 class ChatClient:
@@ -185,7 +185,7 @@ class ChatClient:
 if __name__ == "__main__":
     os.system('cls' if os.name == 'nt' else 'clear')
     print(f"{C_USER}========================================")
-    print(f"   🕶️  MATRIX-LINK CLIENT v3.0 (GLOBAL)  ")
+    print(f"   🕶️  MATRIX-LINK CLIENT v2.0  ")
     print(f"========================================{C_RESET}\n")
     print(f"{C_SYS}💡 Dica Ngrok: Você pode colar o link inteiro (ex: 0.tcp.ngrok.io:12345){C_RESET}\n")
 
