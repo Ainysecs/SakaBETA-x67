@@ -116,7 +116,6 @@ python matrix-client.py
 * **🖥️ Terminal ID (Login):** Digite seu apelido.
 * **🌎 Host IP/Link:** Cole exatamente o link que o Host forneceu (ex: `0.tcp.ngrok.io:12345`). O cliente processará esse formato automaticamente.
 * **🔑 Password:** Digite a senha da sala. (Todos devem inserir a *mesma* senha).
-* **🔒 Room ID:** Dê um nome ou ID numérico para a sua sala
-
+* **🔒 Room ID:** Dê um nome ou ID numérico para a sua sala.
 
 ---
