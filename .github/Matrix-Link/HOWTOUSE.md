@@ -36,7 +36,7 @@ O projeto é dividido em três módulos independentes. Eles foram desenhados par
 
 ## 🏠 2. Uso Básico: Mesma Máquina ou Rede Local (LAN)
 
-Para comunicação local, um computador deve assumir o papel de **Servidor** (Hospedeiro/Host) e o outro de **Cliente** (Convidado/Guest). 
+Para comunicação local, um computador deve assumir o papel de **Servidor** (Hospedeiro/Host) e o outro de **Cliente** (Convidado). 
 
 ### Descobrindo o IP Local (Para o Hospedeiro)
 Se os computadores estiverem na mesma rede Wi-Fi ou roteador, o Hospedeiro precisa informar seu IP local para o Convidado. Abra o terminal e execute o comando referente ao seu Sistema Operacional:
