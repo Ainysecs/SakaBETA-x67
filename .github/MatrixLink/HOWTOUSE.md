@@ -1,5 +1,5 @@
 # 🌐 Guia de Configuração de Rede (Chat Terminal)
-  Para usar o chat, você e seu amigo precisam estar na mesma rede local (conectados no mesmo Wi-Fi ou roteador). Siga os passos abaixo para descobrir qual IP colocar no programa.
+     Para usar o chat, você e seu amigo precisam estar na mesma rede local (conectados no mesmo Wi-Fi ou roteador). Siga os passos abaixo para descobrir qual IP colocar no programa.
 
 ---
 
@@ -19,7 +19,7 @@ ifconfig
 ```bash
 ip a
 ```
-  Procure pela sua interface de rede activa (geralmente começa com `en`, `eth` ou `wlan`). O resultado será parecido com este:
+   Procure pela sua interface de rede activa (geralmente começa com `en`, `eth` ou `wlan`). O resultado será parecido com este:
 ```text
 ===========> [EXEMPLO LINUX/MACOS] <===========
 
