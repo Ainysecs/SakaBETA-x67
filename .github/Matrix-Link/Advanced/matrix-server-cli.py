@@ -50,8 +50,6 @@ def gerenciar_cliente(client_socket: socket.socket, endereco: tuple) -> None:
             if not mensagem: 
                 break
             
-            # print(f"{Color.SYS}⚡ [Tráfego]: Roteando pacote de {len(mensagem)} bytes de {endereco[0]}{Color.RESET}")
-            
             broadcast(mensagem, client_socket)
 
         except (ConnectionResetError, ConnectionAbortedError):
