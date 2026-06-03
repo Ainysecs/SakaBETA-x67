@@ -10,7 +10,7 @@ A formatação deste documento baseia-se no padrão da indústria [Keep a Change
 
 <details>
 <summary><strong>Expandir: Código Completo (Pro)</strong></summary>
-```plaintext
+```
 Arquitetura Pro a ser definida.
 ```
 
@@ -23,7 +23,7 @@ Arquitetura Pro a ser definida.
 
 ## [1.1] - 2026/06
 
-### Added
+### Adicionado
 - **Server:** Tabela de roteamento em tempo real acessível via comando local `/list`.
 - **Server:** Comandos táticos (`/kick` e `/ban`) com suporte a filtragem seletiva por `ip:`, `user:` e `sala:`.
 - **Server:** Envio de payload de notificação (`{"cmd": "kick"}`) alertando clientes desconectados por infração no servidor.
@@ -35,13 +35,13 @@ Arquitetura Pro a ser definida.
 - **Client:** Smart Host Parser permitindo inicialização rápida no formato `IP:PORTA`.
 - **Client:** Histórico rotativo em memória limitando o armazenamento local visual às últimas 50 mensagens.
 
-### Changed
+### Mudanças
 - **Sistema:** Arquitetura do cliente totalmente refatorada de procedural para Programação Orientada a Objetos (POO).
 - **Sistema:** Tráfego de rede migrado de strings em texto puro para pacotes estruturados via JSON (chaves `room`, `user` e `msg`).
 - **Server:** Evolução de "Hub Cego" para "Metadata Relay" – roteia conexões analisando chaves externas sem quebrar o sigilo da mensagem (E2EE).
 - **Client:** Interface atualizada com códigos de controle ANSI (`\r\033[K`) para evitar sobreposição assíncrona de texto no prompt durante a digitação.
 
-### Security
+### Segurança
 - **Sistema:** Autenticação de integridade via HMAC-SHA256; pacotes com hashes adulterados na rota são rejeitados e sinalizados na interface.
 - **Sistema:** Derivação de chaves atualizada para o padrão PBKDF2 (SHA-256, 16-byte Salt, 100.000 iterações), repelindo quebras por força bruta.
 - **Sistema:** Criptografia de fluxo dinâmico XOR repensada para operar em blocos de 32 bytes sincronizada a um IV (*Initialization Vector*).
@@ -59,7 +59,7 @@ Arquitetura Pro a ser definida.
 ## [1.0] - 2026/06
 
 ### Adicionado
-- **System:** Primeira iteração funcional do módulo base operando puramente sobre sockets puros (TCP/IPv4).
+- **Sistema:** Primeira iteração funcional do módulo base operando puramente sobre sockets puros (TCP/IPv4).
 - **Server:** Rotina de tráfego em *broadcast*, atuando como repetidor cego para todos os nós conectados na rede local.
 - **Server:** Gerenciamento de conexões multi-thread nativo instanciado via `daemon=True`.
 - **Server:** Sistema de auto-limpeza de conexões defeituosas por falha de recebimento (*Memory Leak Prevention*).
