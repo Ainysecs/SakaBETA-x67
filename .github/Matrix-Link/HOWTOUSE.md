@@ -6,7 +6,7 @@ Este documento detalha os procedimentos de infraestrutura de rede necessários p
 
 # 📋 Requisitos & Dependências
 
-* **Linguagem:** Ter o **Python 3.X** instalado nas máquinas (tanto no servidor quanto no cliente). É recomendado a utilização da versão mais atualizada.
+* **Linguagem:** Ter o **Python 3** instalado nas máquinas (tanto no servidor quanto no cliente). É recomendado a utilização da versão mais atualizada.
 * **Versões Legacy & Advanced:** **Zero dependências externas.** Funcionam puramente com as bibliotecas nativas do Python (`socket`, `threading`, `json`, `base64`, `hashlib`), sem a necessidade de instalar absolutamente nada.
 * **Versão Pro:** **Uso obrigatório do `pip install`.** Por ser a versão mais completa e robusta, ela exige a instalação de pacotes externos para gerenciar a interface gráfica, o banco de dados e a arquitetura assíncrona.
 
