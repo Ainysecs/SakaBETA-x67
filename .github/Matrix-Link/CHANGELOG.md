@@ -1,4 +1,4 @@
-# Changelog - Matrix-Link
+# Matrix-Link
 
 Toda a documentação oficial de mudanças do ecossistema de comunicação privada **Matrix-Link**. 
 [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/).
