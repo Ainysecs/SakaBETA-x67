@@ -58,13 +58,13 @@ ngrok config add-authtoken TOKEN
 ```
 
 **Passo 3: Iniciar o Matrix Central Hub:** 
->>> Execute o servidor para abrir a porta local:
+- Execute o servidor para abrir a porta local:
 ```bash
 python3 matrix-server.py
 ```
 
 **Passo 4: Ativar o Túnel do Ngrok:** 
->>> Em uma **nova janela de terminal** (mantendo o servidor rodando na anterior), inicie o redirecionamento TCP:
+- Em uma **nova janela de terminal** (mantendo o servidor rodando na anterior), inicie o redirecionamento TCP:
 ```bash
 ngrok tcp 5555
 ```
