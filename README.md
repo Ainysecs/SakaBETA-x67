@@ -91,13 +91,13 @@ python3 saka.py
 
 ---
 
-## 🔥 Extras
-* Talvez você encontre módulos "secretos" caso vasculhe o projeto...
+# 📖 Changelog (v2.0)
+  Aqui sempre estarão as changelogs mais recentes. [Dê uma olhada!](CHANGELOG.md)
 
 ---
 
-# 📖 Changelog (v2.0)
-  Aqui sempre estarão as changelogs mais recentes. [Dê uma olhada!](CHANGELOG.md)
+## 🔥 Extras
+* Talvez você encontre módulos "secretos" caso vasculhe o projeto...
 
 ---
 
