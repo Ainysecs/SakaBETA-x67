@@ -121,3 +121,11 @@ python matrix-client.py
 * **🔒 Room ID:** Dê um nome ou ID numérico para a sua sala.
 
 ---
+
+### ❓ Problemas ou Dúvidas?
+   Se você tiver dificuldades quanto ao uso do **Matrix-Lino**, consulte o [Guia de Resolução de Problemas](.github/Matrix-Link/TROUBLESHOOTING.md) para ver as instruções detalhadas.
+
+---
+
+# 📖 Changelog
+  Aqui sempre estarão as changelogs mais recentes. [Dê uma olhada!](.github/Matrix-Link/CHANGELOG.md)
