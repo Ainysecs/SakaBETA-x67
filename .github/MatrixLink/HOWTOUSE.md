@@ -4,8 +4,8 @@
 ---
 
 ## 📋 Pré-requisitos
-* Ter o **Python 3** instalado em ambas as máquinas.
-* **Nenhuma instalação extra é necessária!** O projeto usa apenas bibliotecas nativas do Python (`socket` e `threading`).
+* Ter o **Python** instalado em ambas as máquinas.
+* **Nenhuma instalação extra é necessária!** O projeto usa apenas bibliotecas nativas do Python `socket` e `threading`.
 
 ---
 
