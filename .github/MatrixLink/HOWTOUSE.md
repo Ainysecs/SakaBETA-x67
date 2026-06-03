@@ -49,7 +49,7 @@ lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
    * Abra outro terminal e execute: python client.py
    * Quando o cliente pedir o IP, digite: 127.0.0.1
 
-## 👥 Conversando com um Amigo (Na mesma rede)
+# 👥 Conversando com um Amigo (Na mesma rede)
 ```text
 ===========================================================
   [PASSO 1: O HOSPEDEIRO]      |  [PASSO 2: O CONVIDADO]
@@ -61,6 +61,6 @@ lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
   3. Passa o IP para o amigo   |     quando o terminal pedir
 ```
 
-### ⚠️ Resolução de Problemas (Se não conectar)
+# ⚠️ Resolução de Problemas (Se não conectar)
   * Firewall: O Firewall do Windows ou Linux pode bloquear a porta 5555. Se der erro de conexão, tente desativar temporariamente o firewall ou permitir o Python nas conexões de entrada.
   * Redes Isoladas: Algumas redes Wi-Fi públicas ou corporativas (como de universidades) bloqueiam a comunicação direta entre computadores. O chat funciona melhor em redes domésticas.
