@@ -21,7 +21,7 @@ ipconfig
 Procure por "Adaptador Rede Sem Fio Wi-Fi" ou "Adaptador Ethernet" e localize a linha:
 * Endereço IPv4. . . . . . . . . . . . . . . : 192.168.1.X
 
-🐧 Linux / 🍏 macOS
+### 🐧 Linux / 🍏 macOS
 No terminal, digite:
 ```bash
 ip a
@@ -35,7 +35,7 @@ enp2s0f1: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
 💡 Nota: O seu IP local será algo como 192.168.X.X ou 10.0.X.X.
     ⚠️ Atenção: Ignore o IP 127.0.0.1 (loopback), ele só serve para testes no seu próprio computador.
 
-### 2. Como iniciar o Chat
+## 2. Como iniciar o Chat
 
 Para a comunicação funcionar, um computador deve agir como o Servidor (quem abre a sala) e o outro como o Cliente (quem entra na sala).
 🏠 Testando sozinho (Na mesma máquina)
@@ -43,7 +43,7 @@ Para a comunicação funcionar, um computador deve agir como o Servidor (quem ab
    * Abra outro terminal e execute: python client.py
    * Quando o cliente pedir o IP, digite: 127.0.0.1
 
-👥 Conversando com um Amigo (Na mesma rede)
+### 👥 Conversando com um Amigo (Na mesma rede)
 ```
 ===========================================================
   [PASSO 1: O HOSPEDEIRO]      |  [PASSO 2: O CONVIDADO]
@@ -54,9 +54,9 @@ Para a comunicação funcionar, um computador deve agir como o Servidor (quem ab
   2. Descobre seu IP local     |  2. Digita o IP do amigo
   3. Passa o IP para o amigo   |     quando o terminal pedir
 ```
-⚠️ Resolução de Problemas (Se não conectar)
-    Firewall: O Firewall do Windows ou Linux pode bloquear a porta padrão do chat (Porta 5555). Se der erro de conexão, tente permitir o Python nas conexões de entrada ou desativar temporariamente o firewall.
-    Redes Isoladas: Algumas redes Wi-Fi públicas, hoteleiras ou corporativas (como de universidades) possuem "Isolamento de AP", o que bloqueia a comunicação direta entre computadores. O chat funciona melhor em redes domésticas.
+### ⚠️ Resolução de Problemas (Se não conectar)
+   * Firewall: O Firewall do Windows ou Linux pode bloquear a porta padrão do chat (Porta 5555). Se der erro de conexão, tente permitir o Python nas conexões de entrada ou desativar temporariamente o firewall.
+   * Redes Isoladas: Algumas redes Wi-Fi públicas, hoteleiras ou corporativas (como de universidades) possuem "Isolamento de AP", o que bloqueia a comunicação direta entre computadores. O chat funciona melhor em redes domésticas.
 
 
 
