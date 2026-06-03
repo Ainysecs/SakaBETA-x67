@@ -13,7 +13,7 @@ Para usar o chat, você e seu amigo precisam estar na mesma rede local (conectad
 Abra o terminal do seu sistema operacional e execute o comando correspondente para descobrir o seu endereço de IP:
 
 ### 🪟 Windows
-No Prompt de Comando (cmd) ou PowerShell, digite:
+   * No Prompt de Comando (cmd) ou PowerShell, digite:
 ```bash
 ipconfig
 ```
@@ -36,9 +36,9 @@ enp2s0f1: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
     ⚠️ Atenção: Ignore o IP 127.0.0.1 (loopback), ele só serve para testes no seu próprio computador.
 
 ## 2. Como iniciar o Chat
+   * Para a comunicação funcionar, um computador deve agir como o Servidor (quem abre a sala) e o outro como o Cliente (quem entra na sala).
 
-Para a comunicação funcionar, um computador deve agir como o Servidor (quem abre a sala) e o outro como o Cliente (quem entra na sala).
-🏠 Testando sozinho (Na mesma máquina)
+### 🏠 Testando sozinho (Na mesma máquina)
    * Abra um terminal e execute: python server.py
    * Abra outro terminal e execute: python client.py
    * Quando o cliente pedir o IP, digite: 127.0.0.1
