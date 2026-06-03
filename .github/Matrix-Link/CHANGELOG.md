@@ -20,6 +20,7 @@ Toda a documentação oficial de mudanças do ecossistema de comunicação priva
 ```python
 uma ideia futura, nada concretizado.
 ```
+</details>
 
 
 ---
