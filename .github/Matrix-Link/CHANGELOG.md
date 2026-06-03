@@ -9,7 +9,7 @@ Toda a documentação oficial de mudanças do ecossistema de comunicação priva
 
 <details>
 <summary><strong>Expandir: Código Completo (Pro)</strong></summary>
-```
+```text
 Arquitetura Pro a ser definida.
 ```
 
