@@ -9,38 +9,32 @@ import hashlib
 from datetime import datetime
 from typing import Tuple, Set, List
 
-# --- CONFIGURATIONS ---
+# --- CONFIG ---
 BUFFER_SIZE = 4096
 ENCODING = 'utf-8'
 DEFAULT_PORT = 5555
 
-# --- ANSI COLORS ---
+# --- CORES ---
 class Color:
-    USER = '\033[92m'    # Green
-    FRIEND = '\033[96m'  # Cyan
-    SYS = '\033[93m'     # Yellow
-    PANIC = '\033[97m'   # White
-    DANGER = '\033[91m'  # Red
+    USER = '\033[92m'    # Verde
+    FRIEND = '\033[96m'  # Ciano
+    SYS = '\033[93m'     # Amarelo
+    PANIC = '\033[97m'   # Branco
+    DANGER = '\033[91m'  # Vermelho
     RESET = '\033[0m'    # Reset
 
-# --- NATIVE ENCRYPTION (No Pip Required) ---
+# --- CRIPTOGRAFIA ---
 class NativeCipher:
-    """
-    Implements a fast RC4 Stream Cipher wrapped in Base64.
-    Disclaimer: For educational/discreet purposes. Not military-grade AES.
-    """
     @staticmethod
     def _rc4(data: bytes, key: bytes) -> bytes:
         S = list(range(256))
         j = 0
         out = bytearray()
         
-        # Key-Scheduling Algorithm (KSA)
         for i in range(256):
             j = (j + S[i] + key[i % len(key)]) % 256
             S[i], S[j] = S[j], S[i]
             
-        # Pseudo-Random Generation Algorithm (PRGA)
         i = j = 0
         for char in data:
             i = (i + 1) % 256
@@ -70,8 +64,6 @@ class NativeCipher:
 
 # --- CLIENT KERNEL ---
 class ChatClient:
-    """Professional TCP Chat Client with E2EE, local tracking and stealth features."""
-
     def __init__(self, host: str, port: int, username: str, secret_key: str):
         self.server_address: Tuple[str, int] = (host, port)
         self.username: str = username
@@ -84,11 +76,9 @@ class ChatClient:
 
     @staticmethod
     def clear_screen() -> None:
-        """Clears the terminal output across OS."""
         os.system('cls' if os.name == 'nt' else 'clear')
 
     def trigger_panic_button(self) -> None:
-        """Fakes a system update to disguise the terminal."""
         self.clear_screen()
         print(f"{Color.PANIC}Microsoft Windows [Version 10.0.19045]")
         print("(c) Microsoft Corporation. All rights reserved.\n")
@@ -98,7 +88,6 @@ class ChatClient:
         print("Stage 1: Examining basic file system structure... 27% complete.")
 
     def display_help(self) -> None:
-        """Shows the secret command manual."""
         print(f"\n{Color.SYS}═══ HIDDEN TERMINAL COMMANDS ═══{Color.RESET}")
         print(f"{Color.USER}/clear{Color.RESET}   -> Clears the visual chat history.")
         print(f"{Color.USER}/panic{Color.RESET}   -> Instantly disguises as a Windows prompt.")
@@ -108,7 +97,6 @@ class ChatClient:
         print(f"{Color.SYS}════════════════════════════════{Color.RESET}\n")
 
     def display_info(self) -> None:
-        """Shows locally tracked users."""
         print(f"\n{Color.SYS}👥 --- Network Intelligence ---{Color.RESET}")
         print(f"Total Unique Nodes Detected: {len(self.active_users) + 1}")
         print(f"[{self.username}] (You)")
@@ -117,7 +105,6 @@ class ChatClient:
         print(f"{Color.SYS}───────────────────────────────{Color.RESET}\n")
 
     def connect(self) -> None:
-        """Establishes connection and boots daemon threads."""
         try:
             self.client_socket.connect(self.server_address)
             self.is_running = True
@@ -141,7 +128,6 @@ class ChatClient:
             self.disconnect()
 
     def _receive_messages(self) -> None:
-        """Listens for incoming payloads and decrypts them silently."""
         buffer = ""
 
         while self.is_running:
@@ -165,15 +151,12 @@ class ChatClient:
                         friend_name = packet.get("user", "Unknown")
                         encrypted_msg = packet.get("msg", "")
                         
-                        # Add to local tracker
                         if friend_name != self.username and friend_name != "Unknown":
                             self.active_users.add(friend_name)
 
-                        # Filter self echo if server relays everything
                         if friend_name == self.username:
                             continue
 
-                        # Decrypt
                         decrypted_msg = NativeCipher.decrypt(encrypted_msg, self.secret_key)
                         timestamp = datetime.now().strftime("%H:%M")
 
@@ -184,11 +167,9 @@ class ChatClient:
                         formatted_msg = f"{Color.SYS}>> {linha}{Color.RESET}"
                         self.local_history.append(formatted_msg)
 
-                    # Keep history concise
                     if len(self.local_history) > 50:
                         self.local_history.pop(0)
 
-                    # Dynamic prompt rendering (avoids input overlapping)
                     current_prompt = f"{Color.USER}[{self.username}]:{Color.RESET} "
                     sys.stdout.write(f"\r\033[K{formatted_msg}\n")
                     sys.stdout.write(current_prompt)
@@ -216,7 +197,7 @@ class ChatClient:
                 
                 cmd_check = message.lower()
 
-                # --- LOCAL COMMAND ROUTER ---
+                # --- COMANDOS ---
                 if cmd_check in ('/quit', '/exit'):
                     self.is_running = False
                     break
@@ -240,11 +221,9 @@ class ChatClient:
                     print(f"{Color.SYS}────────────────────────────────────{Color.RESET}\n")
                     continue
 
-                # --- MESSAGE TRANSMISSION ---
                 timestamp = datetime.now().strftime("%H:%M")
                 sys.stdout.write(f"\033[F\r\033[K{Color.USER}[{timestamp}] You:{Color.RESET} {message}\n")
 
-                # Encrypt only the message body, not the JSON structure, so server can route it.
                 encrypted_body = NativeCipher.encrypt(message, self.secret_key)
                 payload = json.dumps({"user": self.username, "msg": encrypted_body}) + "\n"
                 
@@ -259,7 +238,6 @@ class ChatClient:
                 break
 
     def disconnect(self) -> None:
-        """Quietly shuts down socket channels."""
         self.is_running = False
         try:
             self.client_socket.close()
@@ -287,11 +265,9 @@ if __name__ == "__main__":
         
     host_input = input("Host IP/Link (Press Enter for Localhost): ").strip()
     
-    # Password prompt for E2EE
     print(f"\n{Color.SYS}Leave blank for unencrypted public chat.{Color.RESET}")
     encryption_key = input("Encryption Key (Room Password): ").strip()
     
-    # Target Parsing
     if ":" in host_input:
         try:
             target_ip, port_str = host_input.split(":", 1)
