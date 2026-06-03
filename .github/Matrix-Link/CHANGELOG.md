@@ -10,8 +10,8 @@ A formatação deste documento baseia-se no padrão da indústria [Keep a Change
 
 <details>
 <summary><strong>Expandir: Código Completo (Pro)</strong></summary>
-```
-# Arquitetura Pro a ser definida.#
+```plaintext
+Arquitetura Pro a ser definida.
 ```
 
 </details>
