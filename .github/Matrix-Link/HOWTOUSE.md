@@ -94,7 +94,7 @@ python3 matrix-server.py
 **Passo 4: Ativar o Túnel do Ngrok:** 
 - Em uma **nova janela de terminal** (mantendo o servidor rodando na anterior), inicie o redirecionamento TCP:
 ```bash
-ngrok tcp 5555
+ngrok tcp [Porta]
 ```
 
 **Passo 5: Compartilhar o Link Público:**
