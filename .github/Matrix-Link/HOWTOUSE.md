@@ -10,6 +10,9 @@ Este documento detalha os procedimentos de infraestrutura de rede necessários p
 * **Versões Legacy & Advanced:** **Zero dependências externas.** Funcionam puramente com as bibliotecas nativas do Python (`socket`, `threading`, `json`, `base64`, `hashlib`, etc), sem a necessidade de instalar absolutamente nada.
 * **Versão Pro:** **Uso obrigatório do `pip install`.** Por ser a versão mais completa e robusta, ela exige a instalação de pacotes externos para gerenciar a interface gráfica, o banco de dados e a arquitetura assíncrona.
 
+**💡 Nota de Execução:**
+Os comandos descritos neste guia utilizam os arquivos principais (matrix-client.py e matrix-server.py) referentes ao Módulo Pro. Caso precise acionar o plano de contingência do Módulo Advanced ou Legacy, execute os mesmos comandos substituindo os nomes dos arquivos para o módulo correspondente.
+
 ## 🗺️ Arquitetura do Projeto: Níveis de Contingência
 
 O projeto é dividido em três módulos independentes. Eles foram desenhados para oferecer uma **degradação graciosa** (*graceful degradation*) do sistema: se a versão principal falhar ou for bloqueada pelo ambiente, você sempre terá uma alternativa funcional imediatamente abaixo.
