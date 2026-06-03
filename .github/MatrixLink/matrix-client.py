@@ -11,9 +11,9 @@ BUFFER_SIZE = 2048
 ENCODING = 'utf-8'
 DEFAULT_PORT = 5555
 
-C_USER = '\033[92m'     # Verde Matrix
-C_FRIEND = '\033[96m'   # Ciano Amigo
-C_SYS = '\033[93m'      # Amarelo Sistema
+C_USER = '\033[92m'     # Verde
+C_FRIEND = '\033[96m'   # Ciano
+C_SYS = '\033[93m'      # Amarelo
 C_PANIC = '\033[97m'    # Branco para o disfarce
 C_RESET = '\033[0m'     # Reset
 
@@ -67,7 +67,7 @@ class ChatClient:
         except ConnectionRefusedError:
             print(f"\n{C_SYS}❌ [Erro]: Servidor offline ou porta fechada pelo firewall.{C_RESET}")
         except socket.gaierror:
-            print(f"\n{C_SYS}❌ [Erro]: O endereço de IP fornecido é inválido.{C_RESET}")
+            print(f"\n{C_SYS}❌ [Erro]: O endereço de IP ou Link fornecido é inválido.{C_RESET}")
         except Exception as e:
             print(f"\n{C_SYS}❌ [Erro]: Falha crítica: {e}{C_RESET}")
         finally:
@@ -134,22 +134,24 @@ class ChatClient:
                 
                 mensagem = input().strip()
 
-                if not message_check := mensagem.lower():
+                if not mensagem:
                     continue
+                
+                comando_check = mensagem.lower()
 
-                if message_check == '/sair':
+                if comando_check == '/sair':
                     self.is_running = False
                     break
-                elif message_check == '/limpar':
+                elif comando_check == '/limpar':
                     self.limpar_tela()
                     continue
-                elif message_check == '/help':
+                elif comando_check == '/help':
                     self.exibir_ajuda()
                     continue
-                elif message_check == '/panic':
+                elif comando_check == '/panic':
                     self.acionar_panic_button()
                     continue
-                elif message_check == '/historico':
+                elif comando_check == '/historico':
                     self.limpar_tela()
                     print(f"{C_SYS}📜 --- Histórico Recuperado da Sessão ---{C_RESET}")
                     for msg in self.local_history:
@@ -160,11 +162,11 @@ class ChatClient:
                 hora = datetime.now().strftime("%H:%M")
                 sys.stdout.write(f"\033[F\r\033[K{C_USER}[{hora}] Você:{C_RESET} {mensagem}\n")
 
-                pacote = json.dumps({"user": self.username, "msg": message}) + "\n"
+                pacote = json.dumps({"user": self.username, "msg": mensagem}) + "\n"
                 self.client_socket.send(pacote.encode(ENCODING))
 
             except KeyboardInterrupt:
-                print(f"\n{C_SYS}🛑 [Sistema]: Desconexão via atalho física. Saindo...{C_RESET}")
+                print(f"\n{C_SYS}🛑 [Sistema]: Desconexão via atalho físico. Saindo...{C_RESET}")
                 self.is_running = False
                 break
             except Exception as e:
@@ -183,18 +185,29 @@ class ChatClient:
 if __name__ == "__main__":
     os.system('cls' if os.name == 'nt' else 'clear')
     print(f"{C_USER}========================================")
-    print(f"   🕶️  MATRIX-LINK CLIENT v2.5 (NINJA)  ")
+    print(f"   🕶️  MATRIX-LINK CLIENT v3.0 (GLOBAL)  ")
     print(f"========================================{C_RESET}\n")
+    print(f"{C_SYS}💡 Dica Ngrok: Você pode colar o link inteiro (ex: 0.tcp.ngrok.io:12345){C_RESET}\n")
 
     nome_usuario = input("Identificação no terminal (Apelido): ").strip()
     if not nome_usuario:
         nome_usuario = "Anon_" + str(int(time.time()))[-4:]
         
-    ip_input = input("IP do Host Central (Enter para Localhost): ").strip()
-    ip_destino = ip_input if ip_input else "127.0.0.1"
+    ip_input = input("IP ou Link do Host (Enter para Localhost): ").strip()
     
-    port_input = input("Porta de Escuta (Enter para 5555): ").strip()
-    porta_destino = int(port_input) if port_input.isdigit() else DEFAULT_PORT
+    if ":" in ip_input:
+        # Se o usuário colou um link com porta (ex: 4.tcp.ngrok.io:15555)
+        try:
+            ip_destino, port_str = ip_input.split(":", 1)
+            porta_destino = int(port_str)
+        except ValueError:
+            print(f"{C_SYS}⚠️ Link malformado, caindo para o padrão.{C_RESET}")
+            ip_destino = "127.0.0.1"
+            porta_destino = DEFAULT_PORT
+    else:
+        ip_destino = ip_input if ip_input else "127.0.0.1"
+        port_input = input("Porta de Escuta (Enter para 5555): ").strip()
+        porta_destino = int(port_input) if port_input.isdigit() else DEFAULT_PORT
     
     cliente = ChatClient(host=ip_destino, username=nome_usuario, port=porta_destino)
     cliente.connect()
