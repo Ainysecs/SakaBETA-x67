@@ -71,7 +71,7 @@ ifconfig
 
 ## 🌍 3. Acesso Global via Internet (Tunelamento Ngrok)
 
-Quando o **Matrix-Link Central Hub** (`matrix-server.py`) é executado, ele fica restrito à sua máquina ou rede local. O Firewall e o NAT do seu roteador bloqueiam conexões externas de pessoas em outras cidades ou redes. Para contornar isso com segurança, utilizamos o **Ngrok**.
+Quando o **Matrix-Link** (`matrix-server.py`) é executado, ele fica restrito à sua máquina ou rede local. O Firewall e o NAT do seu roteador bloqueiam conexões externas de pessoas em outras cidades ou redes. Para contornar isso com segurança, utilizamos o **Ngrok**.
 
 ### 👤 Parte 1: Para o Host (A pessoa que vai rodar o Servidor)
 Siga estes passos para tornar seu servidor acessível de qualquer lugar do mundo:
@@ -85,7 +85,7 @@ Siga estes passos para tornar seu servidor acessível de qualquer lugar do mundo
 ngrok config add-authtoken [TOKEN]
 ```
 
-**Passo 3: Iniciar o Matrix Central Hub:** 
+**Passo 3: Iniciar o Matrix-Link:** 
 - Execute o servidor para abrir a porta local:
 ```bash
 python3 matrix-server.py
