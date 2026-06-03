@@ -2,15 +2,15 @@ import socket
 import threading
 import sys
 
+# --- CONFIG ---
 HOST = '0.0.0.0'
 PORT = 5555
-BUFFER_SIZE = 2048
+BUFFER_SIZE = 4096
 
 clientes_conectados = []
 lista_lock = threading.Lock()
 
 def broadcast(mensagem: bytes, client_origem: socket.socket) -> None:
-    """Envia a mensagem recebida para todos os clientes, exceto para quem enviou."""
     with lista_lock:
         clientes_mortos = []
         
@@ -26,63 +26,60 @@ def broadcast(mensagem: bytes, client_origem: socket.socket) -> None:
                 clientes_conectados.remove(morto)
                 try:
                     morto.close()
-                except:
+                except Exception:
                     pass
 
 def gerenciar_cliente(client_socket: socket.socket, endereco: tuple) -> None:
-    """Thread dedicada a escutar um cliente específico."""
-    print(f"📡 [Link Ativo]: {endereco[0]}:{endereco[1]} entrou na Matrix.")
+    print(f"📡 [Node Active]: {endereco[0]}:{endereco[1]} entered the Matrix.")
     
     while True:
         try:
             mensagem = client_socket.recv(BUFFER_SIZE)
-            if not mensaje:
+            if not mensagem: 
                 break
-            
             broadcast(mensagem, client_socket)
                 
         except (ConnectionResetError, ConnectionAbortedError):
             break
         except Exception as e:
-            print(f"⚠️ [Aviso]: Erro inesperado na conexão {endereco[0]}: {e}")
+            print(f"⚠️ [Warning]: Unexpected connection error from {endereco[0]}: {e}")
             break
 
-    print(f"❌ [Desconectado]: {endereco[0]} quebrou o link.")
+    print(f"❌ [Disconnected]: {endereco[0]} dropped the link.")
+    
     with lista_lock:
         if client_socket in clientes_conectados:
             clientes_conectados.remove(client_socket)
+            print(f"👥 [Status]: {len(clientes_conectados)} agents remaining.")
     
     try:
         client_socket.close()
-    } except:
+    except Exception:
         pass
 
 def iniciar_servidor() -> None:
-    """Inicializa o switch central da MatrixLink."""
     server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    
     server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
     
     try:
         server.bind((HOST, PORT))
         server.listen()
         print("==================================================")
-        print(f" 🌐 MATRIX-LINK HUB CENTRAL RODANDO NA PORTA {PORT} ")
-        print("  Aguardando conexões de clientes na rede local... ")
+        print(f" 🌐 MATRIX-LINK CENTRAL HUB está rodando na porta {PORT} ")
+        print("  Waiting for client connections... ")
         print("==================================================")
     except Exception as e:
-        print(f"🛑 [Erro Crítico]: Falha ao abrir a porta {PORT}: {e}")
+        print(f"🛑 [Critical Error]: Failed to bind port {PORT}: {e}")
         sys.exit(1)
 
     while True:
         try:
             client_socket, endereco = server.accept()
-            
             with lista_lock:
                 clientes_conectados.append(client_socket)
                 total_atual = len(clientes_conectados)
                 
-            print(f"👥 [Status]: {total_atual} agentes conectados na teia.")
+            print(f"👥 [Status]: {total_atual} agents connected to the grid.")
             
             thread = threading.Thread(
                 target=gerenciar_cliente, 
@@ -92,10 +89,10 @@ def iniciar_servidor() -> None:
             thread.start()
             
         except KeyboardInterrupt:
-            print("\n🛑 [Desligando]: Servidor central encerrado pelo operador.")
+            print("\n🛑 [Shutdown]: Central server terminated by operator.")
             break
         except Exception as e:
-            print(f"⚠️ [Erro no Loop Principal]: {e}")
+            print(f"⚠️ [Main Loop Error]: {e}")
 
 if __name__ == "__main__":
     iniciar_servidor()
