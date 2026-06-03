@@ -55,6 +55,7 @@ Adaptador de Rede Sem Fio Wi-Fi:
    * Quando o cliente pedir o IP, digite: 127.0.0.1
 
 # 👥 Conversando com um Amigo (Na mesma rede)
+```text
 ===========================================================
   [PASSO 1: O HOSPEDEIRO]      |  [PASSO 2: O CONVIDADO]
 ===========================================================
@@ -63,6 +64,7 @@ Adaptador de Rede Sem Fio Wi-Fi:
   1. Roda: python server.py    |  1. Roda: python client.py
   2. Pega o seu IP local       |  2. Digita o IP do amigo
   3. Passa o IP para o amigo   |     quando o terminal pedir
+```
 
 # ⚠️ Resolução de Problemas (Se não conectar)
      Firewall: O Firewall do Windows ou Linux pode bloquear a porta 5555. Se der erro de conexão, tente desativar temporariamente o firewall ou permitir o Python nas conexões de entrada.
