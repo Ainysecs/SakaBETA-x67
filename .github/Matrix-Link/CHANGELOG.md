@@ -59,7 +59,7 @@ Arquitetura Pro a ser definida.
 ## [1.0] - 2026/06
 
 ### Adicionado
-- **Sistema:** Primeira iteração funcional do módulo base operando puramente sobre sockets puros (TCP/IPv4).
+- **Sistema:** Primeira interação funcional do módulo base operando puramente sobre sockets puros (TCP/IPv4).
 - **Server:** Rotina de tráfego em *broadcast*, atuando como repetidor cego para todos os nós conectados na rede local.
 - **Server:** Gerenciamento de conexões multi-thread nativo instanciado via `daemon=True`.
 - **Server:** Sistema de auto-limpeza de conexões defeituosas por falha de recebimento (*Memory Leak Prevention*).
