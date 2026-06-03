@@ -11,14 +11,14 @@
 
 ## 1. Descobrindo seu IP (No Terminal)
   Abra o terminal do seu sistema operacional e rode o comando correspondente:
-
-### 🐧 No Linux / 🍏 No macOS
 ```bash
 ifconfig
 ```
 ```bash
 ip a
 ```
+
+### 🪟 Windows / 🐧 Linux / 🍏 macOS
    Procure pela sua interface de rede activa (geralmente começa com `en`, `eth` ou `wlan`). O resultado será parecido com este:
 ```text
 enp2s0f1: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
