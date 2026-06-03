@@ -11,7 +11,7 @@ class Color:
     DANGER = '\033[91m'  # Vermelho
     RESET = '\033[0m'    # Reset
 
-# --- CONFIGURAÇÃO DO RELAY ---
+# --- CONFIG ---
 HOST = '0.0.0.0'
 PORT = 5555
 BUFFER_SIZE = 4096
@@ -33,8 +33,6 @@ def broadcast(mensagem: bytes, client_origem: socket.socket) -> None:
                     cliente.sendall(mensagem)
                 except (OSError, ConnectionResetError):
                     clientes_mortos.append(cliente)
-
-        # Limpeza de threads fantasmas
         for morto in clientes_mortos:
             if morto in clientes_conectados:
                 clientes_conectados.remove(morto)
