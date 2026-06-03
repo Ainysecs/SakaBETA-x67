@@ -122,10 +122,13 @@ python matrix-client.py
 
 ---
 
-### ❓ Problemas ou Dúvidas?
-   Se você tiver dificuldades quanto ao uso do **Matrix-Lino**, consulte o [Guia de Resolução de Problemas](.github/Matrix-Link/TROUBLESHOOTING.md) para ver as instruções detalhadas.
+## ❓ Problemas ou Dúvidas?
+Se você tiver dificuldades quanto ao uso do **Matrix-Lino**, consulte o [Guia de Resolução de Problemas](.github/Matrix-Link/TROUBLESHOOTING.md) para ver as instruções detalhadas.
 
 ---
 
 # 📖 Changelog
-  Aqui sempre estarão as changelogs mais recentes. [Dê uma olhada!](.github/Matrix-Link/CHANGELOG.md)
+Aqui sempre estarão as changelogs mais recentes. [Dê uma olhada!](.github/Matrix-Link/CHANGELOG.md)
+
+# 📝 Contribuição
+Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
