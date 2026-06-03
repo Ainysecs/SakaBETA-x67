@@ -51,17 +51,23 @@ Siga estes passos para tornar seu servidor acessível de qualquer lugar do mundo
 **Passo 1: Instalação**
 Acesse [ngrok.com](https://ngrok.com/), crie uma conta gratuita, faça o download para o seu sistema operacional e extraia o arquivo baixado.
 
-**Passo 2: Autenticação (Apenas na primeira vez)**
+**Passo 2: Autenticação (Apenas na primeira vez)** 
 Copie o seu *Auth Token* no painel principal do site do Ngrok. Abra o terminal na pasta onde o Ngrok foi extraído e execute:
-`ngrok config add-authtoken SEU_TOKEN_DE_AUTENTICACAO_AQUI`
+```bash
+ngrok config add-authtoken TOKEN
+```
 
-**Passo 3: Iniciar o Matrix Central Hub**
+**Passo 3: Iniciar o Matrix Central Hub** 
 Execute o servidor para abrir a porta local:
-`python3 matrix-server.py`
+```bash
+python3 matrix-server.py
+```
 
-**Passo 4: Ativar o Túnel do Ngrok**
+**Passo 4: Ativar o Túnel do Ngrok** 
 Em uma **nova janela de terminal** (mantendo o servidor rodando na anterior), inicie o redirecionamento TCP:
-`ngrok tcp 5555`
+```bash
+ngrok tcp 5555
+```
 
 **Passo 5: Compartilhar o Link Público**
 A tela do Ngrok exibirá o status. Localize a linha **Forwarding** (ex: `tcp://0.tcp.ngrok.io:12345 -> localhost:5555`). 
