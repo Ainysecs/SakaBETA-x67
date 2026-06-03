@@ -54,7 +54,7 @@ Siga estes passos para tornar seu servidor acessível de qualquer lugar do mundo
 **Passo 2: Autenticação (Apenas na primeira vez):** 
 - Copie o seu *Auth Token* no painel principal do site do Ngrok. Abra o terminal na pasta onde o Ngrok foi extraído e execute:
 ```bash
-ngrok config add-authtoken TOKEN
+ngrok config add-authtoken [TOKEN]
 ```
 
 **Passo 3: Iniciar o Matrix Central Hub:** 
