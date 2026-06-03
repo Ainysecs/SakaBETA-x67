@@ -53,7 +53,10 @@ ipconfig
 ip a
 ```
 
-*(Se o comando falhar, utilize `ifconfig`).* 
+*Se o comando falhar, utilize:
+```bash
+ifconfig
+```
 > Procure pela sua interface de rede ativa (geralmente `en`, `eth` ou `wlan`). O IP estará listado ao lado de `inet` (ex: `inet 192.168.1.50`). Ignore o IP `127.0.0.1` (loopback), pois ele serve apenas para testes internos na sua própria máquina.
 
 ### Fluxo de Conexão (Rede Local)
