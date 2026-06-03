@@ -91,7 +91,7 @@ python3 saka.py
 
 ---
 
-# 📖 Changelog (v2.0)
+# 📖 Changelog
   Aqui sempre estarão as changelogs mais recentes. [Dê uma olhada!](CHANGELOG.md)
 
 ---
