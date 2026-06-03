@@ -21,8 +21,6 @@ ip a
 ```
    Procure pela sua interface de rede activa (geralmente começa com `en`, `eth` ou `wlan`). O resultado será parecido com este:
 ```text
-===========> [EXEMPLO LINUX/MACOS] <===========
-
 enp2s0f1: flags=4163<UP,BROADCAST,RUNNING,MULTICAST>  mtu 1500
     *** inet xx.xx.xx.xx *** netmask 255.255.255.0  broadcast 192.168.1.255
         inet6 fe80::aaaa:bbbb:cccc:dddd  prefixlen 64  scopeid 0x20<link>
@@ -35,9 +33,6 @@ lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
 #### 🪟 No Windows (ipconfig)
   Procure por "Adaptador Rede Sem Fio Wi-Fi" ou "Adaptador Ethernet":
 ```text
-===========> [EXEMPLO WINDOWS] <===========
-
-Adaptador de Rede Sem Fio Wi-Fi:
    Sufixo DNS específico de conexão. . . . . . . :
    *** Endereço IPv4. . . . . . . . . . . . . . . : xx.xx.xx.xx ***
    Máscara de Sub-rede . . . . . . . . . . . . . : 255.255.255.0
@@ -54,7 +49,7 @@ Adaptador de Rede Sem Fio Wi-Fi:
    * Abra outro terminal e execute: python client.py
    * Quando o cliente pedir o IP, digite: 127.0.0.1
 
-# 👥 Conversando com um Amigo (Na mesma rede)
+## 👥 Conversando com um Amigo (Na mesma rede)
 ```text
 ===========================================================
   [PASSO 1: O HOSPEDEIRO]      |  [PASSO 2: O CONVIDADO]
@@ -66,6 +61,6 @@ Adaptador de Rede Sem Fio Wi-Fi:
   3. Passa o IP para o amigo   |     quando o terminal pedir
 ```
 
-# ⚠️ Resolução de Problemas (Se não conectar)
-     Firewall: O Firewall do Windows ou Linux pode bloquear a porta 5555. Se der erro de conexão, tente desativar temporariamente o firewall ou permitir o Python nas conexões de entrada.
-     Redes Isoladas: Algumas redes Wi-Fi públicas ou corporativas (como de universidades) bloqueiam a comunicação direta entre computadores. O chat funciona melhor em redes domésticas.
+### ⚠️ Resolução de Problemas (Se não conectar)
+  * Firewall: O Firewall do Windows ou Linux pode bloquear a porta 5555. Se der erro de conexão, tente desativar temporariamente o firewall ou permitir o Python nas conexões de entrada.
+  * Redes Isoladas: Algumas redes Wi-Fi públicas ou corporativas (como de universidades) bloqueiam a comunicação direta entre computadores. O chat funciona melhor em redes domésticas.
