@@ -13,6 +13,12 @@
   Abra o terminal do seu sistema operacional e rode o comando correspondente:
 
 ### 🐧 No Linux / 🍏 No macOS (`ifconfig` ou `ip a`)
+```bash
+ifconfig
+```
+```bash
+ip a
+```
   Procure pela sua interface de rede activa (geralmente começa com `en`, `eth` ou `wlan`). O resultado será parecido com este:
 ```text
 ===========> [EXEMPLO LINUX/MACOS] <===========
@@ -51,6 +57,7 @@ Adaptador de Rede Sem Fio Wi-Fi:
 ```
 
 👥 Conversando com um Amigo (Na mesma rede)
+```text
 ===========================================================
   [PASSO 1: O HOSPEDEIRO]      |  [PASSO 2: O CONVIDADO]
 ===========================================================
@@ -59,6 +66,7 @@ Adaptador de Rede Sem Fio Wi-Fi:
   1. Roda: python server.py    |  1. Roda: python client.py
   2. Pega o seu IP local       |  2. Digita o IP do amigo
   3. Passa o IP para o amigo   |     quando o terminal pedir
+```
 
 #⚠️ Resolução de Problemas (Se não conectar)
     Firewall: O Firewall do Windows ou Linux pode bloquear a porta 5555. Se der erro de conexão, tente desativar temporariamente o firewall ou permitir o Python nas conexões de entrada.
