@@ -103,10 +103,10 @@ ngrok tcp [Porta]
 
 > ⚠️ **Aviso Crítico:** Em contas gratuitas, toda vez que você reinicia o Ngrok, os números da porta final mudam. É necessário enviar o link atualizado para o grupo.
 
-### 👥 Parte 2: Para os Clientes (Pessoas entrando no chat)
+### 👥 Parte 2: Para os Convidados (Pessoas entrando no chat)
 O processo para quem vai apenas se conectar é imediato. **Não é necessário instalar o Ngrok.**
 
-**Passo 1: Executar o Cliente**
+**Passo 1: Executar o Cliente (app)**
 - Abra o terminal na pasta do projeto e inicie o chat:
 ```bash
 python matrix-client.py
