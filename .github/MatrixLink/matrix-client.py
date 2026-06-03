@@ -4,60 +4,129 @@ import sys
 import os
 import json
 import time
+import base64
+import hashlib
 from datetime import datetime
-from typing import Tuple
+from typing import Tuple, Set, List
 
-BUFFER_SIZE = 2048
+# --- CONFIGURATIONS ---
+BUFFER_SIZE = 4096
 ENCODING = 'utf-8'
 DEFAULT_PORT = 5555
 
-C_USER = '\033[92m'     # Verde
-C_FRIEND = '\033[96m'   # Ciano
-C_SYS = '\033[93m'      # Amarelo
-C_PANIC = '\033[97m'    # Branco
-C_RESET = '\033[0m'     # Reset
+# --- ANSI COLORS ---
+class Color:
+    USER = '\033[92m'    # Green
+    FRIEND = '\033[96m'  # Cyan
+    SYS = '\033[93m'     # Yellow
+    PANIC = '\033[97m'   # White
+    DANGER = '\033[91m'  # Red
+    RESET = '\033[0m'    # Reset
 
+# --- NATIVE ENCRYPTION (No Pip Required) ---
+class NativeCipher:
+    """
+    Implements a fast RC4 Stream Cipher wrapped in Base64.
+    Disclaimer: For educational/discreet purposes. Not military-grade AES.
+    """
+    @staticmethod
+    def _rc4(data: bytes, key: bytes) -> bytes:
+        S = list(range(256))
+        j = 0
+        out = bytearray()
+        
+        # Key-Scheduling Algorithm (KSA)
+        for i in range(256):
+            j = (j + S[i] + key[i % len(key)]) % 256
+            S[i], S[j] = S[j], S[i]
+            
+        # Pseudo-Random Generation Algorithm (PRGA)
+        i = j = 0
+        for char in data:
+            i = (i + 1) % 256
+            j = (j + S[i]) % 256
+            S[i], S[j] = S[j], S[i]
+            out.append(char ^ S[(S[i] + S[j]) % 256])
+            
+        return bytes(out)
+
+    @classmethod
+    def encrypt(cls, text: str, password: str) -> str:
+        if not password: return text
+        key = hashlib.sha256(password.encode(ENCODING)).digest()
+        encrypted_bytes = cls._rc4(text.encode(ENCODING), key)
+        return base64.b64encode(encrypted_bytes).decode(ENCODING)
+
+    @classmethod
+    def decrypt(cls, b64_text: str, password: str) -> str:
+        if not password: return b64_text
+        try:
+            key = hashlib.sha256(password.encode(ENCODING)).digest()
+            encrypted_bytes = base64.b64decode(b64_text)
+            return cls._rc4(encrypted_bytes, key).decode(ENCODING)
+        except Exception:
+            return "🔐 [Encrypted Message - Unreadable/Wrong Key]"
+
+
+# --- CLIENT KERNEL ---
 class ChatClient:
-    """Cliente de chat TCP clandestino, anti-professor e otimizado com comandos internos."""
+    """Professional TCP Chat Client with E2EE, local tracking and stealth features."""
 
-    def __init__(self, host: str, username: str, port: int = DEFAULT_PORT):
+    def __init__(self, host: str, port: int, username: str, secret_key: str):
         self.server_address: Tuple[str, int] = (host, port)
-        self.username = username
+        self.username: str = username
+        self.secret_key: str = secret_key
         self.client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.is_running = False
-        self.local_history: list[str] = []
+        
+        self.is_running: bool = False
+        self.local_history: List[str] = []
+        self.active_users: Set[str] = set()
 
-    def limpar_tela(self) -> None:
-        """Limpa o terminal rapidamente."""
+    @staticmethod
+    def clear_screen() -> None:
+        """Clears the terminal output across OS."""
         os.system('cls' if os.name == 'nt' else 'clear')
 
-    def acionar_panic_button(self) -> None:
-        """Limpa a tela e injeta uma tela de carregamento falsa do sistema para enganar curiosos."""
-        self.limpar_tela()
-        print(f"{C_PANIC}Microsoft Windows [Versão 10.0.19045]")
-        print("(c) Microsoft Corporation. Todos os direitos reservados.\n")
+    def trigger_panic_button(self) -> None:
+        """Fakes a system update to disguise the terminal."""
+        self.clear_screen()
+        print(f"{Color.PANIC}Microsoft Windows [Version 10.0.19045]")
+        print("(c) Microsoft Corporation. All rights reserved.\n")
         print("C:\\Windows\\system32> chkdsk /f /r")
-        print("O tipo do sistema de arquivos é NTFS.")
-        print("Desmontando volume para varredura de clusters danificados...")
-        print("Estágio 1: Examinando a estrutura básica do sistema de arquivos... 27% concluído.")
+        print("The type of the file system is NTFS.")
+        print("Unmounting volume for bad cluster scan...")
+        print("Stage 1: Examining basic file system structure... 27% complete.")
 
-    def exibir_ajuda(self) -> None:
-        """Exibe o manual secreto de comandos locais."""
-        print(f"\n{C_SYS}═══ COMANDOS OCULTOS DA MATRIX ═══{C_RESET}")
-        print(f"{C_USER}/limpar{C_RESET}    -> Limpa o histórico visual da tela.")
-        print(f"{C_USER}/panic{C_RESET}     -> Ativa o disfarce de prompt do Windows imediato.")
-        print(f"{C_USER}/historico{C_RESET} -> Reconstrói as últimas mensagens caso tenha limpado.")
-        print(f"{C_USER}/sair{C_RESET}      -> Desconecta do servidor de forma limpa.")
-        print(f"{C_SYS}══════════════════════════════════{C_RESET}\n")
+    def display_help(self) -> None:
+        """Shows the secret command manual."""
+        print(f"\n{Color.SYS}═══ HIDDEN TERMINAL COMMANDS ═══{Color.RESET}")
+        print(f"{Color.USER}/clear{Color.RESET}   -> Clears the visual chat history.")
+        print(f"{Color.USER}/panic{Color.RESET}   -> Instantly disguises as a Windows prompt.")
+        print(f"{Color.USER}/history{Color.RESET} -> Rebuilds the last 50 messages.")
+        print(f"{Color.USER}/info{Color.RESET}    -> Lists all active users detected in this session.")
+        print(f"{Color.USER}/quit{Color.RESET}    -> Disconnects gracefully.")
+        print(f"{Color.SYS}════════════════════════════════{Color.RESET}\n")
+
+    def display_info(self) -> None:
+        """Shows locally tracked users."""
+        print(f"\n{Color.SYS}👥 --- Network Intelligence ---{Color.RESET}")
+        print(f"Total Unique Nodes Detected: {len(self.active_users) + 1}")
+        print(f"[{self.username}] (You)")
+        for user in sorted(self.active_users):
+            print(f"[{user}]")
+        print(f"{Color.SYS}───────────────────────────────{Color.RESET}\n")
 
     def connect(self) -> None:
-        """Estabelece conexão com o servidor e inicia as threads."""
+        """Establishes connection and boots daemon threads."""
         try:
             self.client_socket.connect(self.server_address)
             self.is_running = True
-            self.limpar_tela()
-            print(f"{C_SYS}🤖 [MatrixLink]: Conexão estabelecida com {self.server_address[0]}!{C_RESET}")
-            print(f"{C_SYS}💡 Digite {C_USER}/help{C_SYS} para ver os comandos de camuflagem.{C_RESET}\n")
+            self.clear_screen()
+            
+            print(f"{Color.SYS}🤖 [Uplink Established]: Connected to {self.server_address[0]}:{self.server_address[1]}{Color.RESET}")
+            if self.secret_key:
+                print(f"{Color.DANGER}🔒 [Security]: End-to-End Encryption Enabled.{Color.RESET}")
+            print(f"{Color.SYS}💡 Type {Color.USER}/help{Color.SYS} for stealth commands.{Color.RESET}\n")
 
             receive_thread = threading.Thread(target=self._receive_messages, daemon=True)
             receive_thread.start()
@@ -65,16 +134,14 @@ class ChatClient:
             self._handle_user_input()
 
         except ConnectionRefusedError:
-            print(f"\n{C_SYS}❌ [Erro]: Servidor offline ou porta fechada pelo firewall.{C_RESET}")
-        except socket.gaierror:
-            print(f"\n{C_SYS}❌ [Erro]: O endereço de IP ou Link fornecido é inválido.{C_RESET}")
+            print(f"\n{Color.DANGER}❌ [Network Error]: Server offline or blocked by firewall.{Color.RESET}")
         except Exception as e:
-            print(f"\n{C_SYS}❌ [Erro]: Falha crítica: {e}{C_RESET}")
+            print(f"\n{Color.DANGER}❌ [Critical Error]: {e}{Color.RESET}")
         finally:
             self.disconnect()
 
     def _receive_messages(self) -> None:
-        """Escuta mensagens do servidor continuamente sem quebrar a digitação do usuário."""
+        """Listens for incoming payloads and decrypts them silently."""
         buffer = ""
 
         while self.is_running:
@@ -82,7 +149,7 @@ class ChatClient:
                 raw_data = self.client_socket.recv(BUFFER_SIZE).decode(ENCODING)
 
                 if not raw_data:
-                    print(f"\n{C_SYS}⚠️ [Sistema]: O servidor central encerrou a sessão.{C_RESET}")
+                    print(f"\n{Color.SYS}⚠️ [System]: Server terminated the connection.{Color.RESET}")
                     self.is_running = False
                     break
 
@@ -94,87 +161,105 @@ class ChatClient:
                         continue
 
                     try:
-                        pacote = json.loads(linha)
-                        amigo_nome = pacote.get("user", "Desconhecido")
-                        mensagem = pacote.get("msg", "")
-                        hora = datetime.now().strftime("%H:%M")
+                        packet = json.loads(linha)
+                        friend_name = packet.get("user", "Unknown")
+                        encrypted_msg = packet.get("msg", "")
+                        
+                        # Add to local tracker
+                        if friend_name != self.username and friend_name != "Unknown":
+                            self.active_users.add(friend_name)
 
-                        if amigo_nome == self.username:
+                        # Filter self echo if server relays everything
+                        if friend_name == self.username:
                             continue
 
-                        mensagem_formatada = f"{C_FRIEND}[{hora}] {amigo_nome}:{C_RESET} {mensagem}"
-                        self.local_history.append(mensagem_formatada)
+                        # Decrypt
+                        decrypted_msg = NativeCipher.decrypt(encrypted_msg, self.secret_key)
+                        timestamp = datetime.now().strftime("%H:%M")
+
+                        formatted_msg = f"{Color.FRIEND}[{timestamp}] {friend_name}:{Color.RESET} {decrypted_msg}"
+                        self.local_history.append(formatted_msg)
 
                     except json.JSONDecodeError:
-                        mensagem_formatada = f"{C_SYS}>> {linha}{C_RESET}"
-                        self.local_history.append(mensagem_formatada)
+                        formatted_msg = f"{Color.SYS}>> {linha}{Color.RESET}"
+                        self.local_history.append(formatted_msg)
 
+                    # Keep history concise
                     if len(self.local_history) > 50:
                         self.local_history.pop(0)
 
-                    prompt_atual = f"{C_USER}[{self.username}]:{C_RESET} "
-                    sys.stdout.write(f"\r\033[K{mensagem_formatada}\n")
-                    sys.stdout.write(prompt_atual)
+                    # Dynamic prompt rendering (avoids input overlapping)
+                    current_prompt = f"{Color.USER}[{self.username}]:{Color.RESET} "
+                    sys.stdout.write(f"\r\033[K{formatted_msg}\n")
+                    sys.stdout.write(current_prompt)
                     sys.stdout.flush()
 
             except (ConnectionResetError, ConnectionAbortedError):
-                print(f"\n{C_SYS}❌ [Sistema]: Link de comunicação perdido com o servidor.{C_RESET}")
+                print(f"\n{Color.DANGER}❌ [System]: Link connection lost.{Color.RESET}")
                 self.is_running = False
                 break
             except OSError:
                 break
 
     def _handle_user_input(self) -> None:
-        """Captura as mensagens do terminal, gerencia comandos locais e envia JSON estruturado."""
+        """Captures input, checks local commands, and transmits encrypted payload."""
         while self.is_running:
             try:
-                prompt_atual = f"{C_USER}[{self.username}]:{C_RESET} "
-                sys.stdout.write(prompt_atual)
+                current_prompt = f"{Color.USER}[{self.username}]:{Color.RESET} "
+                sys.stdout.write(current_prompt)
                 sys.stdout.flush()
                 
-                mensagem = input().strip()
+                message = input().strip()
 
-                if not mensagem:
+                if not message:
                     continue
                 
-                comando_check = mensagem.lower()
+                cmd_check = message.lower()
 
-                if comando_check == '/sair':
+                # --- LOCAL COMMAND ROUTER ---
+                if cmd_check in ('/quit', '/exit'):
                     self.is_running = False
                     break
-                elif comando_check == '/limpar':
-                    self.limpar_tela()
+                elif cmd_check == '/clear':
+                    self.clear_screen()
                     continue
-                elif comando_check == '/help':
-                    self.exibir_ajuda()
+                elif cmd_check == '/help':
+                    self.display_help()
                     continue
-                elif comando_check == '/panic':
-                    self.acionar_panic_button()
+                elif cmd_check == '/panic':
+                    self.trigger_panic_button()
                     continue
-                elif comando_check == '/historico':
-                    self.limpar_tela()
-                    print(f"{C_SYS}📜 --- Histórico Recuperado da Sessão ---{C_RESET}")
+                elif cmd_check == '/info':
+                    self.display_info()
+                    continue
+                elif cmd_check == '/history':
+                    self.clear_screen()
+                    print(f"{Color.SYS}📜 --- Session History Recovered ---{Color.RESET}")
                     for msg in self.local_history:
                         print(msg)
-                    print(f"{C_SYS}─────────────────────────────────────────{C_RESET}\n")
+                    print(f"{Color.SYS}────────────────────────────────────{Color.RESET}\n")
                     continue
 
-                hora = datetime.now().strftime("%H:%M")
-                sys.stdout.write(f"\033[F\r\033[K{C_USER}[{hora}] Você:{C_RESET} {mensagem}\n")
+                # --- MESSAGE TRANSMISSION ---
+                timestamp = datetime.now().strftime("%H:%M")
+                sys.stdout.write(f"\033[F\r\033[K{Color.USER}[{timestamp}] You:{Color.RESET} {message}\n")
 
-                pacote = json.dumps({"user": self.username, "msg": mensagem}) + "\n"
-                self.client_socket.send(pacote.encode(ENCODING))
+                # Encrypt only the message body, not the JSON structure, so server can route it.
+                encrypted_body = NativeCipher.encrypt(message, self.secret_key)
+                payload = json.dumps({"user": self.username, "msg": encrypted_body}) + "\n"
+                
+                self.client_socket.send(payload.encode(ENCODING))
 
             except KeyboardInterrupt:
-                print(f"\n{C_SYS}🛑 [Sistema]: Desconexão via atalho físico. Saindo...{C_RESET}")
+                print(f"\n{Color.DANGER}🛑 [System]: Manual physical override. Exiting...{Color.RESET}")
                 self.is_running = False
                 break
             except Exception as e:
-                print(f"\n{C_SYS}❌ [Erro]: Falha ao processar comando de rede: {e}{C_RESET}")
+                print(f"\n{Color.DANGER}❌ [Error]: Failed to process uplink command: {e}{Color.RESET}")
                 break
 
     def disconnect(self) -> None:
-        """Fecha os canais de sockets e encerra o processo de forma silenciosa."""
+        """Quietly shuts down socket channels."""
         self.is_running = False
         try:
             self.client_socket.close()
@@ -182,32 +267,48 @@ class ChatClient:
             pass
         sys.exit(0)
 
-if __name__ == "__main__":
-    os.system('cls' if os.name == 'nt' else 'clear')
-    print(f"{C_USER}========================================")
-    print(f"   🕶️  MATRIX-LINK CLIENT v2.0  ")
-    print(f"========================================{C_RESET}\n")
-    print(f"{C_SYS}💡 Dica Ngrok: Você pode colar o link inteiro (ex: 0.tcp.ngrok.io:12345){C_RESET}\n")
 
-    nome_usuario = input("Identificação no terminal (Apelido): ").strip()
-    if not nome_usuario:
-        nome_usuario = "Anon_" + str(int(time.time()))[-4:]
+# --- BOOTSTRAP ---
+if __name__ == "__main__":
+    ChatClient.clear_screen()
+    print(f"{Color.USER}========================================")
+    print(f"    🕶️  MATRIX-LINK CLIENT PRO  ")
+    print(f"========================================{Color.RESET}\n")
+    
+    print(f"{Color.SYS}=== TUNNEL CONNECTION GUIDE (Ngrok) ===")
+    print(f"1. Host runs Ngrok on port: {Color.PANIC}ngrok tcp 5555{Color.SYS}")
+    print(f"2. Ngrok creates a tunnel link: {Color.PANIC}0.tcp.ngrok.io:12345{Color.SYS}")
+    print(f"3. Paste the entire link below when asked.")
+    print(f"======================================={Color.RESET}\n")
+
+    user_alias = input("Terminal ID (Username): ").strip()
+    if not user_alias:
+        user_alias = "Anon_" + str(int(time.time()))[-4:]
         
-    ip_input = input("IP ou Link do Host (Enter para Localhost): ").strip()
+    host_input = input("Host IP/Link (Press Enter for Localhost): ").strip()
     
-    if ":" in ip_input:
-        # Se o usuário colou um link com porta (ex: 4.tcp.ngrok.io:15555)
+    # Password prompt for E2EE
+    print(f"\n{Color.SYS}Leave blank for unencrypted public chat.{Color.RESET}")
+    encryption_key = input("Encryption Key (Room Password): ").strip()
+    
+    # Target Parsing
+    if ":" in host_input:
         try:
-            ip_destino, port_str = ip_input.split(":", 1)
-            porta_destino = int(port_str)
+            target_ip, port_str = host_input.split(":", 1)
+            target_port = int(port_str)
         except ValueError:
-            print(f"{C_SYS}⚠️ Link malformado, caindo para o padrão.{C_RESET}")
-            ip_destino = "127.0.0.1"
-            porta_destino = DEFAULT_PORT
+            print(f"{Color.DANGER}⚠️ Malformed link, defaulting to Localhost.{Color.RESET}")
+            target_ip = "127.0.0.1"
+            target_port = DEFAULT_PORT
     else:
-        ip_destino = ip_input if ip_input else "127.0.0.1"
-        port_input = input("Porta de Escuta (Enter para 5555): ").strip()
-        porta_destino = int(port_input) if port_input.isdigit() else DEFAULT_PORT
+        target_ip = host_input if host_input else "127.0.0.1"
+        port_input = input(f"Target Port (Press Enter for {DEFAULT_PORT}): ").strip()
+        target_port = int(port_input) if port_input.isdigit() else DEFAULT_PORT
     
-    cliente = ChatClient(host=ip_destino, username=nome_usuario, port=porta_destino)
-    cliente.connect()
+    client = ChatClient(
+        host=target_ip, 
+        port=target_port, 
+        username=user_alias, 
+        secret_key=encryption_key
+    )
+    client.connect()
