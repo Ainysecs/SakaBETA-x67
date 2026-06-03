@@ -67,7 +67,6 @@ Comandos nativos no prompt do servidor para neutralização de nós indesejados 
 </details>
 
 
----
 
 
 <details>
@@ -95,3 +94,7 @@ Primeira interação funcional do módulo de comunicação de emergência. A arq
 - **Interface Estática:** Terminal monocromático, dependente apenas de formatação de string no prompt.
 - **Conflito de Buffer de Tela:** A recepção assíncrona de pacotes desenha por cima da string `[Você]: ` no cliente, o que pode causar sobreposição visual temporária se o usuário estiver digitando simultaneamente.
 </details>
+
+
+
+
