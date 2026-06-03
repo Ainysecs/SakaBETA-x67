@@ -1,4 +1,4 @@
-# 🌐 Matrix-Link: Documentação Oficial e Guia de Uso
+# 🌐 Matrix-Link: Documentação e Guia de Uso
 
 Este documento detalha os procedimentos de infraestrutura de rede necessários para rodar o chat **Matrix-Link**. O sistema suporta desde testes isolados na própria máquina até comunicação global criptografada via internet.
 
