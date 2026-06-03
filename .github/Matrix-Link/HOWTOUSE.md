@@ -18,7 +18,7 @@ O projeto é dividido em três módulos independentes. Eles foram desenhados par
 
 ### 🛑 1. Módulo Legacy
 * **O que é:** A versão mais crua, rústica e minimalista do sistema.
-* **Propósito:** Garantir a comunicação no pior cenário possível. Ele abre um canal P2P direto ou um Hub extremamente simples usando criptografia básica por XOR.
+* **Propósito:** Garantir a comunicação no pior cenário possível. Ele abre um canal P2P direto extremamente simples usando criptografia básica por XOR.
 * **Quando usar:** Quando o tempo é escasso e você precisa colocar duas ou mais máquinas para conversar em 30 segundos, sem se importar com logs avançados, salas ou firulas visuais. É o plano de contingência definitivo: se o Python estiver instalado, ele vai rodar.
 
 ### 🛡️ 2. Módulo Advanced
