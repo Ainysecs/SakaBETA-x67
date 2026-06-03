@@ -19,7 +19,7 @@ A formatação deste documento baseia-se no padrão da indústria [Keep a Change
 ---
 
 <details>
-<summary><strong>Expandir: Módulo Advanced (v1.1.0)</strong></summary>
+<summary><strong>Expandir: Módulo Advanced (v1.1)</strong></summary>
 
 ## [1.1] - 2026/06
 
@@ -54,7 +54,7 @@ A formatação deste documento baseia-se no padrão da indústria [Keep a Change
 ---
 
 <details>
-<summary><strong>Expandir: Módulo Legacy (v1.0.0)</strong></summary>
+<summary><strong>Expandir: Módulo Legacy (v1.0)</strong></summary>
 
 ## [1.0] - 2026/06
 
