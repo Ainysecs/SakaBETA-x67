@@ -12,7 +12,7 @@
 ## 1. Descobrindo seu IP (No Terminal)
   Abra o terminal do seu sistema operacional e rode o comando correspondente:
 
-### 🐧 No Linux / 🍏 No macOS (`ifconfig` ou `ip a`)
+### 🐧 No Linux / 🍏 No macOS
 ```bash
 ifconfig
 ```
