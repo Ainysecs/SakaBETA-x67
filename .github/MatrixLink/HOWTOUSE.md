@@ -32,7 +32,7 @@ lo: flags=73<UP,LOOPBACK,RUNNING>  mtu 65536
         inet 127.0.0.1  netmask 255.0.0.0
 ```
 
-####🪟 No Windows (ipconfig)
+#### 🪟 No Windows (ipconfig)
   Procure por "Adaptador Rede Sem Fio Wi-Fi" ou "Adaptador Ethernet":
 ```text
 ===========> [EXEMPLO WINDOWS] <===========
@@ -49,14 +49,12 @@ Adaptador de Rede Sem Fio Wi-Fi:
 2. Como iniciar o Chat (S.E.T.U.P.)
    Para a comunicação funcionar, um computador deve agir como o Servidor (quem abre a sala) e o outro como o Cliente (quem entra na sala).
 
-#####🏠 Testando sozinho (Na mesma máquina)
-```text
+##### 🏠 Testando sozinho (Na mesma máquina)
    * Abra um terminal e execute: python server.py
    * Abra outro terminal e execute: python client.py
    * Quando o cliente pedir o IP, digite: 127.0.0.1
-```
 
-👥 Conversando com um Amigo (Na mesma rede)
+# 👥 Conversando com um Amigo (Na mesma rede)
 ```text
 ===========================================================
   [PASSO 1: O HOSPEDEIRO]      |  [PASSO 2: O CONVIDADO]
