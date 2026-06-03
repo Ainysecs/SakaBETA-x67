@@ -31,9 +31,9 @@ Se os computadores estiverem na mesma rede Wi-Fi ou roteador, o Hospedeiro preci
 
 | Papel | Ação 1: Inicialização | Ação 2: Conexão |
 | :--- | :--- | :--- |
-| **Hospedeiro (Servidor)** | Executa `python server.py` | Informa seu **IP Local** descoberto acima aos amigos. |
-| **Convidado (Cliente)** | Executa `python matrix_client.py` | Digita o **IP Local** do amigo quando o terminal pedir. |
-| **Teste Solitário (Você com você)** | Executa `python server.py` em um terminal | Abre outro terminal, roda o cliente e digita `127.0.0.1` (IP de loopback). |
+| **Hospedeiro (Servidor)** | Executa `python matrix-server.py` | Informa seu **IP Local** descoberto acima aos amigos. |
+| **Convidado (Cliente)** | Executa `python matrix-client.py` | Digita o **IP Local** do amigo quando o terminal pedir. |
+| **Teste Solitário (Você com você)** | Executa `python3 matrix-server.py` em um terminal | Abre outro terminal, roda o cliente e digita `127.0.0.1` (IP de loopback). |
 
 ---
 
