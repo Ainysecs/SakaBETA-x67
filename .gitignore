@@ -6,11 +6,13 @@ __pycache__/
 *.py[cod]
 *$py.class
 *.so
+.python-version
 
 # Ambientes Virtuais modernos
 .venv/
 venv/
 env/
+.env.local
 
 # Ferramentas de empacotamento e testes
 .pytest_cache/
