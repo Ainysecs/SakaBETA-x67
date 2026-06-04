@@ -2,7 +2,6 @@ discord.py
 python-dotenv
 pyyaml
 pynacl
-davey
 uvloop
 aiohttp
 google-auth
