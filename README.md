@@ -18,41 +18,41 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
-| `/sync` | Sincronização e limpeza do cache. | `⚡ Hybrid` |
-| `/reload` | Recarrega módulos (Cogs). | `⚡ Hybrid` |
-| `/cogs` | Monitoramento dos módulos. | `⚡ Hybrid` |
-| `/stats` | Performance e uptime. | `⚡ Hybrid` |
+| `/sync` | Sincronização e limpeza do cache. | `⚡ Hybrido` |
+| `/reload` | Recarrega módulos (Cogs). | `⚡ Hybrido` |
+| `/cogs` | Monitoramento dos módulos. | `⚡ Hybrido` |
+| `/stats` | Performance e uptime. | `⚡ Hybrido` |
 
 ### 🛡️ Moderação (Servidor)
 *Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura, agilizando as tarefas diárias de moderação.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
-| `/clear` | Limpeza de histórico. | `Slash Only` |
-| `/member` | Gestão de membros (list, add, remove, edit). | `Slash Only` |
+| `/clear` | Limpeza de histórico. | `Apenas Slash` |
+| `/member` | Gestão de membros (list, add, remove, edit). | `Apenas Slash` |
 
 ### 🧩 Extras & Utilidades
 *Sistemas auxiliares, integrações de APIs externas e painéis interativos criados para facilitar o suporte e o dia a dia dos membros.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
-| `/help` | Lista de comandos interativa. | `⚡ Hybrid` |
-| `/support` | Canal de atendimento (SAC). | `Slash Only` |
-| `/gcmd` | Comandos gerais/Painel fixo. | `Slash Only` |
-| `/rmural` | Remoção/gerenciamento de mural. | `Slash Only` |
+| `/help` | Lista de comandos interativa. | `⚡ Hybrido` |
+| `/support` | Canal de atendimento (SAC). | `Apenas Slash` |
+| `/gcmd` | Comandos gerais/Painel fixo. | `Apenas Slash` |
+| `/rmural` | Remoção/gerenciamento de mural. | `Apenas Slash` |
 
 ### 🌐 Área Pública (Comunitários)
 *Recursos interativos e de entretenimento focados no utilizador final.*
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
-| `/ai` | Interação com IA (texto/imagem). | `⚡ Hybrid` |
+| `/ai` | Interação com IA (texto/imagem). | `⚡ Hybrido` |
 
 ---
 
 > ℹ️ **Nota de Compatibilidade:** 
-> - Comandos marcados com `⚡ Hybrid` aceitam prefixo `!` e `slash (/)`. 
-> - Comandos marcados como `Slash Only` funcionam **exclusivamente** através de `slash (/)`.
+> - Comandos marcados com `⚡ Hybrido` aceitam prefixo `!` e `slash (/)`. 
+> - Comandos marcados como `Apenas Slash` funcionam **exclusivamente** através de `slash (/)`.
 
 ---
 
