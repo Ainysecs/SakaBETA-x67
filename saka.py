@@ -56,7 +56,7 @@ class SakaBot(commands.Bot):
         logger.info(f"⚙️ Iniciando a Saka {self.versao} (CoreGear {self.versao_config})...")
 
         self.web_session = aiohttp.ClientSession()
-        logger.info("🌐 Sessão web (aiohttp) global iniciada.")
+        logger.info("🌐 Sessão web global iniciada.")
 
         async def bloquear_dms_prefixo(ctx: commands.Context) -> bool:
             return ctx.guild is not None
@@ -122,7 +122,7 @@ async def run_bot() -> None:
     if os.getenv("RENDER"):
         try:
             keep_alive()
-            logger.info("🌐 Ambiente de produção (Render) detectado. Keep_alive ativado.")
+            logger.info("🌐 Ambiente de produção detectado. Keep_alive ativado.")
         except Exception as e:
             logger.error("❌ Erro crítico ao iniciar o servidor keep_alive:", exc_info=e)
     else:
@@ -137,7 +137,6 @@ async def run_bot() -> None:
 
     async with bot:
         await bot.start(token)
-
 
 def main() -> None:
     if sys.platform != 'win32':
