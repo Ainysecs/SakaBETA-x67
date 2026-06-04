@@ -7,7 +7,7 @@ from typing import Any
 
 logger = logging.getLogger('saka.keep_alive')
 
-RAW_RESPONSE_MESSAGE: str = "Saka is alive! 💅✨"
+RAW_RESPONSE_MESSAGE: str = "A Saka está respirando sem aparelhos! 💅✨"
 ENCODING: str = "utf-8"
 
 RESPONSE_BYTES: bytes = RAW_RESPONSE_MESSAGE.encode(ENCODING)
