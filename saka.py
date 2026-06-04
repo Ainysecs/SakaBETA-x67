@@ -103,7 +103,7 @@ class SakaBot(commands.Bot):
         if "uvloop" in loop_name.lower():
             logger.info("⚡ Bot rodando com uvloop! Máxima performance ativada.")
 
-        logger.info(f"🚀 {self.user.name} ({self.versao}) is now ONLINE! 💅")
+        logger.info(f"🚀 {self.user.name} ({self.versao}) está ONLINE! 💅")
 
         texto_status = self.config.get("config_geral.status_texto", f"Julgando plebeus na {self.versao} 💅")
         atividade = discord.Game(name=texto_status)
