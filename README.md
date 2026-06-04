@@ -73,9 +73,9 @@ pip install -r requirements.txt
 
 3. Configure as credenciais (.env): 
    
-Crie uma cópia do arquivo `.env.example` (localizado dentro da pasta `config`), remova o .example do nome e mova-o para a raiz do projeto.
+   Crie uma cópia do arquivo `.env.example` (localizado dentro da pasta `config`), remova o .example do nome e mova-o para a raiz do projeto.
 
-Se preferir fazer isso rapidamente pelo terminal, execute:
+   Se preferir fazer isso rapidamente pelo terminal, execute:
 ```bash
 cp config/.env.example .env
 ```
