@@ -1,15 +1,12 @@
+import copy
 import json
 import logging
 import re
-import copy
+import tomllib 
 from pathlib import Path
 from typing import Any
-import yaml
 
-try:
-    import tomllib
-except ImportError:
-    tomllib = None
+import yaml
 
 try:
     import tomli_w
@@ -19,8 +16,6 @@ except ImportError:
 logger = logging.getLogger('saka.config')
 
 class BotConfig:
-    """Carregador dinâmico, seguro e gerenciador de estado para configurações (Versão 3.0 - Dot Notation)."""
-
     def __init__(self, config_path: str | Path | None = None) -> None:
         current_dir = Path(__file__).resolve().parent
 
@@ -30,9 +25,7 @@ class BotConfig:
         self._exclude_prefixes = (".", "secret", "credential") 
         self._exclude_dirs = {".git", ".venv", "__pycache__", "venv", "env"}
 
-        # Agora os dados formam uma árvore complexa (dicionários dentro de dicionários)
         self._data: dict[str, Any] = {}
-        # O file_map guarda o caminho de notação de ponto até o arquivo base (ex: "locales.pt_br.admin.reload")
         self._file_map: dict[str, Path] = {} 
 
         if not self._config_dir.exists() or not self._config_dir.is_dir():
@@ -42,13 +35,9 @@ class BotConfig:
         self._load_all_configs()
 
     # =================================================================
-    # ACESSO E LEITURA (Dot Notation)
+    #                        ACESSO E LEITURA
     # =================================================================
     def get(self, dot_path: str, default: Any = None) -> Any:
-        """
-        Busca um valor navegando pelas pastas e chaves usando pontos.
-        Ex: bot_config.get("locales.pt_br.admin.reload.all_success")
-        """
         keys = dot_path.split('.')
         current = self._data
 
@@ -60,23 +49,25 @@ class BotConfig:
 
         return copy.deepcopy(current) if isinstance(current, (dict, list, set)) else current
 
+    def get_all(self) -> dict[str, Any]:
+        return copy.deepcopy(self._data)
+
     def __getattr__(self, item: str) -> Any:
         if item in self._data:
             value = self._data[item]
             return copy.deepcopy(value) if isinstance(value, (dict, list, set)) else value
         raise AttributeError(f"Configuração raiz '{item}' não existe ou falhou ao carregar.")
 
-    def get_all(self) -> dict[str, Any]:
-        return copy.deepcopy(self._data)
+    def __getitem__(self, key: str) -> Any:
+        value = self.get(key)
+        if value is None:
+            raise KeyError(f"Chave de configuração '{key}' não encontrada.")
+        return value
 
     # =================================================================
-    # MODIFICAÇÃO E SALVAMENTO
+    #                   MODIFICAÇÃO E SALVAMENTO
     # =================================================================
     def set(self, dot_path: str, value: Any) -> None:
-        """
-        Atualiza o valor de uma configuração na memória criando o caminho se não existir.
-        Ex: bot_config.set("config_geral.prefixo", "!")
-        """
         keys = dot_path.split('.')
         current = self._data
 
@@ -87,13 +78,12 @@ class BotConfig:
 
         current[keys[-1]] = value
 
+    def __setitem__(self, key: str, value: Any) -> None:
+        self.set(key, value)
+
     def save(self, file_dot_path: str) -> bool:
-        """
-        Salva o arquivo inteiro no disco baseado na sua chave de arquivo.
-        Ex: bot_config.save("locales.pt_br.admin.reload")
-        """
         if file_dot_path not in self._file_map:
-            logger.error(f"❌ Não é possível salvar '{file_dot_path}'. O sistema não mapeou um arquivo para este caminho.")
+            logger.error(f"❌ Não é possível salvar '{file_dot_path}'. Caminho não mapeado no sistema.")
             return False
 
         file_path = self._file_map[file_dot_path]
@@ -117,7 +107,7 @@ class BotConfig:
                         f.write(str(data_to_save) + "\n")
             elif suffix == '.toml':
                 if tomli_w is None:
-                    logger.error(f"❌ Biblioteca 'tomli_w' ausente. Instale com 'pip install tomli-w' para salvar '.toml'.")
+                    logger.error("❌ 'tomli_w' ausente. Instale com 'pip install tomli-w' para salvar '.toml'.")
                     return False
                 with open(file_path, "wb") as f:
                     tomli_w.dump(data_to_save, f)
@@ -126,20 +116,19 @@ class BotConfig:
             return True
 
         except Exception as e:
-            logger.error(f"❌ Erro ao salvar {file_path.name}: {e}")
+            logger.error(f"❌ Erro ao salvar {file_path.name}: {e}", exc_info=True)
             return False
 
     def save_all(self) -> None:
-        """Salva todas as configurações mapeadas no disco."""
         logger.info("💾 Salvando todas as configurações no disco...")
         for key in self._file_map:
             self.save(key)
 
     # =================================================================
-    # MOTOR INTERNO DE VARREDURA
+    #                   MOTOR INTERNO DE VARREDURA
     # =================================================================
     def reload(self) -> None:
-        logger.info("🔄 Recarregando configurações do bot...")
+        logger.info("🔄 Recarregando configurações na memória...")
         self._data.clear()
         self._file_map.clear()
         self._load_all_configs()
@@ -153,7 +142,6 @@ class BotConfig:
         return base_name
 
     def _get_path_parts(self, file_path: Path) -> list[str]:
-        """Extrai as pastas e o nome do arquivo em uma lista limpa."""
         rel_path = file_path.relative_to(self._config_dir)
         parts = [self._sanitize_name(part) for part in rel_path.parent.parts]
         parts.append(self._sanitize_name(file_path.stem))
@@ -162,19 +150,18 @@ class BotConfig:
     def _load_all_configs(self) -> None:
         supported_extensions = {'.txt', '.json', '.yaml', '.yml', '.toml'}
 
-        for file_path in self._config_dir.rglob('*'):
-            if not file_path.is_file():
-                continue
+        for root, dirs, files in self._config_dir.walk():
+            dirs[:] = [d for d in dirs if d not in self._exclude_dirs and not d.startswith('.')]
 
-            if any(part in self._exclude_dirs for part in file_path.parts):
-                continue
+            for file_name in files:
+                if file_name in self._exclude_files or file_name.lower().startswith(self._exclude_prefixes):
+                    continue
+                
+                file_path = root / file_name
+                if file_path.suffix.lower() not in supported_extensions:
+                    continue
 
-            if file_path.name in self._exclude_files or file_path.name.lower().startswith(self._exclude_prefixes):
-                continue
-            if file_path.suffix.lower() not in supported_extensions:
-                continue
-
-            self._process_file(file_path)
+                self._process_file(file_path)
 
     def _process_file(self, file_path: Path) -> None:
         try:
@@ -193,17 +180,13 @@ class BotConfig:
             elif suffix in ('.yaml', '.yml'):
                 content_data = yaml.safe_load(raw_content)
             elif suffix == '.toml':
-                if tomllib is None:
-                    logger.error(f"❌ 'tomllib' ausente. Impossível ler {file_path.name}.")
-                    return
                 content_data = tomllib.loads(raw_content)
 
-            # Injeta os dados na árvore baseada no caminho de pastas
             parts = self._get_path_parts(file_path)
             dot_key = ".".join(parts)
 
             if dot_key in self._file_map:
-                logger.warning(f"⚠️ Conflito resolvido: '{dot_key}' já existe. '{file_path.name}' sobrescreveu os dados.")
+                logger.warning(f"⚠️ Conflito resolvido: '{dot_key}' sobrescreveu os dados de um arquivo anterior.")
 
             current = self._data
             for part in parts[:-1]:
@@ -214,13 +197,11 @@ class BotConfig:
             current[parts[-1]] = content_data
             self._file_map[dot_key] = file_path
 
-            logger.debug(f"✅ Carregado: {file_path.relative_to(self._config_dir)} -> {dot_key}")
-
         except UnicodeDecodeError:
             logger.error(f"❌ Erro de codificação (UTF-8 inválido) no arquivo: {file_path}")
         except (json.JSONDecodeError, yaml.YAMLError) as e:
             logger.error(f"❌ Erro de sintaxe no arquivo {file_path}: {e}")
         except Exception as e:
-            logger.error(f"❌ Erro crítico ao ler {file_path}: {e.__class__.__name__}: {e}")
+            logger.error(f"❌ Erro crítico ao ler {file_path}: {e}", exc_info=True)
 
 bot_config = BotConfig()
