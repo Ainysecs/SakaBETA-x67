@@ -73,6 +73,6 @@ Arquitetura Pro a ser definida.
 
 ### 🗑️ Obsoleto
 * **Sistema:** modelo de mensagens monolíticas (`[Nome]: Texto`).
-* **Sistema:** Limitação conceitual de ambiente sem isolamento (*Global Only*).
+* **Sistema:** Limitação conceitual de ambiente sem isolamento (*Apenas Global*).
 
 </details>
