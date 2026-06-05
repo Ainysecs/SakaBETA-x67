@@ -123,7 +123,7 @@ python matrix-client.py
 ---
 
 ## ❓ Problemas ou Dúvidas?
-Se você tiver dificuldades quanto ao uso do **Matrix-Lino**, consulte o [Guia de Resolução de Problemas](./TROUBLESHOOTING.md) para ver as instruções detalhadas.
+Se você tiver dificuldades quanto ao uso do **Matrix-Link**, consulte o [Guia de Resolução de Problemas](./TROUBLESHOOTING.md) para ver as instruções detalhadas.
 
 ---
 
