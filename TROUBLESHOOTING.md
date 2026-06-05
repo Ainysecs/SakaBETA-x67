@@ -1,4 +1,4 @@
-# ⚠️ Resolução de Problemas & Avisos Importantes (Saka Bot)
+# ⚠️ Resolução de Problemas & Avisos Importantes
 
 Este guia centraliza configurações avançadas, comportamentos de hospedagem e soluções rápidas para erros conhecidos.
 <div id="top"></div>
