@@ -1,4 +1,3 @@
-```markdown
 # 🤖 Saka Bot
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white) ![Python 3.14](https://img.shields.io/badge/python-3.14.3-blue.svg?style=for-the-badge&logo=python&logoColor=white)
 
