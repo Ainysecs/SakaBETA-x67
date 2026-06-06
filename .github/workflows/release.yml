@@ -1,0 +1,26 @@
+name: Criar Release Automática
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout do código
+        uses: actions/checkout@v4
+
+      - name: Criar GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: SakaBOT ${{ github.ref_name }}
+          body: "Atualização do SakaBOT para a versão ${{ github.ref_name }}."
+          draft: false
+          prerelease: false
+          
