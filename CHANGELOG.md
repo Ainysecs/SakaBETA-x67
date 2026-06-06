@@ -1,4 +1,5 @@
-# 🚀 SakaBOT v2.0 - A Grande Reformulação
+<details>
+<summary><strong>Expandir: 🚀 SakaBOT v2.0 - A Grande Reformulação</strong></summary>
 
 Esta versão traz uma reestruturação completa do projeto, focando em organização de código, performance do sistema de boot, transição completa para comandos modernos e facilidade de configuração. O projeto foi limpo, modularizado e preparado para produção.
 
@@ -23,4 +24,7 @@ Esta versão traz uma reestruturação completa do projeto, focando em organiza�
 * **`README.md`:** Totalmente corrigido, reescrito e modernizado com instruções claras de uso e visual atraente.
 * **`TROUBLESHOOTING.md`:** Nova documentação adicionada para servir como um dicionário prático de erros comuns, dicas de resolução de problemas e guia rápido para o usuário.
 
+</details>
+
 ---
+
