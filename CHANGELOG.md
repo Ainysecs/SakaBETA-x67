@@ -1,3 +1,12 @@
+---
+
+<details>
+<summary><strong>🚀 SakaBOT v3.0 </strong></summary>
+
+</details>
+
+---
+
 <details>
 <summary><strong>🚀 SakaBOT v2.0 - A Grande Reformulação</strong></summary>
 
