@@ -15,7 +15,7 @@ __pycache__/
 *.so
 .python-version
 
-# Ambientes Virtuais modernos
+# Ambientes Virtuais
 .venv/
 venv/
 env/
@@ -32,7 +32,7 @@ eggs/
 # ==============================================================================
 # 2. CONFIGURAÇÕES, CREDENCIAIS, BANCOS E LOGS
 # ==============================================================================
-# Arquivos de ambiente locais (Isso previne o vazamento do seu Token!)
+# Arquivos de ambiente locais
 .env
 .env.*
 
@@ -43,7 +43,7 @@ eggs/
 *.local.ini
 *.local.toml
 
-# Bancos de dados locais e logs (Garante que o Render suba um BD limpo)
+# Bancos de dados locais e logs
 *.db
 *.sqlite
 *.sqlite3
