@@ -1,7 +1,6 @@
 ---
 <details open>
 <summary><strong>🚀 SakaBOT v3.0 </strong></summary>
----
 
 abc
 
