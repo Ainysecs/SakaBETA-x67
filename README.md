@@ -82,6 +82,7 @@ docker compose up -d --build
 
 ```
 *O contêiner construirá a imagem otimizada e ativará automaticamente o servidor de persistência (keep_alive) caso detecte um ambiente de produção no Render.*
+
 ### 💻 Passo 2 Alternativo: Inicialização Local (Apenas Dev)
 Se você for apenas realizar testes locais nas Cogs e não quiser usar o Docker (Requer **Python 3.14.x**):
  1. Instale as dependências:
@@ -94,10 +95,10 @@ pip install -r requirements.txt
 python saka.py
 
 ```
-*Nota: O recurso de performance extrema (uvloop) será ignorado de forma segura caso você esteja testando em um ambiente Windows.*
+*Nota: O recurso de performance (uvloop) será ignorado caso você esteja testando em um ambiente Windows.*
 
 ## ❓ Problemas ou Dúvidas?
-Se você tiver dificuldades com as credenciais do Google Sheets, variáveis no Render ou outras coisas, consulte o Guia de Resolução de Problemas para ver as instruções detalhadas.
+Se você tiver dificuldades com as credenciais do Google Sheets, variáveis na hospedagem ou outras coisas, consulte o [Guia de Resolução de Problemas](TROUBLESHOOTING.md) para ver as instruções detalhadas.
 
 ## 📝 Contribuição
 Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
