@@ -19,10 +19,10 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
-| `/sync` | Sincronização e limpeza do cache. | `⚡ Hybrido` |
-| `/reload` | Recarrega módulos (Cogs). | `⚡ Hybrido` |
-| `/cogs` | Monitoramento dos módulos. | `⚡ Hybrido` |
-| `/stats` | Performance e uptime. | `⚡ Hybrido` |
+| `/sync` | Sincronização e limpeza do cache. | `⚡ Híbrido` |
+| `/reload` | Recarrega módulos (Cogs). | `⚡ Híbrido` |
+| `/cogs` | Monitoramento dos módulos. | `⚡ Híbrido` |
+| `/stats` | Performance e uptime. | `⚡ Híbrido` |
 
 ### 🛡️ Moderação (Servidor)
 *Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura, agilizando as tarefas diárias de moderação.*
@@ -37,7 +37,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
-| `/help` | Lista de comandos interativa. | `⚡ Hybrido` |
+| `/help` | Lista de comandos interativa. | `⚡ Híbrido` |
 | `/support` | Canal de atendimento (SAC). | `Apenas Slash` |
 | `/gcmd` | Comandos gerais/Painel fixo. | `Apenas Slash` |
 | `/rmural` | Remoção/gerenciamento de mural. | `Apenas Slash` |
@@ -47,12 +47,12 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 | Comando | Descrição | Modo |
 | :---: | :--- | :---: |
-| `/ai` | Interação com IA (texto/imagem). | `⚡ Hybrido` |
+| `/ai` | Interação com IA (texto/imagem). | `⚡ Híbrido` |
 
 ---
 
 > ℹ️ **Nota de Compatibilidade:** 
-> - Comandos marcados com `⚡ Hybrido` aceitam prefixo `!` e `slash (/)`. 
+> - Comandos marcados com `⚡ Híbrido` aceitam prefixo `!` e `slash (/)`. 
 > - Comandos marcados como `Apenas Slash` funcionam **exclusivamente** através de `slash (/)`.
 
 ---
@@ -75,7 +75,7 @@ pip install -r requirements.txt
    
    Crie uma cópia do arquivo `.env.example` (localizado dentro da pasta `config`), remova o .example do nome e mova-o para a raiz do projeto.
 
-   Se preferir fazer isso rapidamente pelo terminal, execute:
+Se preferir fazer isso rapidamente pelo terminal, execute:
 ```bash
 cp config/.env.example .env
 ```
@@ -92,17 +92,6 @@ python3 saka.py
 
 ---
 
-# 📖 Changelog
-  Aqui sempre estarão as changelogs mais recentes. [Dê uma olhada!](CHANGELOG.md)
-
----
-
-# 🔥 Extras
-* Talvez você encontre módulos "secretos" caso vasculhe o projeto...
-
----
-
 # 📝 Contribuição
 
 Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
-
