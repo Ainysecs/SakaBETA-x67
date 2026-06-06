@@ -35,7 +35,7 @@ class BotConfig:
         self._load_all_configs()
 
     # =================================================================
-    #                        ACESSO E LEITURA
+    #                     ACESSO E LEITURA
     # =================================================================
     def get(self, dot_path: str, default: Any = None) -> Any:
         keys = dot_path.split('.')
@@ -65,14 +65,17 @@ class BotConfig:
         return value
 
     # =================================================================
-    #                   MODIFICAÇÃO E SALVAMENTO
+    #                  MODIFICAÇÃO E SALVAMENTO
     # =================================================================
     def set(self, dot_path: str, value: Any) -> None:
         keys = dot_path.split('.')
         current = self._data
 
         for key in keys[:-1]:
-            if key not in current or not isinstance(current[key], dict):
+            if key in current and not isinstance(current[key], dict):
+                logger.warning(f"⚠️ Atenção: Sobrescrevendo valor existente não-dicionário na chave '{key}'.")
+                current[key] = {}
+            elif key not in current:
                 current[key] = {}
             current = current[key]
 
@@ -125,7 +128,7 @@ class BotConfig:
             self.save(key)
 
     # =================================================================
-    #                   MOTOR INTERNO DE VARREDURA
+    #                         MOTOR INTERNO
     # =================================================================
     def reload(self) -> None:
         logger.info("🔄 Recarregando configurações na memória...")
