@@ -1,5 +1,3 @@
-Aqui está o seu README reformulado! Ele mantém exatamente o design e a estrutura impecáveis que você já tinha, mas agora inclui o selo do Docker e a divisão elegante entre "Produção (Docker)" e "Desenvolvimento (Local)".
-Você pode simplesmente copiar tudo aqui embaixo e substituir o seu arquivo inteiro:
 ```markdown
 # 🤖 Saka Bot
 ![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white) ![Python 3.14](https://img.shields.io/badge/python-3.14.3-blue.svg?style=for-the-badge&logo=python&logoColor=white)
