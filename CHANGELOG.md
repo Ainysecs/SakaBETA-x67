@@ -1,5 +1,5 @@
 <details>
-<summary><strong>Expandir: 🚀 SakaBOT v2.0 - A Grande Reformulação</strong></summary>
+<summary><strong>🚀 SakaBOT v2.0 - A Grande Reformulação</strong></summary>
 
 Esta versão traz uma reestruturação completa do projeto, focando em organização de código, performance do sistema de boot, transição completa para comandos modernos e facilidade de configuração. O projeto foi limpo, modularizado e preparado para produção.
 
