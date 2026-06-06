@@ -32,6 +32,7 @@
 ### 📖 Documentação Renovada
 * **`README.md`:** Totalmente corrigido, reescrito e modernizado com instruções claras de uso e visual atraente.
 * **`TROUBLESHOOTING.md`:** Nova documentação adicionada para servir como um dicionário prático de erros comuns, dicas de resolução de problemas e guia rápido para o usuário.
+* **`CHANGELOG.md`:** Exatamente isso que você está vendo e lendo...
 
 </details>
 
