@@ -8,7 +8,7 @@ __pycache__/
 *.so
 .python-version
 
-# Ambientes Virtuais modernos
+# Ambientes Virtuai
 .venv/
 venv/
 env/
@@ -26,7 +26,7 @@ eggs/
 # ==============================================================================
 # 2. CONFIGURAÇÕES, CREDENCIAIS, BANCOS E LOGS
 # ==============================================================================
-# Arquivos de ambiente locais (Chaves e Tokens)
+# Arquivos de ambiente locais
 .env
 .env.*
 !.env.example
