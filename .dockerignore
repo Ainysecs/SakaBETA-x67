@@ -1,1 +1,73 @@
-a
+# ==============================================================================
+# 0. GIT E DOCKER (Específico para o Dockerignore)
+# ==============================================================================
+.git/
+.gitignore
+Dockerfile
+README.md
+
+# ==============================================================================
+# 1. PYTHON (Caches, Compilados e Ambientes Virtuais)
+# ==============================================================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.python-version
+
+# Ambientes Virtuais modernos
+.venv/
+venv/
+env/
+
+# Ferramentas de empacotamento e testes
+.pytest_cache/
+.pypoetry/
+.pipenv/
+.build/
+dist/
+eggs/
+*.egg-info/
+
+# ==============================================================================
+# 2. CONFIGURAÇÕES, CREDENCIAIS, BANCOS E LOGS
+# ==============================================================================
+# Arquivos de ambiente locais (Isso previne o vazamento do seu Token!)
+.env
+.env.*
+
+# Configurações locais com credenciais
+*.local.json
+*.local.yaml
+*.local.yml
+*.local.ini
+*.local.toml
+
+# Bancos de dados locais e logs (Garante que o Render suba um BD limpo)
+*.db
+*.sqlite
+*.sqlite3
+*-journal
+*.log
+logs/
+
+# ==============================================================================
+# 3. IDES, EDITORES E SISTEMA OPERACIONAL
+# ==============================================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+._*
+Thumbs.db
+
+# ==============================================================================
+# 4. QUALIDADE DE CÓDIGO E TESTES
+# ==============================================================================
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+**/teste.*
