@@ -5,6 +5,10 @@ on:
     tags:
       - 'v*'
 
+env:
+  CORE_NAME: "CoreGear"
+  BOT_SIGNATURE: "Rascunho aguardando aprovação real. 👑💅"
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,12 +19,19 @@ jobs:
       - name: Checkout do código
         uses: actions/checkout@v4
 
-      - name: Criar GitHub Release
+      - name: Criar Rascunho de Release Estilizado (80/20)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: SakaBOT ${{ github.ref_name }}
-          body: "Atualização do SakaBOT para a versão ${{ github.ref_name }}."
-          draft: false
+          name: "✨ SakaBOT ${{ github.ref_name }} 💅"
+          draft: true
           prerelease: false
-          
+          body: |
+            ## 🚀 A Rainha foi Atualizada!
+            Mais uma versão da Saka no ar, pronta para julgar plebeus com máxima performance.
+
+            ### 📝 Notas de Atualização
+            *Cole aqui o seu log detalhado da versão...*
+
+            ---
+            *⚙️ Release gerada automaticamente pelo ${{ env.CORE_NAME }}. ${{ env.BOT_SIGNATURE }}*
