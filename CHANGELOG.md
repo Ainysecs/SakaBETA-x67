@@ -18,7 +18,7 @@
 * **Novo Sistema de Configurações:** Centralização de textos, mensagens e chaves de configuração na nova pasta `config/`. O código agora está muito mais limpo, lendo os dados dinamicamente destes arquivos.
 * **Variáveis de Ambiente:** Adicionado o arquivo `config/.env.example` servindo de guia com todas as variáveis necessárias para rodar o bot com segurança.
 * **Limpeza de Histórico:** Implementação de um `.gitignore` robusto e completo, eliminando arquivos desnecessários (como caches de `__pycache__`) do repositório.
-* **Dependências:** Arquivo `requirements.txt` totalmente atualizado com as versões exatas e necessárias do ecossistema do bot.
+* **Dependências:** Arquivo `requirements.txt` totalmente atualizado com as dependências exatas e necessárias do ecossistema do bot.
 
 ### 🤖 Core do Bot & Performance
 * **Inicialização (`saka.py`):** Otimização massiva no sistema de boot do bot, tornando o carregamento de módulos e a conexão iniciais muito mais estáveis e velozes.
