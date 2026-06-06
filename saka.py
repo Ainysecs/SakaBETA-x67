@@ -4,6 +4,7 @@ import logging
 import os
 import sys
 from pathlib import Path
+from typing import Any
 
 import aiohttp
 import discord
@@ -40,17 +41,17 @@ class SakaBot(commands.Bot):
             intents=intents,
             help_command=None
         )
-        self.config = bot_config
+        self.config: dict[str, Any] = bot_config
 
-        self.versao_bot = bot_config.get("version.version_bot", "vDesconhecida")
-        self.versao_config = bot_config.get("version.version_config", "vDesconhecida")
-        self.versao = self.versao_bot
+        self.versao_bot: str = bot_config.get("version.version_bot", "vDesconhecida")
+        self.versao_config: str = bot_config.get("version.version_config", "vDesconhecida")
+        self.versao: str = self.versao_bot
 
-        self.idioma_base = bot_config.get("config_geral.idioma_padrao", "pt_br")
-        self.idiomas_servidores = {} 
+        self.idioma_base: str = bot_config.get("config_geral.idioma_padrao", "pt_br")
+        self.idiomas_servidores: dict[int, str] = {} 
 
         self.web_session: aiohttp.ClientSession | None = None
-        self.planilhas = None
+        self.planilhas: Any | None = None
 
     async def setup_hook(self) -> None:
         logger.info(f"⚙️ Iniciando a Saka {self.versao} (CoreGear {self.versao_config})...")
