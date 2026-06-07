@@ -23,7 +23,7 @@ try:
     PYDANTIC_AVAILABLE = True
 except ImportError:
     PYDANTIC_AVAILABLE = False
-    BaseModel = Any  # Fallback para a IDE não surtar
+    BaseModel = Any
 
 try:
     from watchdog.events import FileSystemEventHandler
@@ -31,7 +31,7 @@ try:
     WATCHDOG_AVAILABLE = True
 except ImportError:
     WATCHDOG_AVAILABLE = False
-    FileSystemEventHandler = object  # Fallback
+    FileSystemEventHandler = object
 
 logger = logging.getLogger('saka.config')
 
@@ -51,7 +51,6 @@ class BotConfig:
         self._data: dict[str, Any] = {}
         self._file_map: dict[str, Path] = {} 
 
-        # Concorrência e Performance
         self._locks: dict[str, asyncio.Lock] = {}
         self._content_hashes: dict[str, str] = {}
         self._observer: Observer | None = None
@@ -108,7 +107,7 @@ class BotConfig:
         return value
 
     # =================================================================
-    #                  MODIFICAÇÃO E SALVAMENTO (ASSÍNCRONO)
+    #                  MODIFICAÇÃO E SALVAMENTO
     # =================================================================
     def set(self, dot_path: str, value: Any) -> None:
         keys = dot_path.split('.')
@@ -189,7 +188,7 @@ class BotConfig:
             await asyncio.gather(*tasks)
 
     # =================================================================
-    #                 HOT RELOAD (WATCHDOG) & RECARGA
+    #                  HOT RELOAD e RECARGA
     # =================================================================
     def start_watchdog(self) -> None:
         if not WATCHDOG_AVAILABLE:
@@ -214,7 +213,6 @@ class BotConfig:
                 if event.is_directory:
                     return
                 file_path = Path(event.src_path)
-                # Correção crítica de indentação aplicada aqui!
                 self.loop.call_soon_threadsafe(self.bot_config._process_file, file_path)
 
         handler = _ConfigWatchdogHandler(self, loop)
@@ -222,6 +220,13 @@ class BotConfig:
         self._observer.schedule(handler, str(self._config_dir), recursive=True)
         self._observer.start()
         logger.info("👀 Watchdog ativado! Vigiando configurações em tempo real.")
+
+    def stop_watchdog(self) -> None:
+        if self._observer is not None:
+            self._observer.stop()
+            self._observer.join()
+            logger.info("🛑 Watchdog desativado com sucesso.")
+            self._observer = None
 
     async def reload(self) -> None:
         logger.info("🔄 Recarregando configurações manualmente na memória...")
@@ -231,7 +236,7 @@ class BotConfig:
         await asyncio.to_thread(self._load_all_configs)
 
     # =================================================================
-    #                         MOTOR INTERNO
+    #                        MOTOR INTERNO
     # =================================================================
     def _generate_hash(self, data: Any) -> str:
         try:
@@ -297,7 +302,7 @@ class BotConfig:
 
             new_hash = self._generate_hash(content_data)
             if self._content_hashes.get(dot_key) == new_hash:
-                return  # Arquivo não mudou logicamente, poupando a CPU
+                return
 
             current = self._data
             for part in parts[:-1]:
