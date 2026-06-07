@@ -5,6 +5,7 @@
 .gitignore
 Dockerfile
 README.md
+TROUBLESHOOTING.md
 
 # ==============================================================================
 # 1. PYTHON (Caches, Compilados e Ambientes Virtuais)
