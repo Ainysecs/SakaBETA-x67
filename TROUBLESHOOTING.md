@@ -1,3 +1,5 @@
+---
+
 # ⚠️ Resolução de Problemas & Avisos Importantes
 Este guia centraliza configurações avançadas, comportamentos de hospedagem e soluções rápidas para erros conhecidos no desenvolvimento e uso da Saka.
 
@@ -8,13 +10,12 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 * [📊 Integração com Google Sheets](#-integração-com-google-sheets)
 * [🚀 Hospedagem no Render](#-hospedagem-no-render)
 * [🛑 Erros Comuns](#-erros-comuns)
-* [1. AttributeError (Configuração inexistente)](#1-attributeerror)
-* [2. ModuleNotFoundError](#2-modulenotfounderror)
-* [3. discord.errors.LoginFailure](#3-discorderrorsloginfailure)
-* [4. Interaction Already Acknowledged](#4-interaction-already-acknowledged)
-* [5. Ignoring Exception in App Commands Tree](#5-ignoring-exception-in-app-commands-tree)
-
-
+   * [1. AttributeError (Configuração inexistente)](#1-attributeerror)
+   * [2. ModuleNotFoundError](#2-modulenotfounderror)
+   * [3. discord.errors.LoginFailure](#3-discorderrorsloginfailure)
+   * [4. Interaction Already Acknowledged](#4-interaction-already-acknowledged)
+   * [5. Ignoring Exception in App Commands Tree](#5-ignoring-exception-in-app-commands-tree)
+* [🛠️ Problemas na Instalação e Ambiente](#-problemas-na-instalação-e-ambiente)
 
 ---
 
@@ -28,8 +29,6 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 2. Copie todo o conteúdo (a estrutura de chaves `{...}`).
 3. No seu arquivo `.env` (ou no painel de variáveis da hospedagem), cole o bloco inteiro como uma **string de linha única**:
 * *Exemplo:* `GOOGLE_CREDENTIALS={"type": "service_account", "project_id": "saka-bot", ...}`
-
-
 
 [ 🏠 Voltar ao Sumário ](#top)
 
@@ -49,8 +48,6 @@ Caso enfrente incompatibilidade de bibliotecas devido à versão padrão do Rend
 2. Adicione a variável:
 * **Key:** `PYTHON_VERSION`
 * **Value:** `3.14.3`
-
-
 
 [ 🏠 Voltar ao Sumário ](#top)
 
@@ -107,6 +104,35 @@ discord.errors.HTTPException: 400 Bad Request (error code: 40060): Interaction h
 * **Tratamento Global:** Implemente um manipulador global de erros para a sua *command tree* usando `tree.on_error` para capturar falhas de forma elegante e avisar o usuário que algo deu errado.
 * **Tratamento Local:** Utilize o decorador `@app_commands.command.error` na função do comando específico se a falha for algo esperado pelo sistema (como falta de permissões ou argumentos inválidos).
 
+[ 🏠 Voltar ao Sumário ](#top)
 
+---
+
+## 🛠️ Problemas na Instalação e Ambiente
+Se o bot não estiver iniciando corretamente, a melhor abordagem é realizar uma verificação limpa do seu ambiente.
+
+### 1. Erros ao usar o Docker (Produção)
+Se o comando `docker compose up -d --build` falhar:
+* **Portas em uso:** Certifique-se de que não há outro serviço rodando nas portas exigidas pelo bot.
+* **Cache quebrado:** Tente forçar a reconstrução da imagem sem usar o cache do Docker:
+```bash
+docker compose build --no-cache
+docker compose up -d
+```
+
+### 2. Problemas no Ambiente Virtual Local (`venv`)
+Se você não está usando Docker e encontrou erros ao iniciar o bot localmente:
+
+* **O comando `source venv/bin/activate` dá erro de sintaxe:**
+Isso ocorre se você estiver usando um terminal diferente do Bash/Zsh (como o Fish). Use a extensão correta para o seu shell. Exemplos:
+```bash
+# Para usuários de Fish Shell:
+source venv/bin/activate.fish
+
+# Para usuários de PowerShell (Linux/Mac):
+source venv/bin/Activate.ps1
+```
 
 [ 🏠 Voltar ao Sumário ](#top)
+
+---
