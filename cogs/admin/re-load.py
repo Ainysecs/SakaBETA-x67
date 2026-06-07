@@ -1,12 +1,10 @@
 import logging
 import importlib
 import traceback
-import asyncio
 import discord
 from discord.ext import commands
 from discord import app_commands
 
-# Importa o bot_config atualizado (Dot Notation) da raiz
 from config.config import bot_config 
 
 logger = logging.getLogger('saka.cogs.reload')
@@ -14,28 +12,22 @@ logger = logging.getLogger('saka.cogs.reload')
 class Developer(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        # Define o idioma base para este Cog (Fácil de alterar depois)
         self.idioma_base = "pt_br"
 
-    def _get_loc(self):
-        """Helper inteligente com fallback para o idioma padrão (pt_br)."""
-        # 1. Tenta buscar o idioma selecionado
-        loc = bot_config.get(f"locales.{self.idioma_base}.admin.reload")
+    def _get_loc(self) -> dict:
+        loc = bot_config.get(f"locales.{self.idioma_base}.admin.reload", {})
         
-        # 2. Se o arquivo daquele idioma não existir, tenta puxar o padrão
         if not loc and self.idioma_base != "pt_br":
             logger.warning(f"⚠️ Tradução não encontrada para '{self.idioma_base}'. Usando fallback para 'pt_br'.")
-            loc = bot_config.get("locales.pt_br.admin.reload")
+            loc = bot_config.get("locales.pt_br.admin.reload", {})
 
-        # 3. Se nem o pt_br existir, retorna dicionário vazio para usar as strings hardcoded no código
         if not loc:
-            logger.error("❌ JSON de tradução padrão (pt_br) não encontrado!")
+            logger.error("❌ JSON/YAML de tradução padrão (pt_br) não encontrado!")
             return {}
             
         return loc
 
     async def _responder(self, ctx: commands.Context, mensagem: str = None, embed: discord.Embed = None):
-        """Responde de forma efêmera no slash e normal no prefixo, suportando texto e embeds."""
         if mensagem and len(mensagem) > 2000:
             mensagem = mensagem[:1990] + "..."
 
@@ -59,7 +51,6 @@ class Developer(commands.Cog):
                     raise e
 
     def _formatar_traceback(self, erro: Exception) -> str:
-        """Extrai o traceback de forma segura para o Discord."""
         tb = "".join(traceback.format_exception(type(erro), erro, erro.__traceback__))
         tb = tb.replace("```", "'''").replace("`", "'")
 
@@ -68,7 +59,7 @@ class Developer(commands.Cog):
         return tb
 
     # ==========================================
-    # COMANDO HÍBRIDO ÚNICO
+    #             COMANDO HÍBRIDO
     # ==========================================
     @commands.hybrid_command(name="reload", hidden=True, description="[DEV] Recarrega os módulos e configs da Saka.")
     @app_commands.describe(cog="Nome do módulo (ou 'all' para todos)")
@@ -80,23 +71,17 @@ class Developer(commands.Cog):
             await ctx.typing()
 
         if not await self.bot.is_owner(ctx.author):
-            raise commands.NotOwner("NotOwner") # Força para cair no handler de erros
+            raise commands.NotOwner("NotOwner")
 
-        # Chama o ajudante de traduções (Dot Notation com Fallback)
         loc = self._get_loc()
-
         executor = ctx.author.name
         current_ext = self.__module__
 
-        # 1. Atualiza cache de imports do Python 
         importlib.invalidate_caches()
-
-        # 2. Atualiza Configurações via Thread separada (Protege o Event Loop)
-        await asyncio.to_thread(bot_config.reload)
+        await bot_config.reload()
 
         logger.info(f"[RELOAD] Iniciado por {executor}. Alvo: '{cog}'")
 
-        # --- LÓGICA: RECARREGAR TODOS ---
         if cog.lower() == "all":
             sucessos = 0
             falhas = []
@@ -115,17 +100,16 @@ class Developer(commands.Cog):
             cor = discord.Color.orange() if falhas else discord.Color.green()
             embed = discord.Embed(
                 title="🔄 Recarga Múltipla",
-                description=loc.get("all_success", "Módulos recarregados: {sucessos}").format(sucessos=sucessos),
+                description=loc.get("all_success", "✅ Módulos recarregados: **{sucessos}**").format(sucessos=sucessos),
                 color=cor
             )
 
             if falhas:
-                embed.add_field(name=loc.get("all_fail_title", "Falhas"), value="\n".join(falhas), inline=False)
+                embed.add_field(name=loc.get("all_fail_title", "⚠️ Falhas"), value="\n".join(falhas), inline=False)
 
             await self._responder(ctx, embed=embed)
             return
 
-        # --- LÓGICA: RECARREGAR MÓDULO ESPECÍFICO ---
         cog_limpo = cog.replace("cog:", "").strip()
         if cog_limpo.startswith("cogs."):
             cog_limpo = cog_limpo[5:] 
@@ -133,20 +117,17 @@ class Developer(commands.Cog):
         cog_path = f"cogs.{cog_limpo}"
 
         if cog_path == current_ext:
-            embed = discord.Embed(description=loc.get("self_reload", "Não posso me recarregar!"), color=discord.Color.red())
+            embed = discord.Embed(description=loc.get("self_reload", "❌ Não posso me recarregar!"), color=discord.Color.red())
             await self._responder(ctx, embed=embed)
             return
 
-        # Tenta Reload
         try:
             await self.bot.reload_extension(cog_path)
-
             embed = discord.Embed(
-                title=loc.get("reload_success_title", "Sucesso"),
+                title=loc.get("reload_success_title", "✅ Sucesso"),
                 description=loc.get("reload_success_desc", "Módulo `{cog_path}` atualizado.").format(cog_path=cog_path),
                 color=discord.Color.green()
             )
-
             await self._responder(ctx, embed=embed)
             logger.info(f"[RELOAD SUCESSO] '{cog_path}' recarregado.")
             return
@@ -159,16 +140,13 @@ class Developer(commands.Cog):
             await self._lidar_erro_extensao(ctx, cog_path, e, acao="atualizar")
             return
 
-        # Tenta Load 
         try:
             await self.bot.load_extension(cog_path)
-
             embed = discord.Embed(
-                title=loc.get("load_success_title", "Novo Módulo"),
+                title=loc.get("load_success_title", "✨ Novo Módulo"),
                 description=loc.get("load_success_desc", "Módulo `{cog_path}` carregado.").format(cog_path=cog_path),
                 color=discord.Color.blue()
             )
-
             await self._responder(ctx, embed=embed)
             logger.info(f"[LOAD SUCESSO] Novo módulo '{cog_path}' ativado.")
 
@@ -176,33 +154,34 @@ class Developer(commands.Cog):
             await self._lidar_erro_extensao(ctx, cog_path, e, acao="carregar")
 
     async def _lidar_erro_extensao(self, ctx: commands.Context, cog_path: str, e: Exception, acao: str):
-        """Helper para tratar erros usando Dot Notation e fallbacks .get()"""
         loc = self._get_loc()
-        embed = discord.Embed(title=loc.get("err_title", "Erro ao {acao}").format(acao=acao), color=discord.Color.red())
+        embed = discord.Embed(title=loc.get("err_title", f"❌ Erro ao {acao}").format(acao=acao), color=discord.Color.red())
 
         if isinstance(e, commands.ExtensionNotFound):
             embed.description = loc.get("err_not_found", "Arquivo para `{cog_path}` não encontrado.").format(cog_path=cog_path)
 
         elif isinstance(e, commands.NoEntryPointError):
-            embed.description = loc.get("err_no_setup", "Falta a função setup em `{cog_path}`.").format(cog_path=cog_path)
+            embed.description = loc.get("err_no_setup", "Falta a função `setup` em `{cog_path}`.").format(cog_path=cog_path)
 
         elif isinstance(e, commands.ExtensionFailed):
             erro_real = getattr(e, 'original', e)
             tb = self._formatar_traceback(erro_real)
             embed.description = loc.get("err_syntax", "Erro de sintaxe em `{cog_path}`.").format(cog_path=cog_path)
-            embed.add_field(name="Traceback", value=f"```py\n{tb}\n```", inline=False)
+            embed.add_field(name="Traceback", value=f"
+```py\n{tb}\n```", inline=False)
             logger.error(f"[FALHA CRÍTICA] Erro ao {acao} '{cog_path}': {erro_real}", exc_info=True)
 
         else:
             tb = self._formatar_traceback(e)
             embed.description = loc.get("err_bizarre", "Erro inesperado ao {acao} `{cog_path}`.").format(acao=acao, cog_path=cog_path)
-            embed.add_field(name="Detalhes", value=f"```py\n{tb}\n```", inline=False)
+            embed.add_field(name="Detalhes", value=f"```py\n{tb}\n
+```", inline=False)
             logger.error(f"[ERRO IMPREVISTO] Instabilidade em '{cog_path}': {e}", exc_info=True)
 
         await self._responder(ctx, embed=embed)
 
     # ==========================================
-    # AUTOCOMPLETE
+    #               AUTOCOMPLETE
     # ==========================================
     @reload.autocomplete("cog")
     async def reload_autocomplete(self, interaction: discord.Interaction, current: str):
@@ -224,7 +203,7 @@ class Developer(commands.Cog):
         return choices
 
     # ==========================================
-    # TRATAMENTO DE ERROS
+    #            TRATAMENTO DE ERROS
     # ==========================================
     @reload.error
     async def reload_error(self, ctx: commands.Context, error: commands.CommandError):
@@ -233,13 +212,13 @@ class Developer(commands.Cog):
 
         if isinstance(error, commands.NotOwner):
             logger.warning(f"[RELOAD NEGADO] Usuário não autorizado '{ctx.author.name}' tentou usar o comando.")
-            embed.description = loc.get("err_not_owner", "Acesso Negado.")
+            embed.description = loc.get("err_not_owner", "❌ Acesso Negado.")
         elif isinstance(error, commands.MissingRequiredArgument):
-            embed.description = loc.get("err_missing_arg", "Faltou o argumento.")
+            embed.description = loc.get("err_missing_arg", "❌ Faltou especificar o módulo.")
         else:
             logger.error(f"[RELOAD ERRO DESCONHECIDO] {error}", exc_info=True)
             embed.title = "❌ Erro Interno"
-            embed.description = loc.get("err_internal", "Ocorreu uma falha no sistema.")
+            embed.description = loc.get("err_internal", "Ocorreu uma falha no sistema ao tentar recarregar.")
 
         await self._responder(ctx, embed=embed)
 
