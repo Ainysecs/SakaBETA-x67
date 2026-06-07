@@ -8,6 +8,7 @@ import logging
 import traceback
 import asyncio
 from typing import Optional
+
 from config.config import bot_config 
 
 logger = logging.getLogger(__name__)
@@ -16,10 +17,9 @@ MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024  # 8MB
 MAX_DISCORD_MSG_LEN = 1950
 
 # =================================================================
-# FÁBRICAS DE COOLDOWN DINÂMICO
+#                      COOLDOWN DINÂMICO
 # =================================================================
 def _get_dynamic_cooldown_time(guild_id: Optional[int]) -> float:
-    """Lê o cooldown do JSON do idioma do servidor em tempo real."""
     guild_id_str = str(guild_id) if guild_id else "dm"
     guild_configs = bot_config.get("guild_configs", {})
     
@@ -28,18 +28,15 @@ def _get_dynamic_cooldown_time(guild_id: Optional[int]) -> float:
         {"locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower()}
     ).get("locale", "pt_br").lower()
     
-    config_key = f"locales_{locale}_ai_config_ai"
-    config_ai = bot_config.get(config_key, {})
+    config_ai = bot_config.get(f"locales.{locale}.ai", {})
     
     return float(config_ai.get("limits", {}).get("cooldown_seconds", 30.0))
 
 def slash_cooldown_factory(interaction: discord.Interaction) -> Optional[app_commands.Cooldown]:
-    """Calcula o cooldown para o comando de barra."""
     tempo = _get_dynamic_cooldown_time(interaction.guild_id)
     return app_commands.Cooldown(1, tempo)
 
 def prefix_cooldown_factory(message: discord.Message) -> Optional[commands.Cooldown]:
-    """Calcula o cooldown para o comando de prefixo."""
     guild_id = message.guild.id if message.guild else None
     tempo = _get_dynamic_cooldown_time(guild_id)
     return commands.Cooldown(1, tempo)
@@ -56,9 +53,8 @@ class ChatAI(commands.Cog):
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-
     # =================================================================
-    # COMUNICAÇÃO COM O SEU CONFIG.PY
+    #                             config
     # =================================================================
     def _get_guild_data(self, guild_id: str) -> dict:
         guild_configs = bot_config.get("guild_configs", {})
@@ -71,13 +67,12 @@ class ChatAI(commands.Cog):
         )
 
     def _get_translation(self, locale: str, section: str, key: str, **kwargs) -> str:
-        config_key = f"locales_{locale}_ai_config_ai"
-        locale_data = bot_config.get(config_key, {})
+        locale_data = bot_config.get(f"locales.{locale}.ai", {})
         text = locale_data.get(section, {}).get(key, f"[Missing: {section}.{key} for {locale}]")
         return text.format(**kwargs) if kwargs else text
 
     # =================================================================
-    # UTILITÁRIOS
+    #                        UTILITÁRIOS
     # =================================================================
     def _chunk_text(self, text: str, max_length: int) -> list[str]:
         chunks = []
@@ -96,7 +91,7 @@ class ChatAI(commands.Cog):
         return chunks
 
     # =================================================================
-    # MOTOR PRINCIPAL DA IA
+    #                     MOTOR PRINCIPAL DA IA
     # =================================================================
     async def _gerar_resposta(self, guild_id: Optional[int], channel_id: int, ask: Optional[str], img: Optional[discord.Attachment], enviar_mensagem_func):
         guild_id_str = str(guild_id) if guild_id else "dm"
@@ -119,8 +114,7 @@ class ChatAI(commands.Cog):
             await enviar_mensagem_func(msg("empty_prompt"))
             return
 
-        config_key = f"locales_{current_locale}_ai_config_ai"
-        config_ai = bot_config.get(config_key, {})
+        config_ai = bot_config.get(f"locales.{current_locale}.ai", {})
         limits = config_ai.get("limits", {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES})
 
         if img:
@@ -148,13 +142,16 @@ class ChatAI(commands.Cog):
             avatar_url = self.bot.user.display_avatar.url if self.bot.user and self.bot.user.display_avatar else "Nenhuma URL"
             desc_foto = config_ai.get("bot_avatar_desc", "")
 
-            persona_key = f"locales_{current_locale}_ai_saka_persona"
-            instrucao_dinamica = bot_config.get(persona_key, "")
+            # =================================================================
+            #                    CARREGAMENTO DA PERSONA
+            # =================================================================
+            persona_lines = bot_config.get(f"locales.{current_locale}.persona", [])
+            instrucao_dinamica = "\n".join(persona_lines) if isinstance(persona_lines, list) else str(persona_lines)
             
             template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
 
             if template_injecao and not template_injecao.startswith("[Missing"):
-                instrucao_dinamica += template_injecao
+                instrucao_dinamica += f"\n\n{template_injecao}"
 
             api_config = types.GenerateContentConfig(system_instruction=instrucao_dinamica)
 
@@ -179,7 +176,7 @@ class ChatAI(commands.Cog):
             await enviar_mensagem_func(msg("unexpected_error")) 
 
     # =================================================================
-    # COMANDOS DE CONFIGURAÇÃO VIA SLASH
+    #               COMANDOS DE CONFIGURAÇÃO VIA SLASH
     # =================================================================
     @app_commands.command(name="ai_config", description="Altera o modelo da Inteligência Artificial.")
     @app_commands.guild_only()
@@ -208,18 +205,21 @@ class ChatAI(commands.Cog):
         todas_configs[guild_id_str] = config_atual
 
         bot_config.set("guild_configs", todas_configs)
-        await asyncio.to_thread(bot_config.save, "guild_configs")
+        
+        sucesso = await bot_config.save("guild_configs")
 
-        await interaction.response.send_message(
-            f"✅ **Modelo atualizado com sucesso!**\n"
-            f"🧠 Novo modelo definido para: `{model_name}`", 
-            ephemeral=True
-        )
+        if sucesso:
+            await interaction.response.send_message(
+                f"✅ **Modelo atualizado com sucesso!**\n"
+                f"🧠 Novo modelo definido para: `{model_name}`", 
+                ephemeral=True
+            )
+        else:
+            await interaction.response.send_message("❌ Houve um erro ao salvar a configuração.", ephemeral=True)
 
     # =================================================================
-    # COMANDOS DA IA
+    #                        COMANDOS DA IA
     # =================================================================
-    
     @commands.command(name="ai", aliases=["ia"])
     @commands.dynamic_cooldown(prefix_cooldown_factory, commands.BucketType.user)
     async def prefix_ai(self, ctx: commands.Context, *, ask: str = None):
