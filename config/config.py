@@ -35,7 +35,6 @@ except ImportError:
 
 logger = logging.getLogger('saka.config')
 
-# TypeVars para a IDE inferir tipos perfeitamente
 T = TypeVar('T')
 M = TypeVar('M', bound=BaseModel)
 
@@ -54,8 +53,8 @@ class BotConfig:
         
         # Concorrência e Performance
         self._locks: dict[str, asyncio.Lock] = {}
-        self._content_hashes: dict[str, str] = {} # DIRTY TRACKING: Hashes de arquivos
-        self._observer: Observer | None = None    # WATCHDOG: Monitor de pasta
+        self._content_hashes: dict[str, str] = {}
+        self._observer: Observer | None = None
 
         if not self._config_dir.exists() or not self._config_dir.is_dir():
             logger.error(f"❌ Diretório de configuração não encontrado ou inválido: {self._config_dir}")
@@ -79,7 +78,6 @@ class BotConfig:
         return copy.deepcopy(current) if isinstance(current, (dict, list, set)) else current
 
     def get_as(self, dot_path: str, model_class: type[M]) -> M | None:
-        """[NOVO] Retorna a configuração validada estritamente por um modelo Pydantic."""
         if not PYDANTIC_AVAILABLE:
             logger.error("❌ Pydantic não está instalado. Use 'pip install pydantic'.")
             return None
@@ -144,7 +142,6 @@ class BotConfig:
         file_path = self._file_map[file_dot_path]
         data_to_save = self.get(file_dot_path)
         
-        # [NOVO] DIRTY TRACKING: Só salva se o conteúdo realmente mudou
         current_hash = self._generate_hash(data_to_save)
         if self._content_hashes.get(file_dot_path) == current_hash:
             logger.debug(f"⚡ Dirty Tracking: '{file_dot_path}' não mudou. I/O ignorado.")
@@ -177,7 +174,6 @@ class BotConfig:
                 case _:
                     return False
 
-            # Atualiza o hash na memória após salvar
             self._content_hashes[file_dot_path] = current_hash
             logger.debug(f"💾 Sucesso ao salvar: {file_path.relative_to(self._config_dir)}")
             return True
@@ -195,7 +191,6 @@ class BotConfig:
     #                 HOT RELOAD (WATCHDOG) & RECARGA
     # =================================================================
     def start_watchdog(self) -> None:
-        """[NOVO] Inicia o monitoramento de arquivos para Hot-Reload automático."""
         if not WATCHDOG_AVAILABLE:
             logger.warning("⚠️ Watchdog ausente. Hot-Reload desativado. Instale 'watchdog'.")
             return
@@ -217,9 +212,7 @@ class BotConfig:
             def on_modified(self, event: Any) -> None:
                 if event.is_directory: return
                 file_path = Path(event.src_path)
-                
-                # Joga a execução de volta para a thread principal do bot (segurança)
-                self.loop.call_soon_threadsafe(self.bot_config._process_file, file_path)
+                             self.loop.call_soon_threadsafe(self.bot_config._process_file, file_path)
 
         handler = _ConfigWatchdogHandler(self, loop)
         self._observer = Observer()
@@ -238,13 +231,10 @@ class BotConfig:
     #                         MOTOR INTERNO
     # =================================================================
     def _generate_hash(self, data: Any) -> str:
-        """Gera um hash MD5 determinístico para o Dirty Tracking."""
         try:
-            # Ordena as chaves para garantir que dicionários idênticos gerem hashes idênticos
             stable_str = json.dumps(data, sort_keys=True, ensure_ascii=True)
             return hashlib.md5(stable_str.encode()).hexdigest()
         except TypeError:
-            # Fallback bruto caso o dado não seja serializável via JSON
             return str(hash(str(data)))
 
     def _sanitize_name(self, name: str) -> str:
@@ -303,7 +293,6 @@ class BotConfig:
             parts = self._get_path_parts(file_path)
             dot_key = ".".join(parts)
             
-            # Novo conteúdo detectado pelo hash
             new_hash = self._generate_hash(content_data)
             if self._content_hashes.get(dot_key) == new_hash:
                 return # Arquivo não mudou logicamente, ignora o processamento (perfeito pro Watchdog)
