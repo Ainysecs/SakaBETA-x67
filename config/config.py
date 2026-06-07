@@ -11,7 +11,7 @@ from typing import Any, TypeVar
 import yaml
 
 # =================================================================
-#                      DEPENDÊNCIAS OPCIONAIS
+#                     DEPENDÊNCIAS OPCIONAIS
 # =================================================================
 try:
     import tomli_w
@@ -56,19 +56,36 @@ class BotConfig:
         self._observer: Observer | None = None
 
         if not self._config_dir.exists() or not self._config_dir.is_dir():
-            logger.error(f"❌ Diretório de configuração não encontrado ou inválido: {self._config_dir}")
-            return
+            logger.error(f"❌ Diretório de configuração não encontrado: {self._config_dir}")
+            self._config_dir.mkdir(parents=True, exist_ok=True)
 
         self._load_all_configs()
 
     # =================================================================
-    #                    ACESSO, LEITURA E VALIDAÇÃO
+    #                  ROTEAMENTO INTERNO E ACESSO
     # =================================================================
-    def get(self, dot_path: str, default: T = None) -> T | Any:
-        keys = dot_path.split('.')
-        current = self._data
+    def _resolve_path(self, dot_path: str) -> tuple[str, str]:
+        """Descobre qual parte do dot_path é o arquivo e qual é a chave interna."""
+        parts = dot_path.split('.')
+        for i in range(len(parts), 0, -1):
+            file_key = '.'.join(parts[:i])
+            if file_key in self._data:
+                return file_key, '.'.join(parts[i:])
+        
+        return parts[0], '.'.join(parts[1:])
 
-        for key in keys:
+    def get(self, dot_path: str, default: T = None) -> T | Any:
+        file_key, inner_path = self._resolve_path(dot_path)
+        
+        if file_key not in self._data:
+            return default
+
+        current = self._data[file_key]
+        
+        if not inner_path:
+            return copy.deepcopy(current) if isinstance(current, (dict, list, set)) else current
+
+        for key in inner_path.split('.'):
             if isinstance(current, dict) and key in current:
                 current = current[key]
             else:
@@ -95,10 +112,10 @@ class BotConfig:
         return copy.deepcopy(self._data)
 
     def __getattr__(self, item: str) -> Any:
-        if item in self._data:
-            value = self._data[item]
-            return copy.deepcopy(value) if isinstance(value, (dict, list, set)) else value
-        raise AttributeError(f"Configuração raiz '{item}' não existe ou falhou ao carregar.")
+        value = self.get(item)
+        if value is None:
+            raise AttributeError(f"Configuração raiz '{item}' não existe ou falhou ao carregar.")
+        return value
 
     def __getitem__(self, key: str) -> Any:
         value = self.get(key)
@@ -110,12 +127,21 @@ class BotConfig:
     #                 MODIFICAÇÃO E SALVAMENTO
     # =================================================================
     def set(self, dot_path: str, value: Any) -> None:
-        keys = dot_path.split('.')
-        current = self._data
+        file_key, inner_path = self._resolve_path(dot_path)
+
+        if file_key not in self._data:
+            self._data[file_key] = {} if inner_path else value
+
+        if not inner_path:
+            self._data[file_key] = value
+            return
+
+        keys = inner_path.split('.')
+        current = self._data[file_key]
 
         for key in keys[:-1]:
             if key in current and not isinstance(current[key], dict):
-                logger.warning(f"⚠️ Atenção: Sobrescrevendo valor existente não-dicionário na chave '{key}'.")
+                logger.warning(f"⚠️ Sobrescrevendo valor em '{key}' para transformá-lo em dicionário.")
                 current[key] = {}
             elif key not in current:
                 current[key] = {}
@@ -128,8 +154,10 @@ class BotConfig:
 
     async def save(self, file_dot_path: str) -> bool:
         if file_dot_path not in self._file_map:
-            logger.error(f"❌ Não é possível salvar '{file_dot_path}'. Caminho não mapeado.")
-            return False
+            parts = file_dot_path.split('.')
+            new_path = self._config_dir.joinpath(*parts).with_suffix('.json')
+            self._file_map[file_dot_path] = new_path
+            logger.info(f"🆕 Criando novo arquivo de configuração mapeado para: {new_path.name}")
 
         if file_dot_path not in self._locks:
             self._locks[file_dot_path] = asyncio.Lock()
@@ -163,7 +191,7 @@ class BotConfig:
                         if isinstance(data_to_save, list):
                             f.write("\n".join(str(item) for item in data_to_save) + "\n")
                         else:
-                            f.write(str(data_to_save) + "\n")
+                            f.write(str(data_to_save))
                 case '.toml':
                     if tomli_w is None:
                         logger.error("❌ 'tomli_w' ausente. Impossível salvar TOML.")
@@ -188,7 +216,7 @@ class BotConfig:
             await asyncio.gather(*tasks)
 
     # =================================================================
-    #                       HOT RELOAD e RECARGA
+    #                     HOT RELOAD e RECARGA
     # =================================================================
     def start_watchdog(self) -> None:
         if not WATCHDOG_AVAILABLE:
@@ -236,14 +264,14 @@ class BotConfig:
         await asyncio.to_thread(self._load_all_configs)
 
     # =================================================================
-    #                        MOTOR INTERNO
+    #                       MOTOR INTERNO
     # =================================================================
     def _generate_hash(self, data: Any) -> str:
         try:
             stable_str = json.dumps(data, sort_keys=True, ensure_ascii=True)
             return hashlib.md5(stable_str.encode()).hexdigest()
         except TypeError:
-            return str(hash(str(data)))
+            return hashlib.md5(repr(data).encode()).hexdigest()
 
     def _sanitize_name(self, name: str) -> str:
         base_name = name.lower()
@@ -289,7 +317,7 @@ class BotConfig:
 
             match suffix:
                 case '.txt':
-                    content_data = [line.strip() for line in raw_content.splitlines() if line.strip()]
+                    content_data = raw_content
                 case '.json':
                     content_data = json.loads(raw_content)
                 case '.yaml' | '.yml':
@@ -304,13 +332,7 @@ class BotConfig:
             if self._content_hashes.get(dot_key) == new_hash:
                 return
 
-            current = self._data
-            for part in parts[:-1]:
-                if part not in current or not isinstance(current[part], dict):
-                    current[part] = {}
-                current = current[part]
-
-            current[parts[-1]] = content_data
+            self._data[dot_key] = content_data
             self._file_map[dot_key] = file_path
             self._content_hashes[dot_key] = new_hash
 
@@ -318,12 +340,12 @@ class BotConfig:
 
         except UnicodeDecodeError:
             logger.error(f"❌ Erro de codificação (UTF-8) no arquivo: {file_path}")
-        except (json.JSONDecodeError, yaml.YAMLError) as e:
+        except (json.JSONDecodeError, yaml.YAMLError, tomllib.TOMLDecodeError) as e:
             logger.error(f"❌ Erro de sintaxe no arquivo {file_path}: {e}")
         except Exception as e:
             logger.error(f"❌ Erro crítico ao ler {file_path}: {e}", exc_info=True)
 
 # =================================================================
-#                      INSTÂNCIA GLOBAL
+#                     INSTÂNCIA GLOBAL
 # =================================================================
 bot_config = BotConfig()
