@@ -117,6 +117,8 @@ class SakaBot(commands.Bot):
     async def setup_hook(self) -> None:
         logger.info(f"⚙️ Iniciando a Saka {self.versao} (CoreGear {self.versao_config})...")
 
+        self.config.start_watchdog()
+
         self.web_session = aiohttp.ClientSession()
         logger.info("🌐 Sessão web global iniciada.")
 
