@@ -1,10 +1,29 @@
-messages:
-  add_success: "Tsc... Certo, adicionei o **{nome}** como **{funcao}**. Tente não estragar a lista."
-  remove_success: "Pronto. Removi o **{nome}**. Ele era inútil mesmo."
-  remove_not_found: "Você é cego? Não achei nenhum **{nome}** na lista."
-  edit_success: "Dados atualizados. Menos um erro nessa sua planilha amadora."
-  edit_no_data: "Você chamou o comando de editar mas não me deu nenhum dado novo. Que perda de tempo."
-  no_permission: "Você acha mesmo que tem autoridade para mexer na lista da elite? Volte pro seu nível, plebeu."
-  list_empty: "Empty... Não tem nenhum nerd registrado nessa lista ainda. Que deserto."
-  list_title: "☝️🤓 Os Nerds do Grupo"
-  list_description: "Tabela oficial de membros e suas respectivas ocupações."
+members:
+  config:
+    sheet_name: "NerdsSEDEXO"
+    worksheet_name: "Membros"
+    mascot_url: "https://i.pinimg.com/736x/30/e1/1c/30e11c78a6661cd42dd1f5390aa4bbd3.jpg"
+    banner_url: "https://i.pinimg.com/originals/26/3e/3f/263e3f082246cb9cc522bedf09ccb80c.gif"
+
+  embed:
+    list_title: "🤓 Os Nerds do Grupo"
+    footer: "SAKAnagem Enterprise"
+    
+  mural:
+    title: "🏆 Galeria de Membros Oficiais"
+    desc: "Clique no botão abaixo para consultar a lista de membros e suas respectivas funções na **Elite SEDEXO**.\n\n*Nota: O painel abrirá de forma individual e privada para você.*"
+    footer: "Painel de Consulta Operacional • Clique abaixo"
+
+  responses:
+    empty_list: "🌵 A lista de membros está vazia no momento. Ninguém quer participar disso."
+    add_success: "✅ **{nome}** foi enviado para o Mural da Vergonha."
+    remove_success: "🗑️ **{nome}** removido com sucesso. Já vai tarde!"
+    edit_success: "📝 Dados de **{nome}** atualizados no cache e na nuvem. Espero que não tenha errado o português."
+    
+  errors:
+    panel_error: "⚠️ Erro ao carregar o painel dinâmico: `{e}`"
+    no_connection: "❌ Erro crítico: Sem conexão ativa com o banco de dados do Google. Verifique o console, plebeu."
+    deploy_error: "⚠️ Erro ao implantar o mural: `{e}`"
+    add_rejected: "🚨 **Acesso Negado!** A planilha rejeitou a entrada. Provavelmente você quebrou o layout ou o limite foi atingido."
+    not_found: "❌ Não achei esse nerd na planilha. Escreveu o nome certo?"
+    generic: "❌ Ocorreu um erro inesperado: `{e}`"
