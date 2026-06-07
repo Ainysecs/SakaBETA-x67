@@ -48,33 +48,37 @@
     },
     "pages": [
       {
-        "title": "📅 Página 1 - Eventos e Enquetes (Sesh & Simple Poll)",
+        "title": "🤖 Sesh (Agendamentos)",
         "commands": [
-          "**🤖 Sesh (Agendamentos):**",
           "• `/create` - Cria novos eventos e calendários.",
           "• `/poll` - Cria enquetes avançadas de presença.",
           "• `/list` - Lista todos os eventos ativos no servidor.",
           "• `/remind` - Configura lembretes automáticos.",
           "• `/delete` - Cancela ou remove um evento agendado.",
           "• `/link` - Vincula calendários externos.",
-          "• `/ai` - Configurações auxiliares de inteligência.",
-          "",
-          "**📊 Simple Poll:**",
+          "• `/ai` - Configurações auxiliares de inteligência."
+        ]
+      },
+      {
+        "title": "📊 Simple Poll",
+        "commands": [
           "• `/poll` - Cria enquetes rápidas de escolha simples."
         ]
       },
       {
-        "title": "🎙️ Página 2 - Multimídia e IA (Craig & SakaIA)",
+        "title": "🎤 Craig (Gravação de Áudio)",
         "commands": [
-          "**🎤 Craig (Gravação de Áudio):**",
           "• `/join` - Traz o bot para o seu canal de voz atual para iniciar a gravação.",
           "• `/stop` - Finaliza a gravação atual e gera os links para download.",
           "• `/note` - Adiciona uma nota com marcação de tempo na timeline.",
           "• `/recordings` - Exibe e gerencia o histórico de gravações.",
           "• `/info` - Exibe os status técnicos e latência do Craig.",
-          "• `/webapp` - Fornece o link para a interface web de controle.",
-          "",
-          "**🧠 SakaIA (Nosso Módulo Local):**",
+          "• `/webapp` - Fornece o link para a interface web de controle."
+        ]
+      },
+      {
+        "title": "🧠 SakaIA (Módulo Local)",
+        "commands": [
           "• `/ai [pergunta]` - Respostas inteligentes diretamente pelo chat."
         ]
       }
