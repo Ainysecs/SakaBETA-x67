@@ -8,7 +8,6 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 ## 📌 Sumário
 
 * [📊 Integração com Google Sheets](#-integração-com-google-sheets)
-
 * [🚀 Hospedagem no Render](#-hospedagem-no-render)
 
 * [🛑 Erros Comuns](#-erros-comuns)
