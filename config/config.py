@@ -23,7 +23,7 @@ try:
     PYDANTIC_AVAILABLE = True
 except ImportError:
     PYDANTIC_AVAILABLE = False
-    BaseModel = Any # Fallback para a IDE não surtar
+    BaseModel = Any  # Fallback para a IDE não surtar
 
 try:
     from watchdog.events import FileSystemEventHandler
@@ -31,7 +31,7 @@ try:
     WATCHDOG_AVAILABLE = True
 except ImportError:
     WATCHDOG_AVAILABLE = False
-    FileSystemEventHandler = object # Fallback
+    FileSystemEventHandler = object  # Fallback
 
 logger = logging.getLogger('saka.config')
 
@@ -50,7 +50,7 @@ class BotConfig:
 
         self._data: dict[str, Any] = {}
         self._file_map: dict[str, Path] = {} 
-        
+
         # Concorrência e Performance
         self._locks: dict[str, asyncio.Lock] = {}
         self._content_hashes: dict[str, str] = {}
@@ -81,11 +81,11 @@ class BotConfig:
         if not PYDANTIC_AVAILABLE:
             logger.error("❌ Pydantic não está instalado. Use 'pip install pydantic'.")
             return None
-        
+
         data = self.get(dot_path)
         if data is None:
             return None
-        
+
         try:
             return model_class.model_validate(data)
         except ValidationError as e:
@@ -141,7 +141,7 @@ class BotConfig:
     def _sync_save(self, file_dot_path: str) -> bool:
         file_path = self._file_map[file_dot_path]
         data_to_save = self.get(file_dot_path)
-        
+
         current_hash = self._generate_hash(data_to_save)
         if self._content_hashes.get(file_dot_path) == current_hash:
             logger.debug(f"⚡ Dirty Tracking: '{file_dot_path}' não mudou. I/O ignorado.")
@@ -167,7 +167,7 @@ class BotConfig:
                             f.write(str(data_to_save) + "\n")
                 case '.toml':
                     if tomli_w is None:
-                        logger.error("❌ 'tomli_w' ausente.")
+                        logger.error("❌ 'tomli_w' ausente. Impossível salvar TOML.")
                         return False
                     with open(file_path, "wb") as f:
                         tomli_w.dump(data_to_save, f)
@@ -185,7 +185,8 @@ class BotConfig:
     async def save_all(self) -> None:
         logger.info("💾 Salvando todas as configurações no disco (se necessário)...")
         tasks = [self.save(key) for key in self._file_map]
-        await asyncio.gather(*tasks)
+        if tasks:
+            await asyncio.gather(*tasks)
 
     # =================================================================
     #                 HOT RELOAD (WATCHDOG) & RECARGA
@@ -194,7 +195,7 @@ class BotConfig:
         if not WATCHDOG_AVAILABLE:
             logger.warning("⚠️ Watchdog ausente. Hot-Reload desativado. Instale 'watchdog'.")
             return
-            
+
         if self._observer is not None:
             return
 
@@ -205,14 +206,16 @@ class BotConfig:
             return
 
         class _ConfigWatchdogHandler(FileSystemEventHandler):
-            def __init__(self, bot_config: 'BotConfig', event_loop: asyncio.AbstractEventLoop):
+            def __init__(self, bot_config: 'BotConfig', event_loop: asyncio.AbstractEventLoop) -> None:
                 self.bot_config = bot_config
                 self.loop = event_loop
 
             def on_modified(self, event: Any) -> None:
-                if event.is_directory: return
+                if event.is_directory:
+                    return
                 file_path = Path(event.src_path)
-                             self.loop.call_soon_threadsafe(self.bot_config._process_file, file_path)
+                # Correção crítica de indentação aplicada aqui!
+                self.loop.call_soon_threadsafe(self.bot_config._process_file, file_path)
 
         handler = _ConfigWatchdogHandler(self, loop)
         self._observer = Observer()
@@ -268,7 +271,6 @@ class BotConfig:
                 self._process_file(file_path)
 
     def _process_file(self, file_path: Path) -> None:
-        # Check de segurança extra para evitar ler lixo
         if file_path.name in self._exclude_files or file_path.suffix.lower() not in {'.txt', '.json', '.yaml', '.yml', '.toml'}:
             return
 
@@ -292,10 +294,10 @@ class BotConfig:
 
             parts = self._get_path_parts(file_path)
             dot_key = ".".join(parts)
-            
+
             new_hash = self._generate_hash(content_data)
             if self._content_hashes.get(dot_key) == new_hash:
-                return # Arquivo não mudou logicamente, ignora o processamento (perfeito pro Watchdog)
+                return  # Arquivo não mudou logicamente, poupando a CPU
 
             current = self._data
             for part in parts[:-1]:
@@ -306,7 +308,7 @@ class BotConfig:
             current[parts[-1]] = content_data
             self._file_map[dot_key] = file_path
             self._content_hashes[dot_key] = new_hash
-            
+
             logger.debug(f"🔄 Configuração atualizada na RAM: '{dot_key}'")
 
         except UnicodeDecodeError:
