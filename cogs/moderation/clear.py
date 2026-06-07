@@ -18,7 +18,7 @@ class ModerationCog(commands.Cog):
             return {}
         idioma = self.bot.config.get("saka.idioma_base", "pt_br")
         # Assumindo que você crie um arquivo clear.yml ou uma seção "clear" no config de moderação
-        return self.bot.config.get(f"locales.{idioma}.clear", {})
+        return self.bot.config.get(f"locales.{idioma}.moderation.clear", {})
 
     @app_commands.command(name="clear", description="[MOD] Faz a Saka limpar a bagunça do chat.")
     @app_commands.describe(amount="Quantas mensagens você quer que eu apague? (1-100)")
