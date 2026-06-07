@@ -4,6 +4,7 @@ pyyaml
 pynacl
 davey
 uvloop
+watchdog
 aiohttp
 google-auth
 google-genai
