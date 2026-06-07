@@ -59,9 +59,9 @@ Caso enfrente incompatibilidade de bibliotecas devido à versão padrão do Rend
 ## 🛑 Erros Comuns
 ### 1. `AttributeError`
 
-**Mensagem de Erro:** ```text
+**Mensagem de Erro:** 
+```text
 Extension '{modulo}' raised an error: AttributeError: Configuração '{caminho}' não existe.
-
 ```
 
 * **Causa:** O código tentou acessar uma chave de configuração que não existe no seu arquivo `.env`, ou o arquivo de ambiente não foi carregado corretamente.
@@ -69,12 +69,12 @@ Extension '{modulo}' raised an error: AttributeError: Configuração '{caminho}'
   * Confira se a variável exata mencionada no erro está presente e preenchida no arquivo.
   * Reinicie o bot para garantir que as novas variáveis de ambiente sejam carregadas.
 
+
 ### 2. `ModuleNotFoundError`
 * **Causa:** Uma dependência necessária para rodar o bot ou o módulo não está instalada no seu ambiente.
 * **Solução:** Execute o comando abaixo no terminal. Se estiver usando um ambiente virtual (`venv`), certifique-se de que ele está ativado.
 ```bash
 pip install -r requirements.txt
-
 ```
 
 ### 3. `discord.errors.LoginFailure`
@@ -86,7 +86,6 @@ pip install -r requirements.txt
 
 ```text
 discord.errors.HTTPException: 400 Bad Request (error code: 40060): Interaction has already been acknowledged.
-
 ```
 
 * **Causa:** Ocorre quando o bot tenta responder a uma mesma interação (Slash Command, botão ou menu) mais de uma vez usando métodos de resposta inicial (ex: `interaction.response.send_message()`), ou quando tenta responder a uma interação que já foi deferida (`interaction.response.defer()`). A API do Discord permite apenas uma resposta inicial por interação.
@@ -95,14 +94,11 @@ discord.errors.HTTPException: 400 Bad Request (error code: 40060): Interaction h
 * **Processos Demorados:** Se o comando realizar tarefas que demoram mais de 3 segundos (limite do Discord), use `await interaction.response.defer()` logo no início e conclua com `await interaction.followup.send()`.
 * **Revisão de Fluxo:** Verifique se o seu código não possui condicionais (blocos `if/else`) que estejam disparando acidentalmente mais de um `interaction.response` na mesma execução.
 
-
-
 ### 5. `Ignoring Exception in App Commands Tree`
 **Mensagem de Erro:**
 
 ```text
 [ERROR] discord.app_commands.tree: Ignoring exception in {autocomplete/command} for '{comando}' (Guild: [...], User: [...])
-
 ```
 
 * **Causa:** Erro genérico indicando que uma exceção não tratada (bug ou falha lógica) ocorreu durante a execução de um comando ou função de *autocomplete*. O `discord.py` captura a falha para evitar que o bot trave por completo e loga esse aviso (o comando falha silenciosamente para o usuário).
