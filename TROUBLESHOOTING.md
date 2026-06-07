@@ -16,11 +16,11 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
    * [3. discord.errors.LoginFailure](#3-discorderrorsloginfailure)
    * [4. Interaction Already Acknowledged](#4-interaction-already-acknowledged)
    * [5. Ignoring Exception in App Commands Tree](#5-ignoring-exception-in-app-commands-tree)
-   * [6. discord.errors.Forbidden (403)](#6-discord.errors.forbidden)
+   * [6. discord.errors.Forbidden](#6-discorderrorsforbidden)
    * [7. Privileged Intents Required](#7-privileged-intents-required)
    * [8. Comandos Slash Não Aparecem no Servidor](#8-comandos-slash-não-aparecem-no-servidor)
 
-* [🛠️ Problemas na Instalação e Ambiente](#-problemas-na-instalação-e-ambiente)
+* [🛠️ Problemas na Instalação e Ambiente](#-problemas-na-instalação)
 
 ---
 
@@ -145,7 +145,7 @@ discord.errors.PrivilegedIntentsRequired: Shard ID None is requesting privileged
 
 ---
 
-## 🛠️ Problemas na Instalação e Ambiente
+## 🛠️ Problemas na Instalação
 ### 1. Erros ao usar o Docker (Produção)
 Se o comando `docker compose up -d --build` falhar:
 * **Portas em uso:** Certifique-se de que não há outro serviço rodando nas portas exigidas pelo bot.
