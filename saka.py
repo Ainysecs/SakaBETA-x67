@@ -2,7 +2,6 @@ import asyncio
 import logging
 import os
 import sys
-import warnings
 from pathlib import Path
 
 import aiohttp
@@ -88,6 +87,7 @@ class SakaBot(commands.Bot):
 
         self.web_session = aiohttp.ClientSession()
         logger.info("🌐 Sessão web global iniciada.")
+        
         self.add_check(self._bloquear_dms_prefixo)
         self.tree.interaction_check = self._bloquear_dms_slash
         self.tree.on_error = self._on_tree_error
@@ -141,12 +141,6 @@ class SakaBot(commands.Bot):
 # =================================================================
 async def run_bot() -> None:
     discord.utils.setup_logging(level=logging.INFO, root=True)
-    
-    warnings.filterwarnings(
-        "ignore", 
-        category=DeprecationWarning, 
-        message=".*asyncio.iscoroutinefunction.*is deprecated.*"
-    )
 
     sentry_dsn = os.getenv("SENTRY_DSN")
     if SENTRY_AVAILABLE and sentry_dsn:
