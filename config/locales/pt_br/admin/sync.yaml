@@ -2,7 +2,7 @@ sync:
   responses:
     local_success: "✨ Prontinho! Copiei os comandos globais e sincronizei **{count}** comandos locais neste servidor para testes rápidos.\nUse logo os seus comandos com `/` e não me irrite! 💅"
     global_success: "🌍 Ugh... Sincronizei **{count}** comandos **globalmente**.\nLembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus em outros servidores! 💅"
-    clear_success: "🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\n⚠️ **E agora eu estou com amnésia!** Eu deletei tudo da minha memória RAM. Você **PRECISA** usar `!reload all` agora mesmo para eu lembrar de quem eu sou e reconstruir a árvore! 💅"
+    clear_success: "🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\nFique tranquilo, minha memória continua intacta! Se quiser registrar os comandos novamente, basta usar `/sync global` ou `/sync local`. 💅"
     check_populated: "🔍 **Comandos atualmente registrados na árvore global do Discord:**\n{lista}"
     check_empty: "🔍 **A árvore global do Discord está 100% vazia!** Nossos comandos limpos foram desativados com sucesso. 🧹"
     
