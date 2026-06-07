@@ -20,7 +20,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
    * [7. Privileged Intents Required](#7-privileged-intents-required)
    * [8. Comandos Slash Não Aparecem no Servidor](#8-comandos-slash-não-aparecem-no-servidor)
 
-* [🛠️ Problemas na Instalação e Ambiente](#-problemas-na-instalação)
+* [🛠️ Problemas na Instalação e Ambiente](#-problemas-na-instalacao)
 
 ---
 
