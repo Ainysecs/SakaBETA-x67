@@ -1,1 +1,14 @@
-SYNC -------------- COMPLETO
+SYNC -------------- 
+SUPPORT ----------- COMPLETO
+SYSTEM STATUS ----- COMPLETO (stats)
+RELOAD ------------ COMPLETO
+COGS --------------
+
+AI ----------------
+AI CONFIG ---------
+
+GCMD -------------- COMPLETO
+
+CLEAR ------------- COMPLETO
+
+HELP -------------- COMPLETO
