@@ -17,7 +17,7 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
    * [4. Interaction Already Acknowledged](#4-interaction-already-acknowledged)
    * [5. Ignoring Exception in App Commands Tree](#5-ignoring-exception-in-app-commands-tree)
 
-* [🛠️ Problemas na Instalação e Ambiente](#-problemas-na-instalação-e-ambiente)
+* [🛠️ Problemas na Instalação e Ambiente](#problemas-na-instalação-e-ambiente)
 
 ---
 
