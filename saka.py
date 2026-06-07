@@ -127,15 +127,18 @@ class SakaBot(commands.Bot):
             logger.info("🌐 Sessão web encerrada.")
 
         if hasattr(self, 'config'):
+            if hasattr(self.config, 'stop_watchdog'):
+                self.config.stop_watchdog()
+
             logger.info("💾 Salvando configurações pendentes...")
             await self.config.save_all()
 
-        logger.info("💤 Bot desligado com sucesso.")
+        logger.info("💤 Bot desligado com sucesso. Indo de base...")
         await super().close()
 
 
 # =================================================================
-#                          ENTRY POINT
+#                         ENTRY POINT
 # =================================================================
 async def run_bot() -> None:
     discord.utils.setup_logging(level=logging.INFO, root=True)
@@ -166,8 +169,15 @@ async def run_bot() -> None:
 
     loop = asyncio.get_running_loop()
     if sys.platform != 'win32':
+        shutdown_tasks = set()
+        
+        def iniciar_desligamento():
+            task = asyncio.create_task(bot.close())
+            shutdown_tasks.add(task)
+            task.add_done_callback(shutdown_tasks.discard)
+
         for sig in (signal.SIGINT, signal.SIGTERM):
-            loop.add_signal_handler(sig, lambda: asyncio.create_task(bot.close()))
+            loop.add_signal_handler(sig, iniciar_desligamento)
 
     async with bot:
         await bot.start(token)
