@@ -65,7 +65,7 @@ Comandos marcados como `Apenas Slash` funcionam **exclusivamente** através de `
 ### ⚙️ Passo 1: Preparação do Ambiente
 1. Clone o repositório:
 ```bash
-git clone [https://github.com/Ainysecs/SakaBOT.git](https://github.com/Ainysecs/SakaBOT.git)
+git clone https://github.com/Ainysecs/SakaBOT.git
 cd SakaBOT
 
 ```
