@@ -75,7 +75,7 @@
           "• `/webapp` - Fornece o link para a interface web de controle.",
           "",
           "**🧠 SakaIA (Nosso Módulo Local):**",
-          "• `!ia [pergunta]` - Respostas inteligentes diretamente pelo chat."
+          "• `/ai [pergunta]` - Respostas inteligentes diretamente pelo chat."
         ]
       }
     ]
