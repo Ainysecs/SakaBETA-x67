@@ -135,12 +135,12 @@ class SakaBot(commands.Bot):
 
 
 # =================================================================
-#                            ENTRY POINT
+#                          ENTRY POINT
 # =================================================================
 async def run_bot() -> None:
-  discord.utils.setup_logging(level=logging.INFO, root=True)
-  sentry_dsn = os.getenv("SENTRY_DSN")
-  if SENTRY_AVAILABLE and sentry_dsn:
+    discord.utils.setup_logging(level=logging.INFO, root=True)
+    sentry_dsn = os.getenv("SENTRY_DSN")
+    if SENTRY_AVAILABLE and sentry_dsn:
         sentry_sdk.init(
             dsn=sentry_dsn,
             traces_sample_rate=1.0,
