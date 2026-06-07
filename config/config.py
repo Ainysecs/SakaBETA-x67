@@ -11,7 +11,7 @@ from typing import Any, TypeVar
 import yaml
 
 # =================================================================
-#                     DEPENDÊNCIAS OPCIONAIS
+#                      DEPENDÊNCIAS OPCIONAIS
 # =================================================================
 try:
     import tomli_w
@@ -62,7 +62,7 @@ class BotConfig:
         self._load_all_configs()
 
     # =================================================================
-    #                     ACESSO, LEITURA E VALIDAÇÃO
+    #                    ACESSO, LEITURA E VALIDAÇÃO
     # =================================================================
     def get(self, dot_path: str, default: T = None) -> T | Any:
         keys = dot_path.split('.')
@@ -107,7 +107,7 @@ class BotConfig:
         return value
 
     # =================================================================
-    #                  MODIFICAÇÃO E SALVAMENTO
+    #                 MODIFICAÇÃO E SALVAMENTO
     # =================================================================
     def set(self, dot_path: str, value: Any) -> None:
         keys = dot_path.split('.')
@@ -188,7 +188,7 @@ class BotConfig:
             await asyncio.gather(*tasks)
 
     # =================================================================
-    #                  HOT RELOAD e RECARGA
+    #                       HOT RELOAD e RECARGA
     # =================================================================
     def start_watchdog(self) -> None:
         if not WATCHDOG_AVAILABLE:
@@ -322,3 +322,8 @@ class BotConfig:
             logger.error(f"❌ Erro de sintaxe no arquivo {file_path}: {e}")
         except Exception as e:
             logger.error(f"❌ Erro crítico ao ler {file_path}: {e}", exc_info=True)
+
+# =================================================================
+#                      INSTÂNCIA GLOBAL
+# =================================================================
+bot_config = BotConfig()
