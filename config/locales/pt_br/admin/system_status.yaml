@@ -1,35 +1,31 @@
-{
-  "responses": {
-    "sem_chaves": "⚪ Esqueci de configurar as chaves... ou você esqueceu de me dar? 💢",
-    "render_suspenso": "🔴 Suspenso",
-    "render_ok": "🟢 Rodando Liso",
-    "timeout": "⚠️ Timeout (Demorou a responder)",
-    "fora_alcance": "⚠️ Fora de alcance",
-    "sem_monitores": "⚠️ Não encontrei nenhum monitor. Você monitora algo ou só vive no caos? 🙄",
-    "http_error": "🔴 Erro HTTP",
-    "uptime_online": "🟢 Online",
-    "uptime_offline": "🔴 Offline/Pausado"
-  },
-  "errors": {
-    "not_owner": "I-I-Ih! O que você está pensando?! Isso é estritamente confidencial, você não é a liderança da SEO!! 💢😳"
-  },
-  "embed": {
-    "title": "🩺 Relatório de Saúde do Sistema",
-    "desc": "Estou viva e julgando todos. Obrigada por perguntar. 🙄",
-    "fields": {
-      "identity": "🤖 Identidade",
-      "stats": "📈 Estatísticas",
-      "render": "☁️ Render Host",
-      "uptime": "📡 UptimeRobot"
-    },
-    "labels": {
-      "version": "Versão",
-      "lang": "Idioma",
-      "cogs": "Módulos Ativos",
-      "ping": "Latência",
-      "guilds": "Servidores",
-      "users": "Plebeus"
-    },
-    "footer": "Requisitado por {user}"
-  }
-}
+system_status:
+  embed:
+    title: "🩺 Relatório de Saúde do Sistema CoreGear"
+    desc: "Ainda respirando. Não se preocupe (ou não se anime) muito."
+    footer: "Requisitado por {user}"
+    labels:
+      version: "Versão Core"
+      lang: "Idioma Base"
+      cogs: "Módulos"
+      ping: "Latência"
+      guilds: "Servidores"
+      users: "Plebeus"
+    fields:
+      identity: "🤖 Identidade da Saka"
+      stats: "📈 Estatísticas Globais"
+      render: "☁️ Nuvem: Render Host"
+      uptime: "📡 Nuvem: UptimeRobot"
+      
+  responses:
+    sem_chaves: "⚠️ Chaves da API não configuradas (.env)"
+    fora_alcance: "❌ API Inacessível"
+    render_suspenso: "⏸️ Host Suspenso (Hibernando)"
+    render_ok: "✅ Instância Ativa"
+    http_error: "❌ Erro HTTP na Requisição"
+    timeout: "⏳ Esgotou o Tempo Limite (Timeout)"
+    sem_monitores: "⚠️ Nenhum monitor encontrado"
+    uptime_online: "✅ Online"
+    uptime_offline: "❌ Offline"
+    
+  errors:
+    not_owner: "⛔ Somente os deuses da programação podem checar os meus sinais vitais!"
