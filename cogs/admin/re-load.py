@@ -167,21 +167,21 @@ class Developer(commands.Cog):
             erro_real = getattr(e, 'original', e)
             tb = self._formatar_traceback(erro_real)
             embed.description = loc.get("err_syntax", "Erro de sintaxe em `{cog_path}`.").format(cog_path=cog_path)
-            embed.add_field(name="Traceback", value=f"
-```py\n{tb}\n```", inline=False)
+            # LINHA CORRIGIDA ABAIXO
+            embed.add_field(name="Traceback", value=f"```py\n{tb}\n```", inline=False)
             logger.error(f"[FALHA CRÍTICA] Erro ao {acao} '{cog_path}': {erro_real}", exc_info=True)
 
         else:
             tb = self._formatar_traceback(e)
             embed.description = loc.get("err_bizarre", "Erro inesperado ao {acao} `{cog_path}`.").format(acao=acao, cog_path=cog_path)
-            embed.add_field(name="Detalhes", value=f"```py\n{tb}\n
-```", inline=False)
+            # LINHA CORRIGIDA ABAIXO
+            embed.add_field(name="Detalhes", value=f"```py\n{tb}\n```", inline=False)
             logger.error(f"[ERRO IMPREVISTO] Instabilidade em '{cog_path}': {e}", exc_info=True)
 
         await self._responder(ctx, embed=embed)
 
     # ==========================================
-    #               AUTOCOMPLETE
+    #                AUTOCOMPLETE
     # ==========================================
     @reload.autocomplete("cog")
     async def reload_autocomplete(self, interaction: discord.Interaction, current: str):
@@ -203,7 +203,7 @@ class Developer(commands.Cog):
         return choices
 
     # ==========================================
-    #            TRATAMENTO DE ERROS
+    #             TRATAMENTO DE ERROS
     # ==========================================
     @reload.error
     async def reload_error(self, ctx: commands.Context, error: commands.CommandError):
