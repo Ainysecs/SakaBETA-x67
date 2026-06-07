@@ -1,1 +1,0 @@
-re-load.py foi melhorado, agora está mais atualizado tanto no código quanto no novo método de configurações.
