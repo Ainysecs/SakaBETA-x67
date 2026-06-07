@@ -1,3 +1,7 @@
+support:
+  embeds:
+    title: "🎯 Saka - Central de Atendimento"
+
 responses:
   painel_suporte: "Clique no botão abaixo para ser mal atendido:"
   atendente_ativado: "Parabéns, você ativou o meu protocolo de atendimento. Agora, faça o favor de esperar sentadinho. Se clicar de novo, só vai provar o quão desesperado você está... e a minha benevolência tem limites, ouviu? ✨"
