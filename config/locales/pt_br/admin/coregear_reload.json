@@ -1,7 +1,0 @@
-{
-  "reloader": {
-    "success": "✅ **Memória Atualizada!** Todos os JSONs e YAMLs do sistema foram recarregados com sucesso. A Saka já está operando com os novos parâmetros.",
-    "no_engine": "❌ **Erro de Arquitetura:** O motor CoreGear atual não possui a função 'load()' para efetuar recarregamento dinâmico.",
-    "fatal_error": "❌ **Erro Catastrófico ao recarregar:**\n`{error}`\nVerifique o console para mais detalhes."
-  }
-}
