@@ -145,7 +145,7 @@ class ChatAI(commands.Cog):
             # =================================================================
             #                    CARREGAMENTO DA PERSONA
             # =================================================================
-            persona_lines = bot_config.get(f"locales.{current_locale}.persona", [])
+            persona_lines = bot_config.get(f"locales.{current_locale}.ai.persona", [])
             instrucao_dinamica = "\n".join(persona_lines) if isinstance(persona_lines, list) else str(persona_lines)
             
             template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
