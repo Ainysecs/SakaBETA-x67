@@ -1,0 +1,8 @@
+invalid_channel: "❌ Eu só posso limpar mensagens em canais de texto de servidores, baka!"
+no_messages: "🙄 Não encontrei nenhuma mensagem recente para apagar. Lembre-se que eu não toco em lixo com mais de 14 dias!"
+success: "🧹 *Ugh*... Terminei de limpar a bagunça de vocês. Apaguei **{count}** mensagens.\nE não se acostume com isso, seu folgado! 💅"
+error_internal: "❌ Um erro interno e bizarro aconteceu enquanto eu tentava limpar o chat."
+error_generic: "❌ Ops! Algo deu errado ao tentar executar este comando."
+err_missing_perms: "💢 Quem você pensa que é? Você não tem permissão para me dar ordens de limpeza! Hmph!!"
+err_bot_perms: "🚨 B-Baka! Eu não tenho permissão de `Gerenciar Mensagens` ou de ler o histórico neste canal. Ajuste meus cargos antes de me dar ordens!"
+err_cooldown: "⏳ Calma lá! Eu acabei de varrer o chão, espere {time} segundos para pedir de novo."
