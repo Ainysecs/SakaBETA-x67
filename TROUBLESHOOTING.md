@@ -5,14 +5,14 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 
 ## 📌 Sumário
 
-* [📊 Integração com Google Sheets](https://www.google.com/search?q=%23-integra%C3%A7%C3%A3o-com-google-sheets)
-* [🚀 Hospedagem no Render](https://www.google.com/search?q=%23-hospedagem-no-render)
-* [🛑 Erros Comuns](https://www.google.com/search?q=%23-erros-comuns)
-* [1. AttributeError (Configuração inexistente)](https://www.google.com/search?q=%231-attributeerror)
-* [2. ModuleNotFoundError](https://www.google.com/search?q=%232-modulenotfounderror)
-* [3. discord.errors.LoginFailure](https://www.google.com/search?q=%233-discorderrorsloginfailure)
-* [4. Interaction Already Acknowledged](https://www.google.com/search?q=%234-interaction-already-acknowledged)
-* [5. Ignoring Exception in App Commands Tree](https://www.google.com/search?q=%235-ignoring-exception-in-app-commands-tree)
+* [📊 Integração com Google Sheets](#-integração-com-google-sheets)
+* [🚀 Hospedagem no Render](#-hospedagem-no-render)
+* [🛑 Erros Comuns](#-erros-comuns)
+* [1. AttributeError (Configuração inexistente)](attributeerror)
+* [2. ModuleNotFoundError](modulenotfounderror)
+* [3. discord.errors.LoginFailure](discorderrorsloginfailure)
+* [4. Interaction Already Acknowledged](interaction-already-acknowledged)
+* [5. Ignoring Exception in App Commands Tree](ignoring-exception-in-app-commands-tree)
 
 
 
@@ -36,7 +36,6 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 ---
 
 ## 🚀 Hospedagem no Render
-
 ### 1. Sistemas de Arquivos Efêmeros
 O Render (assim como Heroku e afins) limpa o armazenamento local do servidor a cada reinicialização ou *deploy*.
 
