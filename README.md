@@ -70,7 +70,7 @@ cd SakaBOT
 
 ```
  2. Configure as credenciais (.env):
-> Crie uma cópia do arquivo .env.example (localizado dentro da pasta config), remova o .example do nome e mova-o para a raiz do projeto. Pelo terminal:
+Crie uma cópia do arquivo .env.example (localizado dentro da pasta config), remova o .example do nome e mova-o para a raiz do projeto. Pelo terminal:
 > 
 ```bash
 cp config/.env.example .env
@@ -96,7 +96,7 @@ pip install -r requirements.txt
 python saka.py
 
 ```
-*Nota: O recurso de performance (uvloop) será ignorado caso você esteja testando em um ambiente Windows.*
+> *Nota: O recurso de performance (uvloop) será ignorado caso você esteja testando em um ambiente Windows.*
 
 ## ❓ Problemas ou Dúvidas?
 Se você tiver dificuldades com as credenciais do Google Sheets, variáveis na hospedagem ou outras coisas, consulte o [Guia de Resolução de Problemas](TROUBLESHOOTING.md) para ver as instruções detalhadas.
