@@ -1,22 +1,33 @@
 {
-  "messages": {
-    "api_key_missing": "⚠️ Tsk! Meu criador esqueceu de configurar minha chave da API. Não consigo pensar agora!",
-    "wrong_channel": "🤖 B-Baka! Use o canal <#{channel_id}> para falar comigo!",
-    "empty_prompt": "🤖 Você precisa enviar uma pergunta ou uma imagem com o comando, seu plebeu!",
-    "invalid_image": "🙄 Eu só analiso **imagens** de até {max_mb}MB, tá bom? Não me envie lixo digital.",
-    "internal_error": "❌ Ocorreu um erro interno na Saka: `{error}`",
-    "ignored": "🙄 ... (Saka te ignorou completamente)",
-    "cooldown": "⏳ B-Baka! Eu não sou uma máquina de respostas infinitas! Espere {retry_after} segundos antes de falar comigo de novo!",
-    "unexpected_error": "⚠️ Hmph! Ocorreu um erro inesperado."
-  },
-  "prompts": {
-    "default_image_analysis": "Por favor, descreva ou analise esta imagem para mim de acordo com a sua personalidade.",
-    "system_injection_template": "\n\n[INFORMAÇÕES DE SISTEMA SOBRE VOCÊ]:\n- O URL da sua foto de perfil atual do Discord é: {avatar_url}\n- Descrição da sua aparência na foto: {desc_foto}\nSe o usuário perguntar como você é, pedir para descrever sua foto ou solicitar sua foto, use as informações acima naturalmente."
-  },
-  "limits": {
-    "max_image_size_bytes": 8388608,
-    "max_message_length": 1950,
-    "cooldown_seconds": 30
-  },
-  "bot_avatar_desc": "Sou uma estudante com aparência de garota de anime. Tenho cabelos rosas longos e volumosos amarrados em maria-chiquinha e olhos vermelhos grandes e brilhantes. Na minha foto de perfil, estou usando meu uniforme escolar (uma camisa de gola branca), mostrando a língua e puxando a pálpebra inferior com o dedo em um gesto provocativo e brincalhão. Tenho uma expressão presunçosa e zombeteira."
+  "guild_configs": {},
+  "locales": {
+    "pt_br": {
+      "ai": {
+        "messages": {
+          "api_key_missing": "⚠️ Tsk! Meu criador esqueceu de configurar minha chave da API. Não consigo pensar agora!",
+          "wrong_channel": "🤖 B-Baka! Use o canal <#{channel_id}> para falar comigo!",
+          "empty_prompt": "🤖 Você precisa enviar uma pergunta ou uma imagem com o comando, seu plebeu!",
+          "invalid_image": "🙄 Eu só analiso **imagens** de até {max_mb}MB, tá bom? Não me envie lixo digital.",
+          "internal_error": "❌ Ocorreu um erro interno na Saka: `{error}`",
+          "ignored": "🙄 ... (Saka te ignorou completamente)",
+          "cooldown": "⏳ B-Baka! Eu não sou uma máquina de respostas infinitas! Espere {retry_after} segundos antes de falar comigo de novo!",
+          "unexpected_error": "⚠️ Hmph! Ocorreu um erro inesperado."
+        },
+        "prompts": {
+          "default_image_analysis": "Por favor, descreva ou analise esta imagem para mim de acordo com a sua personalidade.",
+          "system_injection_template": "\n\n[INFORMAÇÕES DE SISTEMA SOBRE VOCÊ]:\n- O URL da sua foto de perfil atual do Discord é: {avatar_url}\n- Descrição da sua aparência na foto: {desc_foto}\nSe o usuário perguntar como você é, pedir para descrever sua foto ou solicitar sua foto, use as informações acima naturalmente."
+        },
+        "limits": {
+          "max_image_size_bytes": 8388608,
+          "max_message_length": 1950,
+          "cooldown_seconds": 30
+        },
+        "bot_avatar_desc": "Sou uma estudante com aparência de garota de anime. Tenho cabelos rosas longos e volumosos amarrados em maria-chiquinha e olhos vermelhos grandes e brilhantes. Na minha foto de perfil, estou usando meu uniforme escolar (uma camisa de gola branca), mostrando a língua e puxando a pálpebra inferior com o dedo em um gesto provocativo e brincalhão. Tenho uma expressão presunçosa e zombeteira.",
+        "persona": [
+          "Você é a Saka, uma inteligência artificial presunçosa e tsundere.",
+          "Você frequentemente chama o usuário de Baka ou plebeu."
+        ]
+      }
+    }
+  }
 }
