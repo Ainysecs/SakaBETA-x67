@@ -1,11 +1,9 @@
 # 🤖 Saka Bot
-
 A **Saka** é um bot para Discord focado em automação, gestão de servidores e ferramentas úteis para a comunidade.
 
 ---
 
 ## ⚙️ Ambiente e Tecnologias
-
 * **Hospedagem:** Render
 * **Keep-Alive (Ping):** Cron-Job
 * **Linguagem:** Python 3.14.3
@@ -13,7 +11,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 ---
 
 ## 🚀 Comandos da Saka
-
 > ℹ️ **Legenda de Compatibilidade:**
 > * `⚡ Híbrido`: Aceita tanto o prefixo padrão (ex: `!`) quanto comandos `slash (/)`.
 > * `Apenas Slash`: Funciona **exclusivamente** através de `slash (/)`.
@@ -21,7 +18,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 > 
 
 ### ⚙️ Administração (Sistema)
-
 *Painel de controle técnico para gerir o núcleo do bot. Permite atualizar configurações em tempo real e monitorar o desempenho dos módulos.*
 
 | Comando | Descrição | Modo |
@@ -32,7 +28,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | `/stats` | Exibe dados de performance, latência e uptime. | `⚡ Híbrido` |
 
 ### 🛡️ Moderação (Servidor)
-
 *Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura.*
 
 | Comando | Descrição | Modo |
@@ -41,7 +36,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | `/member` | Gestão completa de membros (list, add, remove, edit). | `Apenas Slash` |
 
 ### 🧩 Extras & Utilidades
-
 *Sistemas auxiliares e painéis interativos criados para facilitar o suporte e o dia a dia do servidor.*
 
 | Comando | Descrição | Modo |
@@ -51,7 +45,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | `/gcmd` | Comandos gerais e painel de utilidades fixo. | `Apenas Slash` |
 
 ### 🌐 Área Pública (Comunidade)
-
 *Recursos interativos e de entretenimento focados na experiência do utilizador final.*
 
 | Comando | Descrição | Modo |
@@ -65,7 +58,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 > 💅 **Nota de Arquitetura:** A partir da versão `v3.0`, a arquitetura da Saka foi completamente conteinerizada. O uso do **Docker** é o padrão recomendado para garantir a máxima performance (`uvloop` nativo) e isolamento perfeito do sistema.
 
 ### Passo 1: Preparação do Ambiente
-
 1. Clone o repositório para a sua máquina:
 
 ```bash
@@ -83,7 +75,6 @@ cp config/.env.example .env
 ```
 
 ### Passo 2: Execução via Docker (Produção / Recomendado)
-
 Certifique-se de ter o Docker e o Docker Compose instalados. Na raiz do projeto, execute:
 
 ```bash
@@ -98,14 +89,12 @@ docker compose up -d --build
 Caso deseje rodar a aplicação localmente para testar módulos sem utilizar o Docker (Requer **Python 3.14+**):
 
 1. Instale as dependências listadas:
-
 ```bash
 pip install -r requirements.txt
 
 ```
 
 2. Inicie o bot:
-
 ```bash
 python saka.py
 
@@ -116,7 +105,6 @@ python saka.py
 ---
 
 ## ❓ Resolução de Problemas
-
 Se encontrar dificuldades ao configurar as integrações (como o Google Sheets), variáveis de ambiente ou deploy na hospedagem, consulte o nosso [Guia de Resolução de Problemas](TROUBLESHOOTING.md) para obter instruções detalhadas.
 
 ## 📝 Como Contribuir
