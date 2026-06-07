@@ -54,7 +54,7 @@ class ChatAI(commands.Cog):
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
     # =================================================================
-    #                             config
+    #                               config
     # =================================================================
     def _get_guild_data(self, guild_id: str) -> dict:
         guild_configs = bot_config.get("guild_configs", {})
@@ -91,7 +91,7 @@ class ChatAI(commands.Cog):
         return chunks
 
     # =================================================================
-    #                     MOTOR PRINCIPAL DA IA
+    #                    MOTOR PRINCIPAL DA IA
     # =================================================================
     async def _gerar_resposta(self, guild_id: Optional[int], channel_id: int, ask: Optional[str], img: Optional[discord.Attachment], enviar_mensagem_func):
         guild_id_str = str(guild_id) if guild_id else "dm"
@@ -145,8 +145,14 @@ class ChatAI(commands.Cog):
             # =================================================================
             #                    CARREGAMENTO DA PERSONA
             # =================================================================
-            persona_lines = bot_config.get(f"locales.{current_locale}.ai.persona", [])
-            instrucao_dinamica = "\n".join(persona_lines) if isinstance(persona_lines, list) else str(persona_lines)
+            caminho_persona = os.path.join("locales", current_locale, "persona.txt")
+            
+            try:
+                with open(caminho_persona, "r", encoding="utf-8") as f:
+                    instrucao_dinamica = f.read()
+            except FileNotFoundError:
+                logger.warning(f"Arquivo de persona não encontrado em: {caminho_persona}")
+                instrucao_dinamica = "Você é uma assistente virtual útil." # Fallback de segurança
             
             template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
 
@@ -173,7 +179,7 @@ class ChatAI(commands.Cog):
 
         except Exception as e:
             logger.error(f"Erro ao gerar resposta da API: {e}\n{traceback.format_exc()}")
-            await enviar_mensagem_func(msg("unexpected_error")) 
+            await enviar_mensagem_func(msg("internal_error", error=str(e))) 
 
     # =================================================================
     #               COMANDOS DE CONFIGURAÇÃO VIA SLASH
