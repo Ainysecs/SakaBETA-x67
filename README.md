@@ -1,103 +1,123 @@
 # 🤖 Saka Bot
-![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white) ![Python 3.14](https://img.shields.io/badge/python-3.14.3-blue.svg?style=for-the-badge&logo=python&logoColor=white)
 
 A **Saka** é um bot para Discord focado em automação, gestão de servidores e ferramentas úteis para a comunidade.
 
 ---
 
-## ⚙️ Configuração do Ambiente
-* **Host:** Render
-* **Ping:** Cron-Job
-* **Versão do Python:** 3.14.3
+## ⚙️ Ambiente e Tecnologias
+
+* **Hospedagem:** Render
+* **Keep-Alive (Ping):** Cron-Job
+* **Linguagem:** Python 3.14.3
 
 ---
 
 ## 🚀 Comandos da Saka
 
+> ℹ️ **Legenda de Compatibilidade:**
+> * `⚡ Híbrido`: Aceita tanto o prefixo padrão (ex: `!`) quanto comandos `slash (/)`.
+> * `Apenas Slash`: Funciona **exclusivamente** através de `slash (/)`.
+> 
+> 
+
 ### ⚙️ Administração (Sistema)
+
 *Painel de controle técnico para gerir o núcleo do bot. Permite atualizar configurações em tempo real e monitorar o desempenho dos módulos.*
 
 | Comando | Descrição | Modo |
-| :---: | :--- | :---: |
-| `/sync` | Sincronização e limpeza do cache. | `⚡ Híbrido` |
-| `/reload` | Recarrega módulos (Cogs). | `⚡ Híbrido` |
-| `/cogs` | Monitoramento dos módulos. | `⚡ Híbrido` |
-| `/stats` | Performance e uptime. | `⚡ Híbrido` |
+| --- | --- | --- |
+| `/sync` | Sincronização da árvore de comandos e limpeza do cache. | `⚡ Híbrido` |
+| `/reload` | Recarrega módulos (Cogs) sem reiniciar o bot. | `⚡ Híbrido` |
+| `/cogs` | Monitoramento e gestão dos módulos ativos. | `⚡ Híbrido` |
+| `/stats` | Exibe dados de performance, latência e uptime. | `⚡ Híbrido` |
 
 ### 🛡️ Moderação (Servidor)
-*Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura, agilizando as tarefas diárias de moderação.*
+
+*Ferramentas essenciais para a staff manter a comunidade limpa, organizada e segura.*
 
 | Comando | Descrição | Modo |
-| :---: | :--- | :---: |
-| `/clear` | Limpeza de histórico. | `Apenas Slash` |
-| `/member` | Gestão de membros (list, add, remove, edit). | `Apenas Slash` |
+| --- | --- | --- |
+| `/clear` | Limpeza de histórico e mensagens em massa. | `Apenas Slash` |
+| `/member` | Gestão completa de membros (list, add, remove, edit). | `Apenas Slash` |
 
 ### 🧩 Extras & Utilidades
-*Sistemas auxiliares, integrações de APIs externas e painéis interativos criados para facilitar o suporte e o dia a dia dos membros.*
+
+*Sistemas auxiliares e painéis interativos criados para facilitar o suporte e o dia a dia do servidor.*
 
 | Comando | Descrição | Modo |
-| :---: | :--- | :---: |
-| `/help` | Lista de comandos interativa. | `⚡ Híbrido` |
-| `/support` | Canal de "Suporte". | `Apenas Slash` |
-| `/gcmd` | Comandos gerais/Painel fixo. | `Apenas Slash` |
+| --- | --- | --- |
+| `/help` | Lista dinâmica e interativa de comandos. | `⚡ Híbrido` |
+| `/support` | Criação e gestão do canal de "Suporte" via tickets. | `Apenas Slash` |
+| `/gcmd` | Comandos gerais e painel de utilidades fixo. | `Apenas Slash` |
 
-### 🌐 Área Pública (Comunitários)
-*Recursos interativos e de entretenimento focados no utilizador final.*
+### 🌐 Área Pública (Comunidade)
+
+*Recursos interativos e de entretenimento focados na experiência do utilizador final.*
 
 | Comando | Descrição | Modo |
-| :---: | :--- | :---: |
-| `/ai` | Interação com IA (texto/imagem). | `⚡ Híbrido` |
+| --- | --- | --- |
+| `/ai` | Interação avançada com IA (geração de texto e imagem). | `⚡ Híbrido` |
 
 ---
 
-## ℹ️ **Nota de Compatibilidade:**
-Comandos marcados com `⚡ Híbrido` aceitam prefixo `!` e `slash (/)`. 
-Comandos marcados como `Apenas Slash` funcionam **exclusivamente** através de `slash (/)`.
+## 🛠️ Instalação e Execução
 
----
+> 💅 **Nota de Arquitetura:** A partir da versão `v3.0`, a arquitetura da Saka foi completamente conteinerizada. O uso do **Docker** é o padrão recomendado para garantir a máxima performance (`uvloop` nativo) e isolamento perfeito do sistema.
 
-## 🛠️ Como Instalar e Executar
+### Passo 1: Preparação do Ambiente
 
-> 💅 **Nota da Realeza:** A partir da versão v3.0, a arquitetura da Saka foi completamente conteinerizada. O uso do **Docker** é o padrão recomendado para garantir a máxima performance (`uvloop` nativo) e isolamento perfeito do sistema.
+1. Clone o repositório para a sua máquina:
 
-### ⚙️ Passo 1: Preparação do Ambiente
-1. Clone o repositório:
 ```bash
 git clone https://github.com/Ainysecs/SakaBOT.git
 cd SakaBOT
 
 ```
- 2. Configure as credenciais (.env):
-> Crie uma cópia do arquivo .env.example (localizado dentro da pasta config), remova o .example do nome e mova-o para a raiz do projeto. Pelo terminal:
-> 
+
+2. Configure as credenciais de ambiente (`.env`):
+Crie uma cópia do arquivo `.env.example` (localizado na pasta `config`), remova a extensão `.example` e mova-o para a raiz do projeto. Via terminal:
+
 ```bash
 cp config/.env.example .env
 
 ```
-### 🐳 Passo 2: Via Docker (Recomendado / Produção)
-Com o Docker e o Docker Compose instalados na sua máquina, execute na raiz do projeto:
+
+### Passo 2: Execução via Docker (Produção / Recomendado)
+
+Certifique-se de ter o Docker e o Docker Compose instalados. Na raiz do projeto, execute:
+
 ```bash
 docker compose up -d --build
 
 ```
-*O contêiner construirá a imagem otimizada e ativará automaticamente o servidor de persistência (keep_alive) caso detecte um ambiente de produção no Render.*
 
-### 💻 Passo 2 Alternativo: Inicialização Local (Apenas Dev)
-Se você for apenas realizar testes locais nas Cogs e não quiser usar o Docker (Requer **Python 3.14.x**):
- 1. Instale as dependências:
+*O contêiner irá construir a imagem otimizada. Caso detecte o ambiente de produção (ex: Render), o servidor de persistência (keep-alive) será ativado automaticamente.*
+
+### Alternativa: Execução Local (Desenvolvimento)
+
+Caso deseje rodar a aplicação localmente para testar módulos sem utilizar o Docker (Requer **Python 3.14+**):
+
+1. Instale as dependências listadas:
+
 ```bash
 pip install -r requirements.txt
 
 ```
- 2. Inicie o bot:
+
+2. Inicie o bot:
+
 ```bash
 python saka.py
 
 ```
-> *Nota: O recurso de performance (uvloop) será ignorado caso você esteja testando em um ambiente Windows.*
 
-## ❓ Problemas ou Dúvidas?
-Se você tiver dificuldades com as credenciais do Google Sheets, variáveis na hospedagem ou outras coisas, consulte o [Guia de Resolução de Problemas](TROUBLESHOOTING.md) para ver as instruções detalhadas.
+> *Nota: O recurso de otimização de performance (`uvloop`) não possui suporte nativo no Windows e será ignorado caso esteja testando neste Sistema Operacional.*
 
-## 📝 Contribuição
-Sinta-se à vontade para abrir uma Issue ou enviar um Pull Request para melhorias!
+---
+
+## ❓ Resolução de Problemas
+
+Se encontrar dificuldades ao configurar as integrações (como o Google Sheets), variáveis de ambiente ou deploy na hospedagem, consulte o nosso [Guia de Resolução de Problemas](TROUBLESHOOTING.md) para obter instruções detalhadas.
+
+## 📝 Como Contribuir
+Encontrou um bug ou tem uma ideia nova? Sinta-se à vontade para abrir uma **Issue** ou enviar um **Pull Request**. Toda ajuda é bem-vinda para melhorar a Saka!
