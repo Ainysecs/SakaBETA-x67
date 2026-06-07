@@ -1,30 +1,57 @@
-import discord
-from discord.ext import commands
-from discord import app_commands
 import logging
 import traceback
-import json
-from pathlib import Path
+import discord
+from discord import app_commands
+from discord.ext import commands
 
 logger = logging.getLogger(__name__)
 
+# ==========================================
+# AUTO-CHUNKER
+# ==========================================
+def processar_paginas(pages: list[dict], limite: int = 5) -> list[dict]:
+    """Pega as páginas brutas da config e fatia se tiverem muitos comandos."""
+    novas_paginas = []
+    
+    for page in pages:
+        comandos = page.get("commands", [])
+        titulo_base = page.get("title", "Comandos")
+        
+        # Se a lista de comandos for maior que o limite (5), nós a fatiamos
+        if len(comandos) > limite:
+            # Divide a lista em blocos de tamanho 'limite'
+            pedacos = [comandos[i:i + limite] for i in range(0, len(comandos), limite)]
+            
+            for idx, pedaco in enumerate(pedacos, start=1):
+                novas_paginas.append({
+                    "title": f"{titulo_base} ({idx}/{len(pedacos)})",
+                    "commands": pedaco
+                })
+        else:
+            # Se for menor que 5, passa direto
+            novas_paginas.append(page)
+            
+    return novas_paginas
+
+# ==========================================
+# CLASSES DE INTERFACE (UI)
+# ==========================================
 class EphemeralPaginator(discord.ui.View):
-    """
-    Paginador PRIVADO e temporário para leitura de comandos.
-    """
+    """Paginador PRIVADO e temporário para leitura de comandos."""
+    
     def __init__(self, pages: list[dict], embed_base: dict):
         super().__init__(timeout=300.0) # Expira em 5 minutos
         self.pages = pages
         self.embed_base = embed_base
         self.current_page = 0
-        
+
+        # Se só tiver 1 página (ou 0), desativa o botão de avançar direto
         if not self.pages or len(self.pages) <= 1:
             self.next_button.disabled = True
-            
+
         self._update_button_states()
 
     def _parse_color(self, color_str: str) -> int:
-        """Limpa a string de cor (remove '#') e converte para hexadecimal inteiro."""
         try:
             return int(str(color_str).replace("#", ""), 16)
         except (ValueError, TypeError):
@@ -40,7 +67,7 @@ class EphemeralPaginator(discord.ui.View):
             description=self.embed_base.get("description", ""),
             color=color_int
         )
-        
+
         if thumbnail := self.embed_base.get("thumbnail"):
             embed.set_thumbnail(url=thumbnail)
 
@@ -50,7 +77,7 @@ class EphemeralPaginator(discord.ui.View):
             value=commands_format or "Nenhum comando encontrado.", 
             inline=False
         )
-        
+
         footer_text = self.embed_base.get('footer', 'Sistema de Ajuda')
         embed.set_footer(text=f"{footer_text} | Página {self.current_page + 1}/{len(self.pages)}")
 
@@ -79,21 +106,30 @@ class EphemeralPaginator(discord.ui.View):
 
 
 class PersistentMuralView(discord.ui.View):
-    """
-    Mural Fixo (Público). Sem timeout, sobrevive a reinicializações.
-    """
-    def __init__(self, config: dict):
+    """Mural Fixo (Público). Sem timeout, consulta o bot dinamicamente."""
+    
+    def __init__(self, bot: commands.Bot):
         super().__init__(timeout=None)
-        self.config = config
+        self.bot = bot
+
+    def _get_mural_config(self) -> dict:
+        """Busca a configuração do mural direto do CoreGear, permitindo reloads dinâmicos."""
+        if not hasattr(self.bot, 'config'):
+            return {}
+        idioma = self.bot.config.get("saka.idioma_base", "pt_br")
+        idioma_normalizado = idioma.replace("-", "_").lower()
+        # Assumindo que seu arquivo estava em locales/pt_br/general/config_commands.json
+        return self.bot.config.get(f"locales.{idioma_normalizado}.general.config_commands", {})
 
     @discord.ui.button(label="Comandos Brawl Tools", style=discord.ButtonStyle.green, custom_id="btn_mural_bt", emoji="🤖")
     async def btn_brawl_tools(self, interaction: discord.Interaction, button: discord.ui.Button):
-        bt_config = self.config.get("brawl_tools", {})
+        config = self._get_mural_config()
+        bt_config = config.get("brawl_tools", {})
         pages = bt_config.get("pages", [])
         embed_base = bt_config.get("embed_base", {})
 
         if not pages:
-            await interaction.response.send_message("⚠️ Nenhuma página de comando configurada para esta sessão.", ephemeral=True)
+            await interaction.response.send_message("⚠️ Nenhuma página configurada para Brawl Tools.", ephemeral=True)
             return
 
         view = EphemeralPaginator(pages=pages, embed_base=embed_base)
@@ -101,80 +137,73 @@ class PersistentMuralView(discord.ui.View):
 
     @discord.ui.button(label="Ver Comandos Gerais", style=discord.ButtonStyle.primary, custom_id="btn_mural_gerais", emoji="⚙️")
     async def btn_gerais(self, interaction: discord.Interaction, button: discord.ui.Button):
-        gerais_config = self.config.get("gerais", {})
-        pages = gerais_config.get("pages", [])
+        config = self._get_mural_config()
+        gerais_config = config.get("gerais", {})
+        pages_cruas = gerais_config.get("pages", [])
         embed_base = gerais_config.get("embed_base", {})
 
-        if not pages:
-            await interaction.response.send_message("⚠️ Nenhuma página de comando configurada para esta sessão.", ephemeral=True)
+        if not pages_cruas:
+            await interaction.response.send_message("⚠️ Nenhuma página configurada para Comandos Gerais.", ephemeral=True)
             return
 
-        view = EphemeralPaginator(pages=pages, embed_base=embed_base)
+        # 🔥 A MÁGICA ACONTECE AQUI: Limita as páginas gigantes em blocos de 5 comandos!
+        pages_processadas = processar_paginas(pages_cruas, limite=5)
+
+        view = EphemeralPaginator(pages=pages_processadas, embed_base=embed_base)
         await interaction.response.send_message(embed=view.create_embed(), view=view, ephemeral=True)
-        
+
     async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item) -> None:
         logger.error(f"Erro no Mural Fixo: {error}\n{traceback.format_exc()}")
         if not interaction.response.is_done():
             await interaction.response.send_message("❌ Ocorreu um erro ao carregar esta seção.", ephemeral=True)
 
-
+# ==========================================
+# COG DO SISTEMA
+# ==========================================
 class SystemCommands(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        
-        self.caminho_arquivo = "config/locales/pt_br/general/config_commands.json"
-        self.config = self._carregar_json()
-
-    def _carregar_json(self) -> dict:
-        """Função auxiliar para ler o JSON e evitar quebrar se o arquivo não existir"""
-        try:
-            with open(self.caminho_arquivo, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception as e:
-            logger.error(f"Falha ao carregar arquivo de configuração do mural: {e}")
-            return {}
 
     async def cog_load(self):
         """Registra o mural na inicialização para resistir a reboots"""
-        self.bot.add_view(PersistentMuralView(self.config))
+        self.bot.add_view(PersistentMuralView(self.bot))
 
     @app_commands.command(name="gcmd", description="[ADMIN] Instala o mural de comandos interativo neste canal.")
     @app_commands.default_permissions(manage_guild=True)
     async def setup_mural(self, interaction: discord.Interaction):
-        
+
         embed_mural = discord.Embed(
             title="Central de Comandos",
             description="Selecione abaixo qual lista de comandos você deseja consultar. O menu será aberto de forma privada apenas para você.",
             color=0x2b2d31 
         )
         embed_mural.set_thumbnail(url="https://brawltools.net/img/brand/bt_logo4.webp")
-        view = PersistentMuralView(self.config)
+        
+        # Passamos apenas self.bot. A view se vira para pegar os dados do CoreGear.
+        view = PersistentMuralView(self.bot)
 
         await interaction.channel.send(embed=embed_mural, view=view)
-        
         await interaction.response.send_message("✅ Mural instalado com sucesso neste canal!", ephemeral=True)
 
-    @app_commands.command(name="rmural", description="[ADMIN] Recarrega os textos do mural do JSON sem reiniciar o bot.")
+    @app_commands.command(name="rmural", description="[ADMIN] Recarrega as configurações globais da Saka e atualiza o mural.")
     @app_commands.default_permissions(manage_guild=True)
     async def reload_mural(self, interaction: discord.Interaction):
-        
+        """Usa o motor CoreGear para recarregar todos os JSONs/YAMLs de uma vez."""
         try:
-            with open(self.caminho_arquivo, "r", encoding="utf-8") as f:
-                nova_config = json.load(f)
+            if hasattr(self.bot, 'config') and hasattr(self.bot.config, 'load'):
+                # Manda o seu gerenciador de configuração ler todos os arquivos do zero
+                self.bot.config.load()
                 
-            self.config = nova_config
-            
-            self.bot.add_view(PersistentMuralView(self.config))
-            
-            await interaction.response.send_message("✅ **JSON recarregado com sucesso!** O mural já está usando as novas configurações.", ephemeral=True)
-            
-        except FileNotFoundError:
-            await interaction.response.send_message(f"❌ **Erro:** Arquivo não encontrado em `{self.caminho_arquivo}`. Ajuste o caminho no código.", ephemeral=True)
-        except json.JSONDecodeError as e:
-            await interaction.response.send_message(f"❌ **Erro de Sintaxe no JSON:** Verifique se você não esqueceu de fechar alguma aspa ou vírgula.\nDetalhe: `{e}`", ephemeral=True)
+                # Opcional, garante que a view registrada esteja em dia
+                self.bot.add_view(PersistentMuralView(self.bot))
+                
+                await interaction.response.send_message("✅ **Configurações recarregadas!** O mural já vai refletir as alterações no próximo clique.", ephemeral=True)
+            else:
+                await interaction.response.send_message("❌ O motor de configuração não suporta recarregamento dinâmico.", ephemeral=True)
+                
         except Exception as e:
+            logger.error(f"Erro ao recarregar config via /rmural: {e}", exc_info=True)
             await interaction.response.send_message(f"❌ **Erro inesperado ao recarregar:** {e}", ephemeral=True)
-
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(SystemCommands(bot))
