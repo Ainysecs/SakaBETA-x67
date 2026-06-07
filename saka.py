@@ -139,8 +139,7 @@ class SakaBot(commands.Bot):
 # =================================================================
 async def run_bot() -> None:
   discord.utils.setup_logging(level=logging.INFO, root=True)
-
-    sentry_dsn = os.getenv("SENTRY_DSN")
+  sentry_dsn = os.getenv("SENTRY_DSN")
     if SENTRY_AVAILABLE and sentry_dsn:
         sentry_sdk.init(
             dsn=sentry_dsn,
