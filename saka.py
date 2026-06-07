@@ -1,15 +1,13 @@
 import asyncio
-import io
 import logging
 import os
 import signal
 import sys
-from logging.handlers import RotatingFileHandler
 from pathlib import Path
-from typing import Any
 
 import aiohttp
 import discord
+import gspread
 from discord import app_commands
 from discord.ext import commands
 from dotenv import load_dotenv
@@ -24,27 +22,6 @@ except ImportError:
     SENTRY_AVAILABLE = False
 
 load_dotenv()
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
-
-# =================================================================
-#                     SISTEMA DE LOGS ROTATIVOS
-# =================================================================
-Path("logs").mkdir(exist_ok=True)
-
-log_formatter = logging.Formatter('%(asctime)s %(levelname)-8s %(name)s: %(message)s', '%Y-%m-%d %H:%M:%S')
-
-file_handler = RotatingFileHandler('logs/saka.log', maxBytes=5 * 1024 * 1024, backupCount=5, encoding='utf-8')
-file_handler.setFormatter(log_formatter)
-
-console_handler = logging.StreamHandler(sys.stdout)
-console_handler.setFormatter(log_formatter)
-
-root_logger = logging.getLogger()
-root_logger.setLevel(logging.INFO)
-root_logger.addHandler(file_handler)
-root_logger.addHandler(console_handler)
-
-discord.utils.setup_logging(handler=console_handler, level=logging.INFO, root=False)
 
 logger = logging.getLogger('saka.core')
 
@@ -66,7 +43,7 @@ class SakaBot(commands.Bot):
         self.idiomas_servidores: dict[int, str] = {} 
 
         self.web_session: aiohttp.ClientSession | None = None
-        self.planilhas: Any | None = None
+        self.planilhas: gspread.Client | None = None
 
     @staticmethod
     def _setup_intents() -> discord.Intents:
@@ -100,7 +77,7 @@ class SakaBot(commands.Bot):
             return
 
         logger.error(f"❌ Erro não tratado na árvore de comandos: {error}", exc_info=error)
-        
+
         if SENTRY_AVAILABLE and os.getenv("SENTRY_DSN"):
             sentry_sdk.capture_exception(error)
 
@@ -144,7 +121,7 @@ class SakaBot(commands.Bot):
 
     async def close(self) -> None:
         logger.info("🛑 Iniciando desligamento elegante (Graceful Shutdown)...")
-        
+
         if self.web_session and not self.web_session.closed:
             await self.web_session.close()
             logger.info("🌐 Sessão web encerrada.")
@@ -161,6 +138,8 @@ class SakaBot(commands.Bot):
 #                            ENTRY POINT
 # =================================================================
 async def run_bot() -> None:
+  discord.utils.setup_logging(level=logging.INFO, root=True)
+
     sentry_dsn = os.getenv("SENTRY_DSN")
     if SENTRY_AVAILABLE and sentry_dsn:
         sentry_sdk.init(
@@ -180,7 +159,7 @@ async def run_bot() -> None:
     logger.info("⚙️ Lendo configurações no disco...")
     config_instance = BotConfig()
     bot = SakaBot(config=config_instance)
-    
+
     token = os.getenv('DISCORD_TOKEN')
     if not token:
         logger.critical("❌ Falha de Autenticação: DISCORD_TOKEN não encontrado.")
@@ -188,7 +167,6 @@ async def run_bot() -> None:
 
     loop = asyncio.get_running_loop()
     if sys.platform != 'win32':
-        
         for sig in (signal.SIGINT, signal.SIGTERM):
             loop.add_signal_handler(sig, lambda: asyncio.create_task(bot.close()))
 
