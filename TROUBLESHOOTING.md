@@ -8,11 +8,11 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
 * [📊 Integração com Google Sheets](#-integração-com-google-sheets)
 * [🚀 Hospedagem no Render](#-hospedagem-no-render)
 * [🛑 Erros Comuns](#-erros-comuns)
-* [1. AttributeError (Configuração inexistente)](attributeerror)
-* [2. ModuleNotFoundError](modulenotfounderror)
-* [3. discord.errors.LoginFailure](discorderrorsloginfailure)
-* [4. Interaction Already Acknowledged](interaction-already-acknowledged)
-* [5. Ignoring Exception in App Commands Tree](ignoring-exception-in-app-commands-tree)
+* [1. AttributeError (Configuração inexistente)](#1-attributeerror)
+* [2. ModuleNotFoundError](#1-modulenotfounderror)
+* [3. discord.errors.LoginFailure](#1-discorderrorsloginfailure)
+* [4. Interaction Already Acknowledged](#1-interaction-already-acknowledged)
+* [5. Ignoring Exception in App Commands Tree](#1-ignoring-exception-in-app-commands-tree)
 
 
 
