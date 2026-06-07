@@ -7,7 +7,7 @@ from discord.ext import commands
 logger = logging.getLogger(__name__)
 
 # ==========================================
-# AUTO-CHUNKER
+# (AUTO-CHUNKER)
 # ==========================================
 def processar_paginas(pages: list[dict], limite: int = 5) -> list[dict]:
     """Pega as páginas brutas da config e fatia se tiverem muitos comandos."""
@@ -17,9 +17,7 @@ def processar_paginas(pages: list[dict], limite: int = 5) -> list[dict]:
         comandos = page.get("commands", [])
         titulo_base = page.get("title", "Comandos")
         
-        # Se a lista de comandos for maior que o limite (5), nós a fatiamos
         if len(comandos) > limite:
-            # Divide a lista em blocos de tamanho 'limite'
             pedacos = [comandos[i:i + limite] for i in range(0, len(comandos), limite)]
             
             for idx, pedaco in enumerate(pedacos, start=1):
@@ -28,7 +26,6 @@ def processar_paginas(pages: list[dict], limite: int = 5) -> list[dict]:
                     "commands": pedaco
                 })
         else:
-            # Se for menor que 5, passa direto
             novas_paginas.append(page)
             
     return novas_paginas
@@ -40,12 +37,11 @@ class EphemeralPaginator(discord.ui.View):
     """Paginador PRIVADO e temporário para leitura de comandos."""
     
     def __init__(self, pages: list[dict], embed_base: dict):
-        super().__init__(timeout=300.0) # Expira em 5 minutos
+        super().__init__(timeout=300.0)
         self.pages = pages
         self.embed_base = embed_base
         self.current_page = 0
 
-        # Se só tiver 1 página (ou 0), desativa o botão de avançar direto
         if not self.pages or len(self.pages) <= 1:
             self.next_button.disabled = True
 
@@ -118,7 +114,6 @@ class PersistentMuralView(discord.ui.View):
             return {}
         idioma = self.bot.config.get("saka.idioma_base", "pt_br")
         idioma_normalizado = idioma.replace("-", "_").lower()
-        # Assumindo que seu arquivo estava em locales/pt_br/general/config_commands.json
         return self.bot.config.get(f"locales.{idioma_normalizado}.general.config_commands", {})
 
     @discord.ui.button(label="Comandos Brawl Tools", style=discord.ButtonStyle.green, custom_id="btn_mural_bt", emoji="🤖")
@@ -146,7 +141,7 @@ class PersistentMuralView(discord.ui.View):
             await interaction.response.send_message("⚠️ Nenhuma página configurada para Comandos Gerais.", ephemeral=True)
             return
 
-        # 🔥 A MÁGICA ACONTECE AQUI: Limita as páginas gigantes em blocos de 5 comandos!
+        # Limita as páginas gigantes em blocos de 5 comandos
         pages_processadas = processar_paginas(pages_cruas, limite=5)
 
         view = EphemeralPaginator(pages=pages_processadas, embed_base=embed_base)
@@ -158,9 +153,9 @@ class PersistentMuralView(discord.ui.View):
             await interaction.response.send_message("❌ Ocorreu um erro ao carregar esta seção.", ephemeral=True)
 
 # ==========================================
-# COG DO SISTEMA
+# COG DO MURAL
 # ==========================================
-class SystemCommands(commands.Cog):
+class MuralCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
@@ -179,31 +174,10 @@ class SystemCommands(commands.Cog):
         )
         embed_mural.set_thumbnail(url="https://brawltools.net/img/brand/bt_logo4.webp")
         
-        # Passamos apenas self.bot. A view se vira para pegar os dados do CoreGear.
         view = PersistentMuralView(self.bot)
 
         await interaction.channel.send(embed=embed_mural, view=view)
         await interaction.response.send_message("✅ Mural instalado com sucesso neste canal!", ephemeral=True)
 
-    @app_commands.command(name="rmural", description="[ADMIN] Recarrega as configurações globais da Saka e atualiza o mural.")
-    @app_commands.default_permissions(manage_guild=True)
-    async def reload_mural(self, interaction: discord.Interaction):
-        """Usa o motor CoreGear para recarregar todos os JSONs/YAMLs de uma vez."""
-        try:
-            if hasattr(self.bot, 'config') and hasattr(self.bot.config, 'load'):
-                # Manda o seu gerenciador de configuração ler todos os arquivos do zero
-                self.bot.config.load()
-                
-                # Opcional, garante que a view registrada esteja em dia
-                self.bot.add_view(PersistentMuralView(self.bot))
-                
-                await interaction.response.send_message("✅ **Configurações recarregadas!** O mural já vai refletir as alterações no próximo clique.", ephemeral=True)
-            else:
-                await interaction.response.send_message("❌ O motor de configuração não suporta recarregamento dinâmico.", ephemeral=True)
-                
-        except Exception as e:
-            logger.error(f"Erro ao recarregar config via /rmural: {e}", exc_info=True)
-            await interaction.response.send_message(f"❌ **Erro inesperado ao recarregar:** {e}", ephemeral=True)
-
 async def setup(bot: commands.Bot):
-    await bot.add_cog(SystemCommands(bot))
+    await bot.add_cog(MuralCog(bot))
