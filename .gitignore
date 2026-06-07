@@ -73,3 +73,5 @@ Thumbs.db
 .coverage
 htmlcov/
 **/teste.*
+test/
+tests/
