@@ -65,7 +65,7 @@ Extension '{modulo}' raised an error: AttributeError: Configuração '{caminho}'
 ```
 
 * **Causa:** O código tentou acessar uma chave de configuração que não existe no seu arquivo `.env`, ou o arquivo de ambiente não foi carregado corretamente.
-* **Solução:** * Verifique se você renomeou o arquivo `config/.env.example` para `.env` e o moveu para a raiz.
+* **Solução:** Verifique se você renomeou o arquivo `config/.env.example` para `.env` e o moveu para a raiz.
   * Confira se a variável exata mencionada no erro está presente e preenchida no arquivo.
   * Reinicie o bot para garantir que as novas variáveis de ambiente sejam carregadas.
 
