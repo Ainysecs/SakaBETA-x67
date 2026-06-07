@@ -16,6 +16,9 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
    * [3. discord.errors.LoginFailure](#3-discorderrorsloginfailure)
    * [4. Interaction Already Acknowledged](#4-interaction-already-acknowledged)
    * [5. Ignoring Exception in App Commands Tree](#5-ignoring-exception-in-app-commands-tree)
+   * [6. discord.errors.Forbidden (403)](#6-discord.errors.Forbidden-(403))
+   * [7. Privileged Intents Required](#7-privileged-intents-require)
+   * [8. Comandos Slash Não Aparecem no Servidor](#8-comandos-slash-não-aparecem-no-servidor)
 
 * [🛠️ Problemas na Instalação e Ambiente](#-problemas-na-instalação-e-ambiente)
 
@@ -59,6 +62,7 @@ Caso enfrente incompatibilidade de bibliotecas devido à versão padrão do Rend
 ### 1. `AttributeError`
 
 **Mensagem de Erro:** 
+
 ```text
 Extension '{modulo}' raised an error: AttributeError: Configuração '{caminho}' não existe.
 ```
@@ -72,6 +76,7 @@ Extension '{modulo}' raised an error: AttributeError: Configuração '{caminho}'
 ### 2. `ModuleNotFoundError`
 * **Causa:** Uma dependência necessária para rodar o bot ou o módulo não está instalada no seu ambiente.
 * **Solução:** Execute o comando abaixo no terminal. Se estiver usando um ambiente virtual (`venv`), certifique-se de que ele está ativado.
+
 ```bash
 pip install -r requirements.txt
 ```
@@ -105,6 +110,36 @@ discord.errors.HTTPException: 400 Bad Request (error code: 40060): Interaction h
 * **Analisar o Traceback:** Logo abaixo dessa linha de erro no terminal, haverá um *traceback* (rastreamento). Leia a última linha desse bloco para identificar exatamente qual linha do seu código e qual exceção específica (ex: `KeyError`, `ValueError`) causou a falha.
 * **Tratamento Global:** Implemente um manipulador global de erros para a sua *command tree* usando `tree.on_error` para capturar falhas de forma elegante e avisar o usuário que algo deu errado.
 * **Tratamento Local:** Utilize o decorador `@app_commands.command.error` na função do comando específico se a falha for algo esperado pelo sistema (como falta de permissões ou argumentos inválidos).
+
+### 6. `discord.errors.Forbidden (403)`
+**Mensagem de Erro:**
+
+```text
+discord.errors.Forbidden: 403 Forbidden (error code: 50013): Missing Permissions
+```
+
+* **Causa:** O bot tentou executar uma ação (como deletar mensagens ou gerir cargos), mas não possui a permissão necessária no servidor ou o cargo do bot está abaixo do cargo do membro que ele está tentando modificar na hierarquia do Discord.
+* **Solução:**
+* Verifique se o bot possui as permissões corretas (ex: "Gerenciar Mensagens", "Gerenciar Cargos") nas configurações do servidor ou do canal.
+* Vá em **Configurações do Servidor > Cargos** e arraste o cargo do **bot** para ficar acima dos cargos que ele precisa gerenciar.
+
+### 7. `Privileged Intents Required`
+**Mensagem de Erro:**
+
+```text
+discord.errors.PrivilegedIntentsRequired: Shard ID None is requesting privileged intents that have not been explicitly enabled in the developer portal.
+```
+
+* **Causa:** O seu código exige "Intents Privilegiados" (como acessar a lista completa de membros ou ler o conteúdo das mensagens), mas eles não foram ativados na página do aplicativo.
+* **Solução:** Acesse o [Discord Developer Portal](https://discord.com/developers/applications), selecione a Saka, vá na aba **Bot**, role a página até a seção **Privileged Gateway Intents** e ative as opções necessárias (geralmente `Server Members Intent` e `Message Content Intent`).
+
+### 8. Comandos Slash Não Aparecem no Servidor
+
+* **Causa:** O Discord possui um cache para comandos de aplicação. Quando você cria ou altera um comando globalmente, pode levar até 1 hora para que ele apareça para os usuários.
+* **Solução:**
+* Utilize o comando de sincronização administrativa (`/sync` ou `!sync` caso tenha configurado como híbrido e restrito ao dono).
+* Se estiver apenas testando, sincronize os comandos em uma guilda específica (servidor de testes, localmente) em vez de sincronizar globalmente, pois a sincronização por guilda é instantânea.
+* Reinicie o aplicativo do Discord (Ctrl + R).
 
 [ 🏠 Voltar ao Sumário ](#top)
 
