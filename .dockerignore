@@ -4,6 +4,7 @@
 .git/
 .gitignore
 Dockerfile
+docker-compose.yml
 README.md
 TROUBLESHOOTING.md
 
@@ -72,3 +73,5 @@ Thumbs.db
 .coverage
 htmlcov/
 **/teste.*
+tests/
+test/
