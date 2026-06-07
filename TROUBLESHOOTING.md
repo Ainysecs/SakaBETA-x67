@@ -16,8 +16,8 @@ Este guia centraliza configurações avançadas, comportamentos de hospedagem e 
    * [3. discord.errors.LoginFailure](#3-discorderrorsloginfailure)
    * [4. Interaction Already Acknowledged](#4-interaction-already-acknowledged)
    * [5. Ignoring Exception in App Commands Tree](#5-ignoring-exception-in-app-commands-tree)
-   * [6. discord.errors.Forbidden (403)](#6-discord.errors.Forbidden-(403))
-   * [7. Privileged Intents Required](#7-privileged-intents-require)
+   * [6. discord.errors.Forbidden (403)](#6-discord.errors.forbidden)
+   * [7. Privileged Intents Required](#7-privileged-intents-required)
    * [8. Comandos Slash Não Aparecem no Servidor](#8-comandos-slash-não-aparecem-no-servidor)
 
 * [🛠️ Problemas na Instalação e Ambiente](#-problemas-na-instalação-e-ambiente)
@@ -111,7 +111,7 @@ discord.errors.HTTPException: 400 Bad Request (error code: 40060): Interaction h
 * **Tratamento Global:** Implemente um manipulador global de erros para a sua *command tree* usando `tree.on_error` para capturar falhas de forma elegante e avisar o usuário que algo deu errado.
 * **Tratamento Local:** Utilize o decorador `@app_commands.command.error` na função do comando específico se a falha for algo esperado pelo sistema (como falta de permissões ou argumentos inválidos).
 
-### 6. `discord.errors.Forbidden (403)`
+### 6. `discord.errors.Forbidden`
 **Mensagem de Erro:**
 
 ```text
