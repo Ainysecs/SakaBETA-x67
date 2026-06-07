@@ -21,27 +21,27 @@ class CoreGearReloader(commands.Cog):
         
         return self.bot.config.get(f"locales.{idioma_normalizado}.admin.reloader", {})
 
-    @app_commands.command(name="rmural", description="[ADMIN] Recarrega as configurações globais da Saka (CoreGear).")
+    @app_commands.command(name="rconfig", description="[ADMIN] Recarrega as configurações globais da Saka (CoreGear).")
     @app_commands.default_permissions(manage_guild=True)
     async def reload_config(self, interaction: discord.Interaction):
         
         msgs = self._get_reload_msgs()
         
         try:
-            if hasattr(self.bot, 'config') and hasattr(self.bot.config, 'load'):
-                # Executa o recarregamento em tempo real da memória
-                self.bot.config.load()
+            # ✅ ATUALIZADO: Agora checa e invoca o 'reload()' do seu config.py
+            if hasattr(self.bot, 'config') and hasattr(self.bot.config, 'reload'):
+                
+                # Executa a limpeza e leitura recursiva da memória
+                self.bot.config.reload()
                 
                 sucesso_msg = msgs.get("success", "✅ Configurações recarregadas com sucesso!")
                 await interaction.response.send_message(sucesso_msg, ephemeral=True)
             else:
-                erro_motor = msgs.get("no_engine", "❌ O motor não suporta recarregamento dinâmico.")
+                erro_motor = msgs.get("no_engine", "❌ O motor não suporta a função de 'reload()'.")
                 await interaction.response.send_message(erro_motor, ephemeral=True)
                 
         except Exception as e:
-            logger.error(f"Erro crítico ao recarregar config via /rmural: {e}", exc_info=True)
-            
-            # Busca o texto de erro e injeta a exceção de forma segura
+            logger.error(f"Erro crítico ao recarregar config: {e}", exc_info=True)
             erro_fatal = msgs.get("fatal_error", "❌ Erro ao recarregar: {error}").replace("{error}", str(e))
             await interaction.response.send_message(erro_fatal, ephemeral=True)
 
