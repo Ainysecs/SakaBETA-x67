@@ -3,6 +3,7 @@ import logging
 import os
 import signal
 import sys
+import warnings
 from pathlib import Path
 
 import aiohttp
@@ -14,6 +15,9 @@ from dotenv import load_dotenv
 
 from config.config import BotConfig, bot_config
 from keep_alive import keep_alive
+
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="asyncio")
+warnings.filterwarnings("ignore", category=DeprecationWarning, module="uvloop")
 
 try:
     import sentry_sdk
@@ -89,6 +93,17 @@ class SakaBot(commands.Bot):
         self.web_session = aiohttp.ClientSession()
         logger.info("🌐 Sessão web global iniciada.")
 
+        logger.info("📊 Conectando ao Google Sheets...")
+        try:
+            caminho_credenciais = os.getenv("GOOGLE_SHEETS_JSON", "service_account.json")
+            if Path(caminho_credenciais).exists():
+                self.planilhas = gspread.service_account(filename=caminho_credenciais)
+                logger.info("✅ Conexão com Google Sheets estabelecida com sucesso!")
+            else:
+                logger.warning(f"⚠️ Arquivo '{caminho_credenciais}' não encontrado. gspread não iniciado.")
+        except Exception as e:
+            logger.error("❌ Falha ao iniciar o gspread (Google Sheets):", exc_info=e)
+
         self.add_check(self._bloquear_dms_prefixo)
         self.tree.interaction_check = self._bloquear_dms_slash
         self.tree.on_error = self._on_tree_error
@@ -135,6 +150,8 @@ class SakaBot(commands.Bot):
 
         logger.info("💤 Bot desligado com sucesso. Indo de base...")
         await super().close()
+        
+        os._exit(0)
 
 
 # =================================================================
@@ -159,7 +176,7 @@ async def run_bot() -> None:
             logger.error("❌ Erro crítico ao iniciar o servidor keep_alive:", exc_info=e)
 
     logger.info("⚙️ Conectando com a configuração central...")
-    
+
     bot = SakaBot(config=bot_config)
 
     token = os.getenv('DISCORD_TOKEN')
@@ -170,7 +187,7 @@ async def run_bot() -> None:
     loop = asyncio.get_running_loop()
     if sys.platform != 'win32':
         shutdown_tasks = set()
-        
+
         def iniciar_desligamento():
             task = asyncio.create_task(bot.close())
             shutdown_tasks.add(task)
