@@ -8,11 +8,6 @@ from collections import defaultdict
 logger = logging.getLogger('saka.cogs.cogs_manager')
 
 class CogsManager(commands.Cog):
-    """
-    Módulo de gerenciamento e monitoramento das extensões (Cogs) do bot.
-    Lógica de apresentação totalmente integrada ao sistema dinâmico BotConfig.
-    """
-
     MAX_EMBED_FIELD_LENGTH = 1024
 
     def __init__(self, bot: commands.Bot) -> None:
@@ -20,20 +15,15 @@ class CogsManager(commands.Cog):
         self.cogs_dir = Path("cogs")
 
     def _get_msg(self, path: str) -> str:
-        """
-        Navega de forma segura pelo dicionário gerado pelo BotConfig
-        com base no arquivo 'config/locales/pt_br/cogs_manager.yaml'.
-        """
-        try:
-            dados = self.bot.config.locales_pt_br_admin_cogs_manager
+        caminho_completo = f"locales.pt_br.admin.cogs_manager.{path}"
+        
+        dados = self.bot.config.get(caminho_completo)
 
-            for chave in path.split('.'):
-                dados = dados[chave]
-
-            return str(dados)
-        except (AttributeError, KeyError, TypeError) as e:
-            logger.error(f"Falha ao recuperar string no cogs_manager para o caminho '{path}': {e}")
+        if not dados:
+            logger.warning(f"⚠️ Tradução não encontrada para: '{caminho_completo}'")
             return f"❌ [Erro de Localização: {path}]"
+            
+        return str(dados)
 
     @commands.hybrid_command(name="cogs", hidden=True, description="[DEV] Painel detalhado com o status de todos os módulos")
     @app_commands.default_permissions(administrator=True)
@@ -52,7 +42,7 @@ class CogsManager(commands.Cog):
         total_encontrados = 0
 
         for path in self.cogs_dir.rglob("*.py"):
-            if path.name == "__init__.py":
+            if path.name == "__init__.py" or path.name.startswith("_"):
                 continue
 
             modulo = ".".join(path.with_suffix("").parts)
