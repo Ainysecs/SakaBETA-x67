@@ -33,7 +33,7 @@ class SakaCoreAdmin(commands.Cog):
                     raise e
 
     # ==========================================
-    #             COMANDO PRINCIPAL
+    #              COMANDO PRINCIPAL
     # ==========================================
     @commands.hybrid_command(name="sync", hidden=True, description="[DEV] Painel de controle da árvore de comandos da Saka.")
     @app_commands.describe(escopo="Escolha o modo de manutenção da árvore de comandos")
@@ -90,18 +90,16 @@ class SakaCoreAdmin(commands.Cog):
     async def _sync_clear(self, ctx: commands.Context):
         guild = ctx.guild
         executor = ctx.author.name
-        logger.warning(f"[SYNC CLEAR] Faxina total iniciada por {executor}.")
+        logger.warning(f"[SYNC CLEAR] Faxina total iniciada por {executor} (Mantendo RAM intacta).")
 
         if guild:
-            self.bot.tree.clear_commands(guild=guild)
-            await self.bot.tree.sync(guild=guild)
-            logger.info(f"[SYNC CLEAR] Comandos locais da guilda {guild.id} apagados.")
+            await self.bot.http.bulk_upsert_guild_commands(self.bot.user.id, guild.id, [])
+            logger.info(f"[SYNC CLEAR] Comandos locais da guilda {guild.id} apagados no Discord.")
 
-        self.bot.tree.clear_commands(guild=None)
-        await self.bot.tree.sync(guild=None)
+        await self.bot.http.bulk_upsert_global_commands(self.bot.user.id, [])
         logger.info("[SYNC CLEAR] Comandos globais apagados com sucesso da API do Discord.")
 
-        msg = self._get_msg("responses.clear_success", "🧹 Faxina completa na árvore de comandos.")
+        msg = self._get_msg("responses.clear_success", "🧹 Faxina completa na API do Discord (Memória local preservada).")
         await self._responder(ctx, msg)
 
     async def _sync_check(self, ctx: commands.Context):
