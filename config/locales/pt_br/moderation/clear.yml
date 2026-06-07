@@ -5,4 +5,4 @@ error_internal: "❌ Um erro interno e bizarro aconteceu enquanto eu tentava lim
 error_generic: "❌ Ops! Algo deu errado ao tentar executar este comando."
 err_missing_perms: "💢 Quem você pensa que é? Você não tem permissão para me dar ordens de limpeza! Hmph!!"
 err_bot_perms: "🚨 B-Baka! Eu não tenho permissão de `Gerenciar Mensagens` ou de ler o histórico neste canal. Ajuste meus cargos antes de me dar ordens!"
-err_cooldown: "⏳ Calma lá! Eu acabei de varrer o chão, espere {time} segundos para pedir de novo."
+err_cooldown: "⏳ Calma lá! Eu acabei de varrer o chão, espere {time} segundos para pedir novamente!"
