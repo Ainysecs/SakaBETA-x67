@@ -14,11 +14,9 @@ from discord import app_commands
 from discord.ext import commands
 from dotenv import load_dotenv
 
-# Importação da CLASSE (Injeção de Dependência)
 from config.config import BotConfig
 from keep_alive import keep_alive
 
-# Integração Opcional de Telemetria (Sentry)
 try:
     import sentry_sdk
     SENTRY_AVAILABLE = True
@@ -31,31 +29,24 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 # =================================================================
 #                     SISTEMA DE LOGS ROTATIVOS
 # =================================================================
-# Cria a pasta de logs se não existir
 Path("logs").mkdir(exist_ok=True)
 
-# Formatador padrão do log
 log_formatter = logging.Formatter('%(asctime)s %(levelname)-8s %(name)s: %(message)s', '%Y-%m-%d %H:%M:%S')
 
-# Handler 1: Salva no disco (Máx 5MB por arquivo, mantém os últimos 5)
 file_handler = RotatingFileHandler('logs/saka.log', maxBytes=5 * 1024 * 1024, backupCount=5, encoding='utf-8')
 file_handler.setFormatter(log_formatter)
 
-# Handler 2: Imprime no console (Para o Docker visualizar)
 console_handler = logging.StreamHandler(sys.stdout)
 console_handler.setFormatter(log_formatter)
 
-# Configura o logger raiz
 root_logger = logging.getLogger()
 root_logger.setLevel(logging.INFO)
 root_logger.addHandler(file_handler)
 root_logger.addHandler(console_handler)
 
-# Substitui o setup padrão do discord.py pelo nosso rotativo
 discord.utils.setup_logging(handler=console_handler, level=logging.INFO, root=False)
 
 logger = logging.getLogger('saka.core')
-
 
 class SakaBot(commands.Bot):
     def __init__(self, config: BotConfig) -> None:
@@ -110,7 +101,6 @@ class SakaBot(commands.Bot):
 
         logger.error(f"❌ Erro não tratado na árvore de comandos: {error}", exc_info=error)
         
-        # Envia o erro para o Sentry (se estiver configurado)
         if SENTRY_AVAILABLE and os.getenv("SENTRY_DSN"):
             sentry_sdk.capture_exception(error)
 
@@ -153,15 +143,12 @@ class SakaBot(commands.Bot):
         await self.change_presence(status=discord.Status.online, activity=atividade)
 
     async def close(self) -> None:
-        # Aqui é onde a mágica do Graceful Shutdown acontece
         logger.info("🛑 Iniciando desligamento elegante (Graceful Shutdown)...")
         
-        # Fecha sessão da web
         if self.web_session and not self.web_session.closed:
             await self.web_session.close()
             logger.info("🌐 Sessão web encerrada.")
 
-        # Salva todos os locks pendentes no config.py antes de morrer
         if hasattr(self, 'config'):
             logger.info("💾 Salvando configurações pendentes...")
             await self.config.save_all()
@@ -174,7 +161,6 @@ class SakaBot(commands.Bot):
 #                            ENTRY POINT
 # =================================================================
 async def run_bot() -> None:
-    # --- 1. Inicializa Sentry (Telemetria) ---
     sentry_dsn = os.getenv("SENTRY_DSN")
     if SENTRY_AVAILABLE and sentry_dsn:
         sentry_sdk.init(
@@ -184,7 +170,6 @@ async def run_bot() -> None:
         )
         logger.info("🛡️ Sentry ativado! Vigiando erros críticos na nuvem.")
 
-    # --- 2. Keep Alive ---
     if os.getenv("RENDER"):
         try:
             keep_alive()
@@ -192,7 +177,6 @@ async def run_bot() -> None:
         except Exception as e:
             logger.error("❌ Erro crítico ao iniciar o servidor keep_alive:", exc_info=e)
 
-    # --- 3. Instancia Config e Bot ---
     logger.info("⚙️ Lendo configurações no disco...")
     config_instance = BotConfig()
     bot = SakaBot(config=config_instance)
@@ -202,14 +186,12 @@ async def run_bot() -> None:
         logger.critical("❌ Falha de Autenticação: DISCORD_TOKEN não encontrado.")
         sys.exit(1)
 
-    # --- 4. Configuração de Graceful Shutdown (Intercepta Docker SIGTERM) ---
     loop = asyncio.get_running_loop()
     if sys.platform != 'win32':
-        # Intercepta os sinais do Linux/Docker para matar o bot educadamente
+        
         for sig in (signal.SIGINT, signal.SIGTERM):
             loop.add_signal_handler(sig, lambda: asyncio.create_task(bot.close()))
 
-    # --- 5. Roda o Bot ---
     async with bot:
         await bot.start(token)
 
