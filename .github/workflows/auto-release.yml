@@ -1,4 +1,4 @@
-name: Criar Release Automática
+name: Auto Release
 
 on:
   push:
