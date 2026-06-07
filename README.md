@@ -52,9 +52,9 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 ---
 
-> ℹ️ **Nota de Compatibilidade:**
-> Comandos marcados com `⚡ Híbrido` aceitam prefixo `!` e `slash (/)`. 
-> Comandos marcados como `Apenas Slash` funcionam **exclusivamente** através de `slash (/)`.
+ℹ️ **Nota de Compatibilidade:**
+Comandos marcados com `⚡ Híbrido` aceitam prefixo `!` e `slash (/)`. 
+Comandos marcados como `Apenas Slash` funcionam **exclusivamente** através de `slash (/)`.
 
 ---
 
