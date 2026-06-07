@@ -111,8 +111,6 @@ discord.errors.HTTPException: 400 Bad Request (error code: 40060): Interaction h
 ---
 
 ## 🛠️ Problemas na Instalação e Ambiente
-Se o bot não estiver iniciando corretamente, a melhor abordagem é realizar uma verificação limpa do seu ambiente.
-
 ### 1. Erros ao usar o Docker (Produção)
 Se o comando `docker compose up -d --build` falhar:
 * **Portas em uso:** Certifique-se de que não há outro serviço rodando nas portas exigidas pelo bot.
