@@ -12,7 +12,7 @@ from discord import app_commands
 from discord.ext import commands
 from dotenv import load_dotenv
 
-from config.config import BotConfig
+from config.config import BotConfig, bot_config
 from keep_alive import keep_alive
 
 try:
@@ -138,7 +138,7 @@ class SakaBot(commands.Bot):
 
 
 # =================================================================
-#                         ENTRY POINT
+#                     ENTRY POINT
 # =================================================================
 async def run_bot() -> None:
     discord.utils.setup_logging(level=logging.INFO, root=True)
@@ -158,9 +158,9 @@ async def run_bot() -> None:
         except Exception as e:
             logger.error("❌ Erro crítico ao iniciar o servidor keep_alive:", exc_info=e)
 
-    logger.info("⚙️ Lendo configurações no disco...")
-    config_instance = BotConfig()
-    bot = SakaBot(config=config_instance)
+    logger.info("⚙️ Conectando com a configuração central...")
+    
+    bot = SakaBot(config=bot_config)
 
     token = os.getenv('DISCORD_TOKEN')
     if not token:
