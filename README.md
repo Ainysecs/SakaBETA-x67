@@ -7,6 +7,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 ## ⚙️ Configuração do Ambiente
 * **Host:** Render
+* **Ping:** Cron-Job
 * **Versão do Python:** 3.14.3
 
 ---
