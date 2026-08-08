@@ -1,6 +1,6 @@
 import asyncio
 import logging
-from typing import Optional, Any
+from typing import Optional
 import aiohttp
 import discord
 from discord import app_commands
@@ -13,6 +13,7 @@ USER_AGENT = "GGDealsDiscordBot/1.0"
 TIMEOUT = aiohttp.ClientTimeout(total=15)
 
 CURRENCIES = ["USD", "EUR", "GBP", "BRL", "CAD", "AUD", "JPY", "INR"]
+CURRENCY_CHOICES = [app_commands.Choice(name=c, value=c) for c in CURRENCIES]
 
 
 class GameSelect(discord.ui.Select):
@@ -24,7 +25,7 @@ class GameSelect(discord.ui.Select):
         self.currency = currency
 
         options = []
-        for i, game in enumerate(games[:5]): 
+        for i, game in enumerate(games[:5]):
             title = game.get("title", "Desconhecido")
             label = title[:100]
             price_info = game.get("bestDeal")
@@ -84,7 +85,6 @@ class GGDeals(commands.Cog):
         self.session: Optional[aiohttp.ClientSession] = None
 
     async def cog_load(self) -> None:
-        """Cria a sessão HTTP quando o cog é carregado."""
         self.session = aiohttp.ClientSession(
             headers={"User-Agent": USER_AGENT},
             timeout=TIMEOUT,
@@ -92,14 +92,12 @@ class GGDeals(commands.Cog):
         log.info("Sessão aiohttp iniciada.")
 
     async def cog_unload(self) -> None:
-        """Fecha a sessão HTTP quando o cog é descarregado."""
         if self.session and not self.session.closed:
             await self.session.close()
         log.info("Sessão aiohttp encerrada.")
 
     @staticmethod
     def _parse_price(price_data: dict) -> Optional[str]:
-        """Extrai a string de preço formatada a partir de um bloco de preço."""
         if not price_data or "price" not in price_data:
             return None
         amount = price_data["price"].get("amount")
@@ -114,7 +112,6 @@ class GGDeals(commands.Cog):
         prices: dict,
         currency: str,
     ) -> discord.Embed:
-        """Constrói o embed com informações de preços."""
         title = game.get("title", "Jogo Desconhecido") if game else "Preços"
         slug = game.get("slug", "") if game else ""
         url = f"https://gg.deals/game/{slug}/" if slug else None
@@ -147,7 +144,6 @@ class GGDeals(commands.Cog):
                 inline=False,
             )
 
-        # Lista de lojas
         store_prices = prices.get("prices", [])[:5]
         if store_prices:
             store_lines = []
@@ -170,7 +166,6 @@ class GGDeals(commands.Cog):
         return embed
 
     async def _search_games(self, query: str, limit: int = 5, currency: str = "USD") -> list[dict]:
-        """Busca jogos pelo nome e retorna lista de dicionários."""
         if not self.session:
             raise RuntimeError("Sessão HTTP não inicializada.")
 
@@ -186,7 +181,6 @@ class GGDeals(commands.Cog):
                 if resp.status != 200:
                     log.error("Search API retornou status %d", resp.status)
                     raise ValueError(f"API respondeu com status {resp.status}")
-
                 data = await resp.json()
         except (aiohttp.ClientError, asyncio.TimeoutError) as e:
             log.exception("Erro de rede ao buscar jogos")
@@ -198,7 +192,6 @@ class GGDeals(commands.Cog):
         return games
 
     async def _get_game_prices(self, game_id: int, currency: str = "USD") -> dict:
-        """Obtém preços de um jogo pelo ID."""
         if not self.session:
             raise RuntimeError("Sessão HTTP não inicializada.")
 
@@ -212,7 +205,6 @@ class GGDeals(commands.Cog):
                 if resp.status != 200:
                     log.error("Prices API retornou status %d para ID %d", resp.status, game_id)
                     raise ValueError(f"API respondeu com status {resp.status}")
-
                 data = await resp.json()
         except (aiohttp.ClientError, asyncio.TimeoutError) as e:
             log.exception("Erro de rede ao buscar preços do jogo %d", game_id)
@@ -221,19 +213,13 @@ class GGDeals(commands.Cog):
         return data.get("data", {})
 
     @commands.hybrid_command(name="ggsearch", aliases=["ggs"])
-    @app_commands.describe(
-        query="Nome do jogo para buscar",
-        currency="Moeda para exibição dos preços",
-    )
+    @app_commands.describe(query="Nome do jogo para buscar", currency="Moeda para exibição dos preços")
+    @app_commands.choices(currency=CURRENCY_CHOICES)
     async def ggdeals_search(
         self,
         ctx: commands.Context,
         query: str,
-        currency: str = commands.parameter(
-            default="USD",
-            choices=CURRENCIES,
-            description="Moeda (USD, EUR, ...)",
-        ),
+        currency: str = "USD",
     ) -> None:
         """Busca jogos e oferece um menu para ver detalhes de preços."""
         await ctx.defer()
@@ -241,11 +227,7 @@ class GGDeals(commands.Cog):
         try:
             games = await self._search_games(query, limit=5, currency=currency)
         except (ValueError, ConnectionError) as e:
-            embed = discord.Embed(
-                title="Erro na busca",
-                description=str(e),
-                color=discord.Color.red(),
-            )
+            embed = discord.Embed(title="Erro na busca", description=str(e), color=discord.Color.red())
             await ctx.send(embed=embed)
             return
 
@@ -259,7 +241,7 @@ class GGDeals(commands.Cog):
             return
 
         embed = discord.Embed(
-            title=f"Resultados para \"{query}\"",
+            title=f'Resultados para "{query}"',
             description="Selecione um jogo abaixo para ver os preços.",
             color=discord.Color.blue(),
         )
@@ -279,19 +261,13 @@ class GGDeals(commands.Cog):
         await ctx.send(embed=embed, view=view)
 
     @commands.hybrid_command(name="ggprice", aliases=["ggp"])
-    @app_commands.describe(
-        game="Nome ou ID do jogo",
-        currency="Moeda para exibição dos preços",
-    )
+    @app_commands.describe(game="Nome ou ID do jogo", currency="Moeda para exibição dos preços")
+    @app_commands.choices(currency=CURRENCY_CHOICES)
     async def ggdeals_price(
         self,
         ctx: commands.Context,
         game: str,
-        currency: str = commands.parameter(
-            default="USD",
-            choices=CURRENCIES,
-            description="Moeda (USD, EUR, ...)",
-        ),
+        currency: str = "USD",
     ) -> None:
         """Mostra o preço atual e histórico de um jogo (pelo nome ou ID)."""
         await ctx.defer()
@@ -304,22 +280,14 @@ class GGDeals(commands.Cog):
             try:
                 prices = await self._get_game_prices(game_id, currency)
             except (ValueError, ConnectionError) as e:
-                embed = discord.Embed(
-                    title="Erro",
-                    description=str(e),
-                    color=discord.Color.red(),
-                )
+                embed = discord.Embed(title="Erro", description=str(e), color=discord.Color.red())
                 await ctx.send(embed=embed)
                 return
         else:
             try:
                 games = await self._search_games(game, limit=1, currency=currency)
             except (ValueError, ConnectionError) as e:
-                embed = discord.Embed(
-                    title="Erro na busca",
-                    description=str(e),
-                    color=discord.Color.red(),
-                )
+                embed = discord.Embed(title="Erro na busca", description=str(e), color=discord.Color.red())
                 await ctx.send(embed=embed)
                 return
 
@@ -337,17 +305,12 @@ class GGDeals(commands.Cog):
             try:
                 prices = await self._get_game_prices(game_id, currency)
             except (ValueError, ConnectionError) as e:
-                embed = discord.Embed(
-                    title="Erro ao obter preços",
-                    description=str(e),
-                    color=discord.Color.red(),
-                )
+                embed = discord.Embed(title="Erro ao obter preços", description=str(e), color=discord.Color.red())
                 await ctx.send(embed=embed)
                 return
 
         embed = self._build_price_embed(game_data, prices, currency)
         await ctx.send(embed=embed)
-
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(GGDeals(bot))
