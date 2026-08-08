@@ -6,6 +6,7 @@ search:
   field_name: "{index}. {title}"
   field_value: "ID: `{game_id}` — Melhor oferta: {price}"
   select_placeholder: "Escolha um jogo para ver os detalhes..."
+  no_price: "N/D"
 
 errors:
   title: "Erro"
@@ -22,7 +23,6 @@ prices:
   stores: "Lojas"
   release_date: "Lançamento"
   footer: "Dados via GG.deals"
-  no_price: "N/D"
   store_format: "**{store}**{drm}: {price}"
 
 misc:
