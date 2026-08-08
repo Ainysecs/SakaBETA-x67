@@ -1,1 +1,30 @@
+search:
+  title: 'Resultados para "{query}"'
+  description: "Selecione um jogo abaixo para ver os preços."
+  no_results: "Nenhum jogo encontrado."
+  no_results_description: 'Não encontrei resultados para `{query}`.'
+  field_name: "{index}. {title}"
+  field_value: "ID: `{game_id}` — Melhor oferta: {price}"
+  select_placeholder: "Escolha um jogo para ver os detalhes..."
 
+errors:
+  title: "Erro"
+  api_error: "Não foi possível obter os preços.\n`{error}`"
+  search_error: "Erro na busca"
+  connection_error: "Erro de conexão com a API: {error}"
+  status_error: "API respondeu com status {status}"
+  game_not_found: "Jogo com ID {game_id} não encontrado."
+
+prices:
+  title: "Preços"
+  best_price: "Melhor Preço Atual"
+  historical_low: "Mínimo Histórico"
+  stores: "Lojas"
+  release_date: "Lançamento"
+  footer: "Dados via GG.deals"
+  no_price: "N/D"
+  store_format: "**{store}**{drm}: {price}"
+
+misc:
+  unknown_game: "Jogo Desconhecido"
+  unknown_store: "Desconhecida"
