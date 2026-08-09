@@ -114,7 +114,7 @@ python saka.py
 
 ## ❓ Resolução de Problemas
 
-Se encontrar dificuldades ao configurar as integrações (como o Google Sheets), variáveis de ambiente ou deploy na hospedagem, consulte o [Guia de Resolução de Problemas](TROUBLESHOOTING.md) para obter instruções detalhadas.
+Se encontrar dificuldades ao configurar as integrações, variáveis de ambiente ou deploy na hospedagem, consulte o [Guia de Resolução de Problemas](TROUBLESHOOTING.md) para obter instruções detalhadas.
 
 ## 📝 Como Contribuir
 
