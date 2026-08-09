@@ -50,7 +50,6 @@ logs/
 # ==============================================================================
 # 3. IDES, EDITORES E SISTEMA OPERACIONAL
 # ==============================================================================
-# VS Code
 .vscode/*
 !.vscode/extensions.json
 !.vscode/launch.json
