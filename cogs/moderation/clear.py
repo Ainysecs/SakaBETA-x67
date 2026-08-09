@@ -11,14 +11,14 @@ logger = logging.getLogger('saka.cogs.clear')
 # dos arquivos d0 locale (YAML/JSON/etc.).
 # =====================================================================
 DEFAULT_MSGS = {
-    "invalid_channel": "❌ Apenas canais de texto podem ser limpos.",
-    "no_messages": "🙄 Nenhum lixo recente encontrado (limite de 14 dias).",
-    "success": "🧹 Apaguei **{count}** mensagens.",
-    "error_internal": "❌ Erro interno ao tentar limpar o chat.",
-    "error_generic": "❌ Ops! Algo deu errado ao executar este comando.",
-    "err_missing_perms": "💢 Você não tem permissão de Gerenciar Mensagens para me dar ordens!",
-    "err_bot_perms": "🚨 Eu não tenho permissão de `Gerenciar Mensagens` ou histórico neste canal.",
-    "err_cooldown": "⏳ Espere {time}s para pedir de novo.",
+    "invalid_channel": "Este canal não suporta mensagens de texto.",
+    "no_messages": "Nenhuma mensagem recente encontrada (limite de 14 dias).",
+    "success": "{count} mensagens removidas.",
+    "error_internal": "Erro interno ao limpar o chat.",
+    "error_generic": "Ocorreu um erro ao executar o comando.",
+    "err_missing_perms": "Você não tem permissão de Gerenciar Mensagens.",
+    "err_bot_perms": "O bot não tem permissão de Gerenciar Mensagens ou ler histórico.",
+    "err_cooldown": "Aguarde {time}s antes de usar este comando novamente.",
 }
 # =====================================================================
 
