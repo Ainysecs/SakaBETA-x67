@@ -1,9 +1,9 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from pathlib import Path
-from typing import Any, Dict
+from typing import Any, Dict, List, Optional
 
 import aiohttp
 import discord
@@ -12,132 +12,285 @@ from discord.ext import commands
 import yaml
 
 logger = logging.getLogger(__name__)
+SUPPORTED_CURRENCIES = {
+    "BRL": "R$",
+    "USD": "US$",
+    "EUR": "€",
+    "GBP": "£",
+}
+KNOWN_STORES = [
+    "steam", "nuuvem", "greenmangaming", "humblebundle", "fanatical",
+    "gamersgate", "indiegala", "2game", "gamesplanet", "voidu"
+]
 
 class GGDeals(commands.Cog):
-    """Comandos relacionados a promoções do GG.deals."""
-
     def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
         self.locale: Dict[str, Any] = {}
-        self.session: aiohttp.ClientSession | None = None 
+        self.session: Optional[aiohttp.ClientSession] = None
         self._load_locale()
 
-    def _load_locale(self) -> None:
-        """Carrega o arquivo YAML de textos em pt-BR."""
+    def _load_locale(self):
         root = Path(__file__).resolve().parent.parent
-        locale_path = root / "config" / "locales" / "pt_br" / "general" / "ggdeals.yml"
-
+        path = root / "config" / "locales" / "pt_br" / "general" / "ggdeals.yml"
         try:
-            with open(locale_path, encoding="utf-8") as f:
+            with open(path, encoding="utf-8") as f:
                 self.locale = yaml.safe_load(f)
-            logger.info("Locale carregado de %s", locale_path)
-        except FileNotFoundError:
-            logger.warning("Arquivo de locale não encontrado: %s", locale_path)
-        except yaml.YAMLError as exc:
-            logger.error("Erro ao interpretar o YAML de locale: %s", exc)
+        except Exception as e:
+            logger.error("Falha ao carregar locale: %s", e)
 
-    async def cog_load(self) -> None:
-        """Inicialização assíncrona do cog."""
+    def _text(self, key: str, **kwargs: Any) -> str:
+        parts = key.split(".")
+        value = self.locale
+        for part in parts:
+            try:
+                value = value[part]
+            except (KeyError, TypeError):
+                return key
+        return value.format(**kwargs) if isinstance(value, str) else str(value)
+
+    async def cog_load(self):
         self.session = aiohttp.ClientSession()
 
-    async def cog_unload(self) -> None:
-        """Limpeza quando o cog é descarregado."""
+    async def cog_unload(self):
         if self.session:
             await self.session.close()
 
     # ------------------------------------------------------------------
-    # Métodos auxiliares
+    # Função simulada
     # ------------------------------------------------------------------
-    def _text(self, key: str, **kwargs: Any) -> str:
+    async def _fetch_best_price(
+        self, game: str, currency: str = "BRL", store: Optional[str] = None
+    ) -> Optional[dict]:
         """
-        Retorna o texto localizado a partir da chave (ex.: 'errors.not_found').
+        Retorna melhor preço atual:
+        {
+            "price": float,
+            "store": str,
+            "url": str,
+            "currency": str,
+            "drm": "Steam"  # opcional
+        }
+        ou None se erro.
         """
-        parts = key.split(".")
-        value = self.locale
-        try:
-            for part in parts:
-                value = value[part]
-        except (KeyError, TypeError):
-            logger.warning("Chave de locale ausente: %s", key)
-            return key 
+        # TODO: Integrar com API real do GG.deals
+        # Exemplo fictício:
+        return {
+            "price": 29.99,
+            "store": "Steam",
+            "url": "https://store.steampowered.com/app/123",
+            "currency": "BRL",
+            "drm": "Steam"
+        }
 
-        if isinstance(value, str):
-            return value.format(**kwargs)
-        return str(value)
-
-    # ------------------------------------------------------------------
-    # Lógica de consulta ao GG.deals
-    # ------------------------------------------------------------------
-    async def _fetch_deals(self, game_name: str) -> list[dict[str, str]] | None:
+    async def _fetch_price_history(
+        self, game: str, currency: str = "BRL", days: int = 90
+    ) -> Optional[List[dict]]:
         """
-        Consulta o GG.deals e retorna lista de ofertas ou None em caso de erro.
-        Cada oferta é um dicionário com chaves: 'price', 'store', 'url'.
-        """
-        return [
-            {"price": "R$ 29,99", "store": "Steam", "url": "https://store.steampowered.com/app/123"},
-            {"price": "R$ 24,90", "store": "Nuuvem", "url": "https://www.nuuvem.com/item/exemplo"},
+        Retorna histórico de preços:
+        [
+            {"date": "2026-07-01", "price": 49.99, "store": "Steam"},
+            ...
         ]
+        """
+        # TODO: Integrar
+        # Simulação: uma entrada por semana
+        history = []
+        base = datetime.now(timezone.utc)
+        for i in range(days // 7):
+            d = base - timedelta(weeks=i)
+            history.append({
+                "date": d.strftime("%Y-%m-%d"),
+                "price": 29.99 + i * 2.5,
+                "store": "Steam"
+            })
+        return sorted(history, key=lambda x: x["date"])
 
     # ------------------------------------------------------------------
-    # Comando híbrido
+    # Validação de parâmetros
     # ------------------------------------------------------------------
-    @commands.hybrid_command(
-        name="ggdeals",
-        description="Pesquisa as melhores ofertas de um jogo no GG.deals",
+    def _validate_currency(self, currency: str) -> Optional[str]:
+        curr = currency.upper().strip()
+        return curr if curr in SUPPORTED_CURRENCIES else None
+
+    def _validate_store(self, store: str) -> Optional[str]:
+        s = store.lower().strip()
+        return s if s in KNOWN_STORES else None
+
+    # ------------------------------------------------------------------
+    # Grupo de comandos híbrido
+    # ------------------------------------------------------------------
+    @commands.hybrid_group(name="ggdeals", fallback="preco")
+    async def ggdeals(self, ctx: commands.Context):
+        """Grupo principal – use /ggdeals preco ou /ggdeals historico."""
+        if ctx.invoked_subcommand is None:
+            await ctx.send_help(ctx.command)
+
+    # ------------------------------------------------------------------
+    # Subcomando: preco
+    # ------------------------------------------------------------------
+    @ggdeals.command(name="preco", description="Melhor preço atual de um jogo")
+    @app_commands.describe(
+        jogo="Nome do jogo",
+        moeda="Código da moeda (BRL, USD, EUR, GBP) – padrão BRL",
+        loja="Filtrar por loja (ex: steam, nuuvem) – opcional"
     )
-    @app_commands.describe(jogo="Nome do jogo que deseja pesquisar")
-    async def ggdeals(self, ctx: commands.Context, *, jogo: str) -> None:
-        """Exibe as melhores ofertas encontradas para o jogo."""
+    async def preco(
+        self,
+        ctx: commands.Context,
+        *,
+        jogo: str,
+        moeda: Optional[str] = "BRL",
+        loja: Optional[str] = None
+    ):
+        """Exibe a melhor oferta atual."""
         jogo = jogo.strip()
         if not jogo:
             await ctx.send(self._text("errors.invalid_query"))
             return
 
+        # Valida moeda
+        currency = self._validate_currency(moeda)
+        if not currency:
+            await ctx.send(self._text("errors.unsupported_currency"))
+            return
+
+        # Valida loja, se fornecida
+        store_filter = None
+        if loja:
+            store_filter = self._validate_store(loja)
+            if not store_filter:
+                await ctx.send(self._text("errors.unsupported_store"))
+                return
+
         await ctx.defer()
 
-        # Busca os dados
-        deals = await self._fetch_deals(jogo)
-        if deals is None:
+        # Busca dados
+        deal = await self._fetch_best_price(jogo, currency, store_filter)
+        if deal is None:
             await ctx.send(self._text("errors.api_error"))
             return
 
-        if not deals:
-            await ctx.send(self._text("errors.not_found"))
+        if not deal:
+            await ctx.send(self._text("success.no_offers"))
             return
 
         # Monta embed
-        now = datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M")
+        symbol = SUPPORTED_CURRENCIES.get(currency, currency)
+        price_str = f"{symbol} {deal['price']:.2f}"
+        store = deal.get("store", "Desconhecida")
+        url = deal.get("url", "")
+
         embed = discord.Embed(
-            title=self._text("success.header", game=jogo),
-            color=discord.Color.green(),
-            timestamp=datetime.now(timezone.utc),
+            title=self._text("success.preco_header", game=jogo),
+            color=discord.Color.blue(),
+            timestamp=datetime.now(timezone.utc)
         )
-        embed.set_footer(text=self._text("success.footer", timestamp=now))
+        desc = f"**{self._text('success.current_price')}:** {price_str}"
+        desc += f" | **{self._text('success.store')}:** {store}"
+        if url:
+            desc += f" | [🔗 {self._text('success.link')}]({url})"
+        embed.description = desc
 
-        for offer in deals[:5]:
-            price = offer.get("price", "?")
-            store = offer.get("store", "Desconhecida")
-            url = offer.get("url", "")
-            value_text = f"{self._text('success.price')}: {price} | {self._text('success.store')}: {store}"
-            if url:
-                value_text += f" | [{self._text('success.link')}]({url})"
-            embed.add_field(name="\u200b", value=value_text, inline=False)
+        # Filtros ativos
+        filtro_moeda = f"{self._text('success.currency_label')}: {currency}"
+        filtro_loja = f"{self._text('success.store_filter')}: {store_filter if store_filter else self._text('success.all_stores')}"
+        embed.add_field(name="🔍 Filtros", value=f"{filtro_moeda}\n{filtro_loja}", inline=False)
 
+        embed.set_footer(text=self._text("success.footer", timestamp=datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M")))
         await ctx.send(embed=embed)
 
     # ------------------------------------------------------------------
-    # Tratamento de erro local do comando
+    # Subcomando: historico
+    # ------------------------------------------------------------------
+    @ggdeals.command(name="historico", description="Histórico de preços do jogo")
+    @app_commands.describe(
+        jogo="Nome do jogo",
+        moeda="Código da moeda – padrão BRL",
+        dias="Período em dias (máx. 365) – padrão 90"
+    )
+    async def historico(
+        self,
+        ctx: commands.Context,
+        *,
+        jogo: str,
+        moeda: Optional[str] = "BRL",
+        dias: Optional[int] = 90
+    ):
+        """Mostra o histórico de preços (mínimo, máximo, últimos pontos)."""
+        jogo = jogo.strip()
+        if not jogo:
+            await ctx.send(self._text("errors.invalid_query"))
+            return
+
+        currency = self._validate_currency(moeda)
+        if not currency:
+            await ctx.send(self._text("errors.unsupported_currency"))
+            return
+
+        dias = min(max(dias, 1), 365)
+
+        await ctx.defer()
+
+        history = await self._fetch_price_history(jogo, currency, dias)
+        if history is None:
+            await ctx.send(self._text("errors.api_error"))
+            return
+        if not history:
+            await ctx.send(self._text("errors.no_history"))
+            return
+
+        prices = [p["price"] for p in history]
+        min_price = min(prices)
+        max_price = max(prices)
+        avg_price = sum(prices) / len(prices)
+        symbol = SUPPORTED_CURRENCIES.get(currency, currency)
+
+        embed = discord.Embed(
+            title=self._text("success.historico_header", game=jogo),
+            color=discord.Color.purple(),
+            timestamp=datetime.now(timezone.utc)
+        )
+        stats = (
+            f"📉 **{self._text('success.lowest_ever')}:** {symbol} {min_price:.2f}\n"
+            f"📈 **{self._text('success.highest')}:** {symbol} {max_price:.2f}\n"
+            f"📊 **{self._text('success.average')}:** {symbol} {avg_price:.2f}"
+        )
+        embed.add_field(name="📅 Estatísticas", value=stats, inline=False)
+
+        recent = history[-5:]
+        if recent:
+            pontos = []
+            date_fmt = self._text("success.date_format")
+            for p in recent:
+                dt = datetime.strptime(p["date"], "%Y-%m-%d").strftime(date_fmt)
+                pontos.append(
+                    self._text("success.history_point", date=dt, price=f"{symbol} {p['price']:.2f}", store=p.get("store", "?"))
+                )
+            embed.add_field(name="📆 Últimas variações", value="\n".join(pontos), inline=False)
+
+        embed.set_footer(text=self._text("success.footer", timestamp=datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M")))
+        await ctx.send(embed=embed)
+
+    # ------------------------------------------------------------------
+    # Tratamento de erro do grupo (fallback)
     # ------------------------------------------------------------------
     @ggdeals.error
-    async def ggdeals_error(self, ctx: commands.Context, error: commands.CommandError) -> None:
-        """Gerencia erros específicos do comando."""
+    async def ggdeals_error(self, ctx: commands.Context, error: commands.CommandError):
         if isinstance(error, commands.MissingRequiredArgument):
             await ctx.send(self._text("errors.invalid_query"))
         else:
-            logger.exception("Erro inesperado no comando ggdeals")
+            logger.exception("Erro no comando ggdeals")
             await ctx.send(self._text("errors.api_error"))
 
+    @preco.error
+    async def preco_error(self, ctx, error):
+        await self.ggdeals_error(ctx, error)
 
-async def setup(bot: commands.Bot) -> None:
-    """Função de entrada padrão para carregar o cog."""
+    @historico.error
+    async def historico_error(self, ctx, error):
+        await self.ggdeals_error(ctx, error)
+
+
+async def setup(bot: commands.Bot):
     await bot.add_cog(GGDeals(bot))
