@@ -105,7 +105,7 @@ pip install -r requirements.txt
 
 3. Inicie o bot:
 ```bash
-python saka.py
+python3 saka.py
 ```
 
 > *Nota: O recurso de otimização de performance (`uvloop`) não possui suporte nativo no Windows e será ignorado caso esteja testando neste Sistema Operacional.*
