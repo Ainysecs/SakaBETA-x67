@@ -1,30 +1,29 @@
-search:
-  title: 'Resultados para "{query}"'
-  description: "Selecione um jogo abaixo para ver os preços."
-  no_results: "Nenhum jogo encontrado."
-  no_results_description: 'Não encontrei resultados para `{query}`.'
-  field_name: "{index}. {title}"
-  field_value: "ID: `{game_id}` — Melhor oferta: {price}"
-  select_placeholder: "Escolha um jogo para ver os detalhes..."
-  no_price: "N/D"
-
 errors:
-  title: "Erro"
-  api_error: "Não foi possível obter os preços.\n`{error}`"
-  search_error: "Erro na busca"
-  connection_error: "Erro de conexão com a API: {error}"
-  status_error: "API respondeu com status {status}"
-  game_not_found: "Jogo com ID {game_id} não encontrado."
+  not_found: "Jogo não encontrado."
+  api_error: "Erro ao consultar o GG.deals."
+  no_deals: "Nenhuma oferta disponível no momento."
+  invalid_query: "Forneça o nome do jogo para pesquisar."
+  no_history: "Histórico de preços não disponível para este jogo."
+  unsupported_currency: "Moeda não suportada. Tente BRL, USD, EUR ou GBP."
+  unsupported_store: "Loja não reconhecida. Deixe em branco para ver todas."
+  invalid_currency: "Código de moeda inválido."
+  invalid_store: "Nome de loja inválido."
 
-prices:
-  title: "Preços"
-  best_price: "Melhor Preço Atual"
-  historical_low: "Mínimo Histórico"
-  stores: "Lojas"
-  release_date: "Lançamento"
-  footer: "Dados via GG.deals"
-  store_format: "**{store}**{drm}: {price}"
-
-misc:
-  unknown_game: "Jogo Desconhecido"
-  unknown_store: "Desconhecida"
+success:
+  preco_header: "Melhor preço para **{game}**"
+  historico_header: "Histórico de preços: **{game}**"
+  current_price: "Preço atual"
+  store: "Loja"
+  price: "Preço"
+  link: "Ver oferta"
+  lowest_ever: "Mínimo histórico"
+  highest: "Máximo registrado"
+  average: "Média (30d)"
+  footer: "Dados do GG.deals • {timestamp}"
+  currency_label: "Moeda"
+  store_filter: "Filtrando por"
+  all_stores: "todas as lojas"
+  drm_steam: "Keys para Steam"
+  no_offers: "Nenhuma oferta encontrada para os filtros atuais."
+  date_format: "%d/%m/%Y"
+  history_point: "📅 {date}: {price} na {store}"
