@@ -11,19 +11,16 @@ TROUBLESHOOTING.md
 
 # ==============================================================================
 # 1. PYTHON (Caches, Compilados e Ambientes Virtuais)
-# ==============================================================================
+#===============================================================================
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .python-version
-
-# Ambientes Virtuais
 .venv/
 venv/
 env/
-
-# Ferramentas de empacotamento e testes
+.env.local
 .pytest_cache/
 .pypoetry/
 .pipenv/
@@ -35,18 +32,14 @@ eggs/
 # ==============================================================================
 # 2. CONFIGURAÇÕES, CREDENCIAIS, BANCOS E LOGS
 # ==============================================================================
-# Arquivos de ambiente locais
 .env
 .env.*
-
-# Configurações locais com credenciais
+!.env.example
 *.local.json
 *.local.yaml
 *.local.yml
 *.local.ini
 *.local.toml
-
-# Bancos de dados locais e logs
 *.db
 *.sqlite
 *.sqlite3
@@ -57,7 +50,10 @@ logs/
 # ==============================================================================
 # 3. IDES, EDITORES E SISTEMA OPERACIONAL
 # ==============================================================================
-.vscode/
+# VS Code
+.vscode/*
+!.vscode/extensions.json
+!.vscode/launch.json
 .idea/
 *.swp
 *.swo
@@ -74,5 +70,5 @@ Thumbs.db
 .coverage
 htmlcov/
 **/teste.*
-tests/
 test/
+tests/
