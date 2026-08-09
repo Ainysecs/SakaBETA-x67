@@ -1,6 +1,7 @@
 import asyncio
 import logging
 import os
+from keep_alive import keep_alive
 import sys
 from pathlib import Path
 
@@ -10,9 +11,7 @@ import gspread
 from discord import app_commands
 from discord.ext import commands
 from dotenv import load_dotenv
-
 from config.config import BotConfig, bot_config
-from keep_alive import keep_alive
 
 try:
     import sentry_sdk
