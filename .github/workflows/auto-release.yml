@@ -4,6 +4,11 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag da release (ex: v1.2.3)'
+        required: true
 
 env:
   CORE_NAME: "CoreGear"
@@ -18,20 +23,47 @@ jobs:
     steps:
       - name: Checkout do código
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 
 
-      - name: Criar Rascunho de Release Estilizado (80/20)
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.14'
+
+      - name: Instalar dependências e ferramentas
+        run: |
+          pip install -r requirements.txt
+          pip install ruff
+
+      - name: Verificar qualidade (lint)
+        run: ruff check .
+
+      - name: Testes
+        run: pytest
+
+      - name: Gerar changelog da versão
+        run: |
+          PREVIOUS_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -z "$PREVIOUS_TAG" ]; then
+            echo "CHANGELOG<<EOF" >> $GITHUB_ENV
+            git log --oneline --no-decorate >> $GITHUB_ENV
+            echo "EOF" >> $GITHUB_ENV
+          else
+            echo "CHANGELOG<<EOF" >> $GITHUB_ENV
+            git log --oneline --no-decorate ${PREVIOUS_TAG}..HEAD >> $GITHUB_ENV
+            echo "EOF" >> $GITHUB_ENV
+          fi
+
+      - name: Criar Rascunho de Release Estilizado
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.ref_name }}
-          name: "✨ SakaBOT ${{ github.ref_name }} 💅"
+          tag_name: ${{ github.ref_name || github.event.inputs.tag }}
+          name: "✨ SakaBOT ${{ github.ref_name || github.event.inputs.tag }} 💅"
           draft: true
           prerelease: false
           body: |
             ## 🚀 A Rainha foi Atualizada!
-            Mais uma versão da Saka no ar, pronta para julgar plebeus com máxima performance.
-
-            ### 📝 Notas de Atualização
-            *Cole aqui o seu log detalhado da versão...*
-
+            ${{ env.CHANGELOG }}
             ---
             *⚙️ Release gerada automaticamente pelo ${{ env.CORE_NAME }}. ${{ env.BOT_SIGNATURE }}*
