@@ -99,6 +99,27 @@ class BotConfig:
             logger.error(f"❌ Erro de validação Pydantic em '{dot_path}':\n{e}")
             return None
 
+    # ====================
+    # LOCALES AUTOMATICO
+    # ====================
+    def get_locale(self, module_path: str, default: dict[str, str] | None = None) -> dict[str, str]:
+        """
+        Retorna o dicionário de mensagens para um módulo, já no idioma atual.
+        - module_path: ex: "moderation.clear"
+        - default: dicionário com as mensagens padrão (fallback).
+        """
+        idioma = self.get("saka.idioma_base", "pt_br")
+        custom = self.get(f"locales.{idioma}.{module_path}", {})
+        
+        if not isinstance(custom, dict):
+            custom = {}
+        
+        base = default.copy() if default else {}
+        base.update(custom)
+        return base
+        
+    # ===================
+
     def get_all(self) -> dict[str, Any]:
         return copy.deepcopy(self._data)
 
