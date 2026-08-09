@@ -1,20 +1,15 @@
 # ==============================================================================
 # 1. PYTHON (Caches, Compilados e Ambientes Virtuais)
 #===============================================================================
-# Caches e compilados
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
 .python-version
-
-# Ambientes Virtuai
 .venv/
 venv/
 env/
 .env.local
-
-# Ferramentas de empacotamento e testes
 .pytest_cache/
 .pypoetry/
 .pipenv/
@@ -26,19 +21,14 @@ eggs/
 # ==============================================================================
 # 2. CONFIGURAÇÕES, CREDENCIAIS, BANCOS E LOGS
 # ==============================================================================
-# Arquivos de ambiente locais
 .env
 .env.*
 !.env.example
-
-# Configurações locais com credenciais
 *.local.json
 *.local.yaml
 *.local.yml
 *.local.ini
 *.local.toml
-
-# Bancos de dados locais e logs
 *.db
 *.sqlite
 *.sqlite3
@@ -49,18 +39,13 @@ logs/
 # ==============================================================================
 # 3. IDES, EDITORES E SISTEMA OPERACIONAL
 # ==============================================================================
-# VS Code
 .vscode/*
 !.vscode/extensions.json
 !.vscode/launch.json
-
-# JetBrains (PyCharm) e editores de terminal (Vim/Nano)
 .idea/
 *.swp
 *.swo
 *~
-
-# Lixo de SO (Mac/Windows)
 .DS_Store
 ._*
 Thumbs.db
