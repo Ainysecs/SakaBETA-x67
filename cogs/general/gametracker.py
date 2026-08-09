@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import asyncio
 import logging
 import os
 from datetime import datetime, timezone, timedelta
@@ -14,14 +13,23 @@ from discord.ext import commands
 import yaml
 
 logger = logging.getLogger(__name__)
+
 CURRENCY_REGION_MAP = {
     "BRL": ("br", "BR"),
     "USD": ("us", "US"),
-    "EUR": ("eu", "DE"),   
+    "EUR": ("eu", "DE"),
     "GBP": ("uk", "GB"),
 }
 
-class GGDeals(commands.Cog):
+CURRENCY_SYMBOLS = {
+    "BRL": "R$",
+    "USD": "US$",
+    "EUR": "€",
+    "GBP": "£",
+}
+
+
+class GameTracker(commands.Cog):
     """Busca preços de jogos usando a API IsThereAnyDeal (foco em chaves Steam)."""
 
     def __init__(self, bot: commands.Bot) -> None:
@@ -31,17 +39,17 @@ class GGDeals(commands.Cog):
         self.api_key: str = os.getenv("ITAD_API_KEY", "")
         if not self.api_key:
             logger.warning("ITAD_API_KEY não definida – o cog não funcionará.")
-        self.shops: Dict[str, int] = {} 
-        self._cache: Dict[str, Tuple[Any, float]] = {} 
-        self._cache_ttl = 300  # 5 minutos
+        self.shops: Dict[str, int] = {}          
+        self._cache: Dict[str, Tuple[Any, float]] = {}
+        self._cache_ttl = 300                    # 5 minutos
         self._load_locale()
 
-    # ------------------
+    # ------------------------------------------------------------------
     # Locale
-    # ------------------
+    # ------------------------------------------------------------------
     def _load_locale(self):
         root = Path(__file__).resolve().parent.parent
-        path = root / "config" / "locales" / "pt_br" / "general" / "itad-tracker.yml"
+        path = root / "config" / "locales" / "pt_br" / "general" / "gametracker.yml"
         try:
             with open(path, encoding="utf-8") as f:
                 self.locale = yaml.safe_load(f)
@@ -88,6 +96,9 @@ class GGDeals(commands.Cog):
         except Exception as e:
             logger.exception("Falha ao buscar lojas: %s", e)
 
+    # ------------------------------------------------------------------
+    # Cache helper
+    # ------------------------------------------------------------------
     async def _cached(self, key: str, coro):
         now = datetime.now(timezone.utc).timestamp()
         if key in self._cache:
@@ -98,8 +109,11 @@ class GGDeals(commands.Cog):
         self._cache[key] = (data, now)
         return data
 
+    # ------------------------------------------------------------------
+    # API ITAD: busca de jogo
+    # ------------------------------------------------------------------
     async def _search_game(self, name: str) -> Optional[dict]:
-        """Retorna o primeiro resultado da busca: {"id": str, "title": str} ou None."""
+        """Retorna {"id": str, "title": str} ou None se não encontrado."""
         url = "https://api.isthereanydeal.com/v1/games/search"
         params = {"q": name, "limit": 1}
         try:
@@ -118,27 +132,17 @@ class GGDeals(commands.Cog):
             return {"id": game["id"], "title": game["title"]}
         return None
 
-    async def _fetch_best_price(
+    # ------------------------------------------------------------------
+    # API ITAD: melhor preço atual (dado o game_id)
+    # ------------------------------------------------------------------
+    async def _fetch_best_price_by_id(
         self,
-        game_name: str,
+        game_id: str,
         currency: str = "BRL",
         store_id: Optional[int] = None,
     ) -> Optional[dict]:
-        """
-        Busca o menor preço atual para o jogo, opcionalmente filtrado por loja.
-        Retorna dicionário com price, store, url, currency, drm; ou None.
-        """
+        """Retorna dicionário com price, store, url, currency, drm ou None."""
         region, country = CURRENCY_REGION_MAP.get(currency, ("us", "US"))
-
-        # 1. Encontrar o jogo
-        cache_key_search = f"search:{game_name}:{currency}"
-        game = await self._cached(cache_key_search, self._search_game(game_name))
-        if not game:
-            return None
-
-        game_id = game["id"]
-
-        # 2. Buscar preços
         params = {
             "region": region,
             "country": country,
@@ -162,7 +166,6 @@ class GGDeals(commands.Cog):
         if not deals:
             return None
 
-        # Encontrar o menor price_new
         best = None
         for deal in deals:
             price = deal.get("price_new")
@@ -173,30 +176,22 @@ class GGDeals(commands.Cog):
                     "price": price,
                     "store": deal.get("shop", {}).get("name", "Loja"),
                     "url": deal.get("url", f"https://isthereanydeal.com/game/{game_id}/"),
-                    "currency": currency,  # a API já retorna na moeda da região
+                    "currency": currency,
                     "drm": "Steam",
                 }
-
         return best
 
-    async def _fetch_price_history(
-        self, game_name: str, currency: str = "BRL", days: int = 90
+    # ------------------------------------------------------------------
+    # API ITAD: histórico de preços (dado o game_id)
+    # ------------------------------------------------------------------
+    async def _fetch_price_history_by_id(
+        self,
+        game_id: str,
+        currency: str = "BRL",
+        days: int = 90,
     ) -> Optional[List[dict]]:
-        """
-        Retorna histórico do menor preço diário (entre todas as lojas Steam).
-        Formato: [{"date": "YYYY-MM-DD", "price": float}, ...]
-        """
+        """Retorna lista de {"date": "YYYY-MM-DD", "price": float} ou None."""
         region, country = CURRENCY_REGION_MAP.get(currency, ("us", "US"))
-
-        # 1. Encontrar o jogo
-        cache_key_search = f"search:{game_name}:{currency}"
-        game = await self._cached(cache_key_search, self._search_game(game_name))
-        if not game:
-            return None
-
-        game_id = game["id"]
-
-        # 2. Histórico
         params = {
             "region": region,
             "country": country,
@@ -239,13 +234,16 @@ class GGDeals(commands.Cog):
     # ------------------------------------------------------------------
     # Grupo de comandos híbrido
     # ------------------------------------------------------------------
-    @commands.hybrid_group(name="ggdeals", fallback="preco")
-    async def ggdeals(self, ctx: commands.Context):
-        """Grupo principal – use /ggdeals preco ou /ggdeals historico."""
+    @commands.hybrid_group(name="deals", fallback="preco")
+    async def deals(self, ctx: commands.Context):
+        """Grupo principal – use /deals preco ou /deals historico."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
-    @ggdeals.command(name="preco", description="Melhor preço atual de um jogo (somente chaves Steam)")
+    # ------------------------------------------------------------------
+    # Subcomando: preco
+    # ------------------------------------------------------------------
+    @deals.command(name="preco", description="Melhor preço atual de um jogo (somente chaves Steam)")
     @app_commands.describe(
         jogo="Nome do jogo",
         moeda="Código da moeda (BRL, USD, EUR, GBP) – padrão BRL",
@@ -278,20 +276,27 @@ class GGDeals(commands.Cog):
 
         await ctx.defer()
 
-        deal = await self._fetch_best_price(jogo, currency, store_id)
+        # 1. Buscar o jogo
+        cache_key = f"search:{jogo}:{currency}"
+        game = await self._cached(cache_key, self._search_game(jogo))
+        if game is None:
+            await ctx.send(self._text("errors.not_found"))
+            return
+
+        # 2. Obter melhor preço
+        deal = await self._fetch_best_price_by_id(game["id"], currency, store_id)
         if deal is None:
             await ctx.send(self._text("errors.api_error"))
             return
 
-        symbol = CURRENCY_REGION_MAP.get(currency, (currency,))[0]  
-        symbol_map = {"BRL": "R$", "USD": "US$", "EUR": "€", "GBP": "£"}
-        symbol = symbol_map.get(currency, currency)
+        # 3. Montar embed
+        symbol = CURRENCY_SYMBOLS.get(currency, currency)
         price_str = f"{symbol} {deal['price']:.2f}"
         store = deal.get("store", "Desconhecida")
         url = deal.get("url", "")
 
         embed = discord.Embed(
-            title=self._text("success.preco_header", game=jogo),
+            title=self._text("success.preco_header", game=game["title"]),
             color=discord.Color.blue(),
             timestamp=datetime.now(timezone.utc)
         )
@@ -308,7 +313,10 @@ class GGDeals(commands.Cog):
         embed.set_footer(text=self._text("success.footer", timestamp=datetime.now(timezone.utc).strftime("%d/%m/%Y %H:%M")))
         await ctx.send(embed=embed)
 
-    @ggdeals.command(name="historico", description="Histórico de preços (somente chaves Steam)")
+    # ------------------------------------------------------------------
+    # Subcomando: historico
+    # ------------------------------------------------------------------
+    @deals.command(name="historico", description="Histórico de preços (somente chaves Steam)")
     @app_commands.describe(
         jogo="Nome do jogo",
         moeda="Código da moeda – padrão BRL",
@@ -336,7 +344,15 @@ class GGDeals(commands.Cog):
 
         await ctx.defer()
 
-        history = await self._fetch_price_history(jogo, currency, dias)
+        # 1. Buscar o jogo
+        cache_key = f"search:{jogo}:{currency}"
+        game = await self._cached(cache_key, self._search_game(jogo))
+        if game is None:
+            await ctx.send(self._text("errors.not_found"))
+            return
+
+        # 2. Obter histórico
+        history = await self._fetch_price_history_by_id(game["id"], currency, dias)
         if history is None:
             await ctx.send(self._text("errors.api_error"))
             return
@@ -348,11 +364,10 @@ class GGDeals(commands.Cog):
         min_price = min(prices)
         max_price = max(prices)
         avg_price = sum(prices) / len(prices)
-        symbol_map = {"BRL": "R$", "USD": "US$", "EUR": "€", "GBP": "£"}
-        symbol = symbol_map.get(currency, currency)
+        symbol = CURRENCY_SYMBOLS.get(currency, currency)
 
         embed = discord.Embed(
-            title=self._text("success.historico_header", game=jogo),
+            title=self._text("success.historico_header", game=game["title"]),
             color=discord.Color.purple(),
             timestamp=datetime.now(timezone.utc)
         )
@@ -370,7 +385,7 @@ class GGDeals(commands.Cog):
             for p in recent:
                 dt = datetime.strptime(p["date"], "%Y-%m-%d").strftime(date_fmt)
                 pontos.append(
-                    self._text("success.history_point", date=dt, price=f"{symbol} {p['price']:.2f}", store="Steam (melhor geral)")
+                    self._text("success.history_point", date=dt, price=f"{symbol} {p['price']:.2f}", store="Steam (menor geral)")
                 )
             embed.add_field(name="📆 Últimas variações", value="\n".join(pontos), inline=False)
 
@@ -380,22 +395,22 @@ class GGDeals(commands.Cog):
     # ------------------------------------------------------------------
     # Tratamento de erro
     # ------------------------------------------------------------------
-    @ggdeals.error
-    async def ggdeals_error(self, ctx: commands.Context, error: commands.CommandError):
+    @deals.error
+    async def deals_error(self, ctx: commands.Context, error: commands.CommandError):
         if isinstance(error, commands.MissingRequiredArgument):
             await ctx.send(self._text("errors.invalid_query"))
         else:
-            logger.exception("Erro no comando ggdeals")
+            logger.exception("Erro no comando deals")
             await ctx.send(self._text("errors.api_error"))
 
     @preco.error
     async def preco_error(self, ctx, error):
-        await self.ggdeals_error(ctx, error)
+        await self.deals_error(ctx, error)
 
     @historico.error
     async def historico_error(self, ctx, error):
-        await self.ggdeals_error(ctx, error)
+        await self.deals_error(ctx, error)
 
 
 async def setup(bot: commands.Bot):
-    await bot.add_cog(GGDeals(bot))
+    await bot.add_cog(GameTracker(bot))
