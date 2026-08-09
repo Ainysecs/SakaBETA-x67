@@ -27,11 +27,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PATH="/opt/venv/bin:$PATH"
 
 RUN useradd --create-home botuser
-USER botuser
-
+RUN mkdir /app && chown botuser:botuser /app
 WORKDIR /app
 
 COPY --from=builder /opt/venv /opt/venv
 COPY --chown=botuser:botuser . .
+
+USER botuser
 
 CMD ["python", "saka.py"]
