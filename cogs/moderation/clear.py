@@ -6,10 +6,6 @@ from discord.ext import commands
 
 logger = logging.getLogger('saka.cogs.clear')
 
-# =====================================================================
-# O método get_locale() do BotConfig combina esse dicionário com o conteúdo 
-# dos arquivos d0 locale (YAML/JSON/etc.).
-# =====================================================================
 DEFAULT_MSGS = {
     "invalid_channel": "Este canal não suporta mensagens de texto.",
     "no_messages": "Nenhuma mensagem recente encontrada (limite de 14 dias).",
@@ -20,7 +16,6 @@ DEFAULT_MSGS = {
     "err_bot_perms": "O bot não tem permissão de Gerenciar Mensagens ou ler histórico.",
     "err_cooldown": "Aguarde {time}s antes de usar este comando novamente.",
 }
-# =====================================================================
 
 class ModerationCog(commands.Cog):
     """Módulo de Moderação e Limpeza."""
