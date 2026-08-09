@@ -234,22 +234,22 @@ class GameTracker(commands.Cog):
     # ------------------------------------------------------------------
     # Grupo de comandos híbrido
     # ------------------------------------------------------------------
-    @commands.hybrid_group(name="deals", fallback="preco")
+    @commands.hybrid_group(name="deals", fallback="price")
     async def deals(self, ctx: commands.Context):
-        """Grupo principal – use /deals preco ou /deals historico."""
+        """Grupo principal – use /deals price ou /deals history."""
         if ctx.invoked_subcommand is None:
             await ctx.send_help(ctx.command)
 
     # ------------------------------------------------------------------
-    # Subcomando: preco
+    # Subcomando: price
     # ------------------------------------------------------------------
-    @deals.command(name="preco", description="Melhor preço atual de um jogo (somente chaves Steam)")
+    @deals.command(name="price", description="Melhor preço atual de um jogo (somente chaves Steam)")
     @app_commands.describe(
         jogo="Nome do jogo",
         moeda="Código da moeda (BRL, USD, EUR, GBP) – padrão BRL",
         loja="Filtrar por loja (ex: steam, nuuvem) – opcional"
     )
-    async def preco(
+    async def price(
         self,
         ctx: commands.Context,
         *,
@@ -296,7 +296,7 @@ class GameTracker(commands.Cog):
         url = deal.get("url", "")
 
         embed = discord.Embed(
-            title=self._text("success.preco_header", game=game["title"]),
+            title=self._text("success.price_header", game=game["title"]),
             color=discord.Color.blue(),
             timestamp=datetime.now(timezone.utc)
         )
@@ -314,15 +314,15 @@ class GameTracker(commands.Cog):
         await ctx.send(embed=embed)
 
     # ------------------------------------------------------------------
-    # Subcomando: historico
+    # Subcomando: history
     # ------------------------------------------------------------------
-    @deals.command(name="historico", description="Histórico de preços (somente chaves Steam)")
+    @deals.command(name="history", description="Histórico de preços (somente chaves Steam)")
     @app_commands.describe(
         jogo="Nome do jogo",
         moeda="Código da moeda – padrão BRL",
         dias="Período em dias (máx. 365) – padrão 90"
     )
-    async def historico(
+    async def history(
         self,
         ctx: commands.Context,
         *,
@@ -367,7 +367,7 @@ class GameTracker(commands.Cog):
         symbol = CURRENCY_SYMBOLS.get(currency, currency)
 
         embed = discord.Embed(
-            title=self._text("success.historico_header", game=game["title"]),
+            title=self._text("success.history_header", game=game["title"]),
             color=discord.Color.purple(),
             timestamp=datetime.now(timezone.utc)
         )
@@ -403,12 +403,12 @@ class GameTracker(commands.Cog):
             logger.exception("Erro no comando deals")
             await ctx.send(self._text("errors.api_error"))
 
-    @preco.error
-    async def preco_error(self, ctx, error):
+    @price.error
+    async def price_error(self, ctx, error):
         await self.deals_error(ctx, error)
 
-    @historico.error
-    async def historico_error(self, ctx, error):
+    @history.error
+    async def history_error(self, ctx, error):
         await self.deals_error(ctx, error)
 
 
