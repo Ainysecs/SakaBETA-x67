@@ -17,5 +17,4 @@ services:
       - ./config:/app/config
       - ./keep_alive.py:/app/keep_alive.py
 
-      # caso vá existir outros módulos Python na raiz (ex.: utils.py), descomente:
-      # - ./utils.py:/app/utils.py
+
