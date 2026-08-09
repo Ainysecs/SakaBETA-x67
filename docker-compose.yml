@@ -1,16 +1,20 @@
 services:
   bot:
-    build: 
+    build:
       context: .
       dockerfile: Dockerfile
     container_name: meu_bot_local
     restart: unless-stopped
-    
+
     env_file:
       - .env
 
-    volumes:
-      - ./:/app
+    user: "1000:1000"
 
-    stdin_open: true
-    tty: true
+    volumes:
+      - ./saka.py:/app/saka.py
+      - ./cogs:/app/cogs
+      - ./config:/app/config
+
+      # caso vá existir outros módulos Python na raiz (ex.: utils.py), descomente:
+      # - ./utils.py:/app/utils.py
