@@ -1,0 +1,42 @@
+help:
+  # ============================================================================
+  #   TÍTULOS E ESTRUTURA DO EMBED
+  # ============================================================================
+  embed_title: "Central de Ajuda da Saka"
+  embed_description: "Todos os comandos que você pode usar neste servidor. E não se acostume — sou diva, não manual de instruções."
+  embed_footer: "Página {current}/{total} • Use os botões para navegar"
+
+  # ============================================================================
+  #   CATEGORIAS (nomes e descrições)
+  # ============================================================================
+  category_slash: "Comandos Slash (/)"
+  category_prefix: "Comandos de Prefixo ({prefix})"
+  no_commands: "Você não tem permissão para usar nenhum comando. Peça para um admin."
+
+  # ============================================================================
+  #   FORMATOS DE LINHA (não traduzir {name}, {prefix}, {description})
+  # ============================================================================
+  slash_format: "`/{name}` — {description}"
+  prefix_format: "`{prefix}{name}` — {description}"
+
+  # ============================================================================
+  #   BOTÕES (mantenha os emojis se quiser, ou troque por texto puro)
+  # ============================================================================
+  btn_first: "⏮️ Primeira"
+  btn_prev: "◀️ Anterior"
+  btn_next: "Próxima ▶️"
+  btn_last: "Última ⏭️"
+
+  # ============================================================================
+  #   ESTADOS E MENSAGENS DE TEMPO
+  # ============================================================================
+  page_indicator: "Página {current} de {total}"
+  timeout: "Este menu expirou. Use o comando novamente para abrir uma nova ajuda."
+  dm_description: "A ajuda foi enviada na sua DM."
+  dm_error: "Não foi possível enviar a DM. Verifique suas configurações de privacidade."
+
+  # ============================================================================
+  #   ERROS
+  # ============================================================================
+  error_generic: "Ocorreu um erro ao exibir a ajuda. Tente novamente."
+  no_dm: "Este comando só funciona dentro de servidores."
