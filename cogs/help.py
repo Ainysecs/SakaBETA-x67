@@ -82,7 +82,7 @@ class HelpCog(commands.Cog, name="Ajuda"):
 
     def _get_msgs(self) -> dict:
         """Retorna as mensagens localizadas para o módulo de ajuda."""
-        return self.bot.config.get_locale("moderation.help", DEFAULT_MSGS)
+        return self.bot.config.get_locale("help", DEFAULT_MSGS)
 
     def _user_has_permissions(self, member: discord.Member, permissions: discord.Permissions) -> bool:
         """
