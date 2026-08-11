@@ -19,8 +19,6 @@ prefix_format: "`{prefix}{name}` — {description}"
 # Estados e mensagens
 page_indicator: "Página {current} de {total}"
 timeout: "Este menu expirou. Use o comando novamente para abrir uma nova ajuda."
-dm_description: "A ajuda foi enviada na sua DM."
-dm_error: "Não foi possível enviar a DM. Verifique suas configurações de privacidade. 😮‍💨"
 
 # Erros
 error_generic: "Ocorreu um erro ao tentar exibir o manual. 😵‍💫"
