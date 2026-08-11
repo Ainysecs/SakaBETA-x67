@@ -1,21 +1,24 @@
+import logging
 import discord
 from discord import app_commands
 from discord.ext import commands
 
-# Fallback mínimo caso o YAML não exista
+logger = logging.getLogger('saka.cogs.help')
+
 DEFAULT_MSGS = {
-    "embed_title": "Central de Ajuda da Saka",
-    "embed_description": "Todos os comandos que você pode usar neste servidor.",
+    "embed_title": "Central de Ajuda da mana Saka!",
+    "embed_description": "Todos os comandos que você pode usar neste servidor. Não se acostume — sou diva, não manual de instruções. 😵‍💫",
     "embed_footer": "Página {current}/{total}",
     "category_slash": "Comandos Slash (/)",
-    "no_commands": "Você não tem permissão para usar nenhum comando.",
+    "no_commands": "Você não tem permissão para usar comando nenhum. Peça com \"carinho\" para o admin! 🙄💢",
     "slash_format": "`/{name}` — {description}",
-    "timeout": "Este menu expirou. Use /help novamente.",
+    "timeout": "Este menu expirou. Use o comando novamente para abrir uma nova ajuda.",
+    "error_generic": "Ocorreu um erro ao exibir a ajuda.",
 }
 
 
 class HelpView(discord.ui.View):
-    """View com botões de navegação."""
+    """View com botões de navegação e timeout."""
 
     def __init__(self, pages: list[discord.Embed], timeout_text: str, timeout: float = 120.0):
         super().__init__(timeout=timeout)
@@ -72,71 +75,73 @@ class HelpView(discord.ui.View):
 
 
 class HelpCog(commands.Cog, name="Ajuda"):
-    """Comando /help com paginação automática – somente slash."""
+    """Comando /help com paginação automática — somente slash."""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+    # =====================================================================
+    # MÉTODO AUXILIAR
+    # =====================================================================
+    def _get_msgs(self) -> dict:
+        """
+        Retorna as mensagens localizadas para o módulo de ajuda.
+        """
+        return self.bot.config.get_locale("moderation.help", DEFAULT_MSGS)
+
+    # =====================================================================
+    # CONSTRUÇÃO DAS PÁGINAS
+    # =====================================================================
     async def _build_pages(self, interaction: discord.Interaction) -> tuple[list[discord.Embed], str]:
-        """Constrói as páginas de ajuda com base nos comandos slash disponíveis."""
-        data = self.bot.config.get_locale("moderation.help", DEFAULT_MSGS)
+        """Constrói as páginas a partir dos comandos slash disponíveis no servidor."""
+        msgs = self._get_msgs()
 
-        embed_title = data["embed_title"]
-        embed_description = data["embed_description"]
-        embed_footer = data["embed_footer"]
-        cat_slash_title = data["category_slash"]
-        no_commands = data["no_commands"]
-        slash_fmt = data["slash_format"]
-        timeout_text = data["timeout"]
+        # Obtém os comandos slash registrados para esta guild (ou globais se DM)
+        if interaction.guild:
+            tree = self.bot.tree
+            # guild_commands já retorna os comandos visíveis para o membro
+            cmds = await tree.fetch_commands(guild=interaction.guild)
+        else:
+            cmds = await self.bot.tree.fetch_commands()  # DM: comandos globais
 
-        # Obtém um contexto "falso" para verificar permissões (usando o canal e autor da interação)
-        ctx = await self.bot.get_context(interaction)
-        available_cmds = []
-        for cmd in self.bot.commands:
-            if cmd.hidden:
+        # Se não há comandos disponíveis (ou o usuário não pode ver nenhum)
+        if not cmds:
+            embed = discord.Embed(
+                title=msgs["embed_title"],
+                description=msgs["no_commands"],
+                color=discord.Color.red(),
+            )
+            embed.set_footer(text=msgs["embed_footer"].format(current=1, total=1))
+            return [embed], msgs["timeout"]
+
+        # Formata cada comando
+        lines = []
+        for cmd in cmds:
+            # Ignora comandos que não são do tipo chat input (slash)
+            if cmd.type != discord.AppCommandType.chat_input:
                 continue
-            try:
-                if await cmd.can_run(ctx):
-                    available_cmds.append(cmd)
-            except commands.CommandError:
-                pass
+            name = cmd.name
+            desc = cmd.description or "Sem descrição."
+            lines.append(msgs["slash_format"].format(name=name, description=desc))
 
-        if not available_cmds:
+        if not lines:
             embed = discord.Embed(
-                title=embed_title,
-                description=no_commands,
+                title=msgs["embed_title"],
+                description=msgs["no_commands"],
                 color=discord.Color.red(),
             )
-            embed.set_footer(text=embed_footer.format(current=1, total=1))
-            return [embed], timeout_text
+            embed.set_footer(text=msgs["embed_footer"].format(current=1, total=1))
+            return [embed], msgs["timeout"]
 
-        # Somente comandos que podem ser invocados via slash (híbridos ou app_commands)
-        slash_lines = []
-        for cmd in available_cmds:
-            # Um comando é "slasheável" se for híbrido ou app_commands.Command
-            if hasattr(cmd, 'to_slash') or isinstance(cmd, app_commands.Command):
-                qualified = cmd.qualified_name
-                desc = cmd.short_doc or cmd.description or "Sem descrição."
-                slash_lines.append(slash_fmt.format(name=qualified, description=desc))
-
-        if not slash_lines:
-            embed = discord.Embed(
-                title=embed_title,
-                description=no_commands,
-                color=discord.Color.red(),
-            )
-            embed.set_footer(text=embed_footer.format(current=1, total=1))
-            return [embed], timeout_text
-
-        # Divide as linhas em páginas
+        # Paginação
         pages = []
         current_desc = ""
-        for line in slash_lines:
-            if len(line) > 4096:  # proteção extrema
+        for line in lines:
+            if len(line) > 4096:
                 continue
             if len(current_desc) + len(line) + 1 > 4096:
                 embed = discord.Embed(
-                    title=cat_slash_title,
+                    title=msgs["category_slash"],
                     description=current_desc.strip(),
                     color=discord.Color.blurple(),
                 )
@@ -144,9 +149,10 @@ class HelpCog(commands.Cog, name="Ajuda"):
                 current_desc = line + "\n"
             else:
                 current_desc += line + "\n"
+
         if current_desc:
             embed = discord.Embed(
-                title=cat_slash_title,
+                title=msgs["category_slash"],
                 description=current_desc.strip(),
                 color=discord.Color.blurple(),
             )
@@ -154,8 +160,8 @@ class HelpCog(commands.Cog, name="Ajuda"):
 
         # Página introdutória no início
         intro = discord.Embed(
-            title=embed_title,
-            description=embed_description,
+            title=msgs["embed_title"],
+            description=msgs["embed_description"],
             color=discord.Color.blurple(),
         )
         all_pages = [intro] + pages
@@ -163,20 +169,44 @@ class HelpCog(commands.Cog, name="Ajuda"):
         # Numeração no rodapé
         total = len(all_pages)
         for i, page in enumerate(all_pages):
-            page.set_footer(text=embed_footer.format(current=i + 1, total=total))
+            page.set_footer(text=msgs["embed_footer"].format(current=i + 1, total=total))
 
-        return all_pages, timeout_text
+        return all_pages, msgs["timeout"]
 
+    # =====================================================================
+    # COMANDO SLASH
+    # =====================================================================
     @app_commands.command(name="help", description="Mostra o menu de ajuda com todos os comandos disponíveis.")
     async def help_command(self, interaction: discord.Interaction):
-        """Comando slash /help."""
-        pages, timeout_text = await self._build_pages(interaction)
+        """Comando /help efêmero e paginado."""
+        try:
+            pages, timeout_text = await self._build_pages(interaction)
+        except Exception as e:
+            logger.error(f"Erro ao construir páginas do help: {e}", exc_info=True)
+            await interaction.response.send_message(self._get_msgs()["error_generic"], ephemeral=True)
+            return
+
         view = HelpView(pages, timeout_text, timeout=120.0)
 
-        # Envia efêmero
         await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)
-        # Guarda a mensagem original para editar no timeout (opcional)
         view.message = await interaction.original_response()
+
+    # =====================================================================
+    # TRATAMENTO DE ERROS DO COMANDO
+    # =====================================================================
+    @help_command.error
+    async def help_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        msgs = self._get_msgs()
+        msg_final = msgs["error_generic"]
+
+        # Tratamentos específicos (se necessário)
+        # Por enquanto, qualquer erro cai aqui
+        logger.error(f"Erro no /help: {error}", exc_info=True)
+
+        if interaction.response.is_done():
+            await interaction.followup.send(msg_final, ephemeral=True)
+        else:
+            await interaction.response.send_message(msg_final, ephemeral=True)
 
 
 async def setup(bot: commands.Bot):
