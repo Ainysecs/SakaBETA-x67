@@ -3,14 +3,14 @@
 # ============================================================================
 
 # Títulos e descrições do embed
-embed_title: "Central de Ajuda da Saka"
-embed_description: "Todos os comandos que você pode usar neste servidor. Não se acostume — sou diva, não manual de instruções."
+embed_title: "Central de Ajuda da mana Saka!"
+embed_description: "Todos os comandos que você pode usar neste servidor. Não se acostume — sou diva, não manual de instruções. 😵‍💫"
 embed_footer: "Página {current}/{total}"
 
 # Categorias dinâmicas
 category_slash: "Comandos Slash (/)"
 category_prefix: "Comandos de Prefixo ({prefix})"
-no_commands: "Você não tem permissão para usar nenhum comando. Peça para um admin."
+no_commands: "Você não tem permissão para usar comando nenhum. Peça com "carinho" para o admin! 🙄💢"
 
 # Formatos de linha (não traduzir {name}, {prefix}, {description})
 slash_format: "`/{name}` — {description}"
@@ -20,8 +20,8 @@ prefix_format: "`{prefix}{name}` — {description}"
 page_indicator: "Página {current} de {total}"
 timeout: "Este menu expirou. Use o comando novamente para abrir uma nova ajuda."
 dm_description: "A ajuda foi enviada na sua DM."
-dm_error: "Não foi possível enviar a DM. Verifique suas configurações de privacidade."
+dm_error: "Não foi possível enviar a DM. Verifique suas configurações de privacidade. 😮‍💨"
 
 # Erros
-error_generic: "Ocorreu um erro ao exibir a ajuda."
-no_dm: "Este comando só funciona dentro de servidores."
+error_generic: "Ocorreu um erro ao tentar exibir o manual. 😵‍💫"
+no_dm: "Este comando só funciona dentro de servidores, seu plebeu! 😖"
