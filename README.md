@@ -41,7 +41,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 
 | Comando | Descrição | Modo |
 | --- | --- | --- |
-| `/help` | Lista dinâmica e interativa de comandos. | `⚡ Híbrido` |
+| `/help` | Lista dinâmica e interativa de comandos. | `Apenas Slash` |
 | `/support` | Criação da mensagem de "Suporte" (piada). | `Apenas Slash` |
 | `/gcmd` | Comandos gerais e painel de utilidades fixo. | `Apenas Slash` |
 
@@ -51,7 +51,7 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 | Comando | Descrição | Modo |
 | --- | --- | --- |
 | `/ai` | Interação com a IA do bot. | `⚡ Híbrido` |
-| `/deals` | Interação com a API do ITAD (Game Tracker). | `⚡ Híbrido` |
+| `/deals` | Interação com a API do ITAD. | `Apenas Slash` |
 
 
 ---
