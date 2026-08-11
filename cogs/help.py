@@ -16,6 +16,7 @@ DEFAULT_MSGS = {
     "error_generic": "Ocorreu um erro ao exibir a ajuda.",
 }
 
+
 class HelpView(discord.ui.View):
     """View com botões de navegação e timeout."""
 
@@ -74,36 +75,66 @@ class HelpView(discord.ui.View):
 
 
 class HelpCog(commands.Cog, name="Ajuda"):
-    """Comando /help com paginação automática — somente slash."""
+    """Comando /help com paginação automática."""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    # =====================================================================
-    # MÉTODO AUXILIAR
-    # =====================================================================
     def _get_msgs(self) -> dict:
-        """
-        Retorna as mensagens localizadas para o módulo de ajuda.
-        """
+        """Retorna as mensagens localizadas para o módulo de ajuda."""
         return self.bot.config.get_locale("moderation.help", DEFAULT_MSGS)
 
-    # =====================================================================
-    # CONSTRUÇÃO DAS PÁGINAS
-    # =====================================================================
+    def _user_has_permissions(self, member: discord.Member, permissions: discord.Permissions) -> bool:
+        """
+        Verifica se o membro possui as permissões exigidas por um comando.
+        Leva em conta o dono do bot e administrador.
+        """
+        if member.guild_permissions.administrator:
+            return True
+        # Compara as permissões exigidas com as que o membro tem
+        return (member.guild_permissions.value & permissions.value) == permissions.value
+
+    async def _filter_commands(self, interaction: discord.Interaction, cmds: list[app_commands.AppCommand]) -> list[app_commands.AppCommand]:
+        """
+        Filtra os comandos com base nas permissões do membro.
+        """
+        if not interaction.guild:
+            return cmds  # Na DM, todos os comandos globais são visíveis
+
+        member = interaction.user
+        # Dono do bot sempre vê tudo
+        if await self.bot.is_owner(member):
+            return cmds
+
+        filtered = []
+        for cmd in cmds:
+            # Comandos sem restrição de permissão: todos veem
+            if cmd.default_member_permissions is None:
+                filtered.append(cmd)
+                continue
+
+            # Verifica se o membro tem as permissões exigidas
+            if self._user_has_permissions(member, cmd.default_member_permissions):
+                filtered.append(cmd)
+
+        return filtered
+
     async def _build_pages(self, interaction: discord.Interaction) -> tuple[list[discord.Embed], str]:
-        """Constrói as páginas a partir dos comandos slash disponíveis no servidor."""
+        """Constrói as páginas a partir dos comandos slash disponíveis."""
         msgs = self._get_msgs()
 
-        # Obtém os comandos slash registrados para esta guild (ou globais se DM)
+        # Obtém os comandos registrados
         if interaction.guild:
-            tree = self.bot.tree
-            # guild_commands já retorna os comandos visíveis para o membro
-            cmds = await tree.fetch_commands(guild=interaction.guild)
+            cmds = await self.bot.tree.fetch_commands(guild=interaction.guild)
         else:
-            cmds = await self.bot.tree.fetch_commands()  # DM: comandos globais
+            cmds = await self.bot.tree.fetch_commands()
 
-        # Se não há comandos disponíveis (ou o usuário não pode ver nenhum)
+        # Filtra por permissão
+        cmds = await self._filter_commands(interaction, cmds)
+
+        # Filtra apenas comandos do tipo chat_input (slash)
+        cmds = [cmd for cmd in cmds if cmd.type == discord.AppCommandType.chat_input]
+
         if not cmds:
             embed = discord.Embed(
                 title=msgs["embed_title"],
@@ -113,24 +144,12 @@ class HelpCog(commands.Cog, name="Ajuda"):
             embed.set_footer(text=msgs["embed_footer"].format(current=1, total=1))
             return [embed], msgs["timeout"]
 
-        # Formata cada comando
+        # Formata os comandos
         lines = []
         for cmd in cmds:
-            # Ignora comandos que não são do tipo chat input (slash)
-            if cmd.type != discord.AppCommandType.chat_input:
-                continue
             name = cmd.name
             desc = cmd.description or "Sem descrição."
             lines.append(msgs["slash_format"].format(name=name, description=desc))
-
-        if not lines:
-            embed = discord.Embed(
-                title=msgs["embed_title"],
-                description=msgs["no_commands"],
-                color=discord.Color.red(),
-            )
-            embed.set_footer(text=msgs["embed_footer"].format(current=1, total=1))
-            return [embed], msgs["timeout"]
 
         # Paginação
         pages = []
@@ -157,7 +176,7 @@ class HelpCog(commands.Cog, name="Ajuda"):
             )
             pages.append(embed)
 
-        # Página introdutória no início
+        # Página introdutória
         intro = discord.Embed(
             title=msgs["embed_title"],
             description=msgs["embed_description"],
@@ -165,16 +184,13 @@ class HelpCog(commands.Cog, name="Ajuda"):
         )
         all_pages = [intro] + pages
 
-        # Numeração no rodapé
+        # Numeração
         total = len(all_pages)
         for i, page in enumerate(all_pages):
             page.set_footer(text=msgs["embed_footer"].format(current=i + 1, total=total))
 
         return all_pages, msgs["timeout"]
 
-    # =====================================================================
-    # COMANDO SLASH
-    # =====================================================================
     @app_commands.command(name="help", description="Mostra o menu de ajuda com todos os comandos disponíveis.")
     async def help_command(self, interaction: discord.Interaction):
         """Comando /help efêmero e paginado."""
@@ -182,24 +198,18 @@ class HelpCog(commands.Cog, name="Ajuda"):
             pages, timeout_text = await self._build_pages(interaction)
         except Exception as e:
             logger.error(f"Erro ao construir páginas do help: {e}", exc_info=True)
-            await interaction.response.send_message(self._get_msgs()["error_generic"], ephemeral=True)
+            msgs = self._get_msgs()
+            await interaction.response.send_message(msgs["error_generic"], ephemeral=True)
             return
 
         view = HelpView(pages, timeout_text, timeout=120.0)
-
         await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)
         view.message = await interaction.original_response()
 
-    # =====================================================================
-    # TRATAMENTO DE ERROS DO COMANDO
-    # =====================================================================
     @help_command.error
     async def help_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
         msgs = self._get_msgs()
         msg_final = msgs["error_generic"]
-
-        # Tratamentos específicos (se necessário)
-        # Por enquanto, qualquer erro cai aqui
         logger.error(f"Erro no /help: {error}", exc_info=True)
 
         if interaction.response.is_done():
