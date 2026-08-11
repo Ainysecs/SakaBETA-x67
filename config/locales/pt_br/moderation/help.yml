@@ -18,4 +18,4 @@ prefix_format: "`{prefix}{name}` — {description}"
 
 # Estados e mensagens
 page_indicator: "Página {current} de {total}"
-timeout: "Este menu expirou. Use o comando novamente para abrir uma nova ajuda."
+timeout: "Este menu expirou. Use o comando novamente ou memorize tudo! 🥱✨"
