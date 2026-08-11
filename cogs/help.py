@@ -1,28 +1,27 @@
 import discord
+from discord import app_commands
 from discord.ext import commands
 
-# Fallback caso o YAML não exista ou esteja incompleto
+# Fallback mínimo caso o YAML não exista
 DEFAULT_MSGS = {
     "embed_title": "Central de Ajuda da Saka",
     "embed_description": "Todos os comandos que você pode usar neste servidor.",
     "embed_footer": "Página {current}/{total}",
     "category_slash": "Comandos Slash (/)",
-    "category_prefix": "Comandos de Prefixo ({prefix})",
     "no_commands": "Você não tem permissão para usar nenhum comando.",
     "slash_format": "`/{name}` — {description}",
-    "prefix_format": "`{prefix}{name}` — {description}",
-    "page_indicator": "Página {current} de {total}",
-    "timeout": "Este menu expirou. Use o comando novamente para abrir uma nova ajuda.",
+    "timeout": "Este menu expirou. Use /help novamente.",
 }
 
 
 class HelpView(discord.ui.View):
-    """View com botões de navegação e timeout configurável."""
+    """View com botões de navegação."""
 
-    def __init__(self, pages: list[discord.Embed], timeout: float = 120.0):
+    def __init__(self, pages: list[discord.Embed], timeout_text: str, timeout: float = 120.0):
         super().__init__(timeout=timeout)
         self.pages = pages
         self.current_page = 0
+        self.timeout_text = timeout_text
         self._update_buttons()
 
     def _update_buttons(self):
@@ -58,15 +57,12 @@ class HelpView(discord.ui.View):
         await self._update_message(interaction)
 
     async def on_timeout(self):
-        """Exibe a mensagem de timeout e desabilita os botões."""
         for item in self.children:
             item.disabled = True
         if self.message:
-            # Substitui o embed pela mensagem de timeout definida no YAML
-            timeout_text = getattr(self, "timeout_text", "Menu expirado.")
             embed = discord.Embed(
                 title="⏳ Ajuda",
-                description=timeout_text,
+                description=self.timeout_text,
                 color=discord.Color.orange(),
             )
             try:
@@ -76,48 +72,28 @@ class HelpView(discord.ui.View):
 
 
 class HelpCog(commands.Cog, name="Ajuda"):
-    """Comando de ajuda híbrido (!help e /help) com paginação dinâmica."""
+    """Comando /help com paginação automática – somente slash."""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    async def _get_prefix(self, ctx: commands.Context) -> str:
-        """Obtém o prefixo real do bot para o servidor atual."""
-        if ctx.interaction:
-            # No slash, usamos o get_prefix interno (que pode ser um callable)
-            if callable(self.bot.command_prefix):
-                # Se for callable, precisamos de uma mensagem simulada; ctx.message já existe para híbridos
-                prefixes = await self.bot.command_prefix(self.bot, ctx.message)
-                return prefixes[0] if isinstance(prefixes, list) else prefixes
-            return self.bot.command_prefix or "!"
-        else:
-            # No modo prefixo, ctx.prefix já é o correto
-            return ctx.prefix
-
-    async def _build_pages(self, ctx: commands.Context) -> list[discord.Embed]:
-        """Monta as páginas do menu de ajuda com base no YAML e nos comandos do bot."""
+    async def _build_pages(self, interaction: discord.Interaction) -> tuple[list[discord.Embed], str]:
+        """Constrói as páginas de ajuda com base nos comandos slash disponíveis."""
         data = self.bot.config.get_locale("moderation.help", DEFAULT_MSGS)
 
-        # Carrega todos os textos do locale
         embed_title = data["embed_title"]
         embed_description = data["embed_description"]
         embed_footer = data["embed_footer"]
         cat_slash_title = data["category_slash"]
-        cat_prefix_title = data["category_prefix"]
         no_commands = data["no_commands"]
         slash_fmt = data["slash_format"]
-        prefix_fmt = data["prefix_format"]
         timeout_text = data["timeout"]
 
-        # Prefixo real (usa await porque pode ser callable)
-        prefix = await self._get_prefix(ctx)
-        # Formata o título da categoria de prefixo
-        cat_prefix_title = cat_prefix_title.format(prefix=prefix)
-
-        # Coleta todos os comandos que o usuário pode executar
+        # Obtém um contexto "falso" para verificar permissões (usando o canal e autor da interação)
+        ctx = await self.bot.get_context(interaction)
         available_cmds = []
         for cmd in self.bot.commands:
-            if cmd.hidden:  # ignora comandos ocultos
+            if cmd.hidden:
                 continue
             try:
                 if await cmd.can_run(ctx):
@@ -125,7 +101,6 @@ class HelpCog(commands.Cog, name="Ajuda"):
             except commands.CommandError:
                 pass
 
-        # Se não há comandos disponíveis, retorna uma página única com a mensagem "no_commands"
         if not available_cmds:
             embed = discord.Embed(
                 title=embed_title,
@@ -135,86 +110,73 @@ class HelpCog(commands.Cog, name="Ajuda"):
             embed.set_footer(text=embed_footer.format(current=1, total=1))
             return [embed], timeout_text
 
-        # Gera as linhas formatadas para cada categoria
+        # Somente comandos que podem ser invocados via slash (híbridos ou app_commands)
         slash_lines = []
-        prefix_lines = []
-
         for cmd in available_cmds:
-            # Nome qualificado (ex: "grupo subcomando")
-            qualified = cmd.qualified_name
-            desc = cmd.short_doc or cmd.description or "Sem descrição."
-
-            # Comandos que aceitam slash: todos os híbridos (ou slash puros)
-            if hasattr(cmd, "to_slash") or getattr(cmd, "slash_command", False):
+            # Um comando é "slasheável" se for híbrido ou app_commands.Command
+            if hasattr(cmd, 'to_slash') or isinstance(cmd, app_commands.Command):
+                qualified = cmd.qualified_name
+                desc = cmd.short_doc or cmd.description or "Sem descrição."
                 slash_lines.append(slash_fmt.format(name=qualified, description=desc))
 
-            # Comandos de prefixo: qualquer comando (todos podem ser invocados por prefixo)
-            prefix_lines.append(
-                prefix_fmt.format(prefix=prefix, name=qualified, description=desc)
+        if not slash_lines:
+            embed = discord.Embed(
+                title=embed_title,
+                description=no_commands,
+                color=discord.Color.red(),
             )
+            embed.set_footer(text=embed_footer.format(current=1, total=1))
+            return [embed], timeout_text
 
-        # Função auxiliar para criar páginas a partir de uma lista de linhas
-        def make_category_pages(title: str, lines: list[str]) -> list[discord.Embed]:
-            pages = []
-            current_desc = ""
-            for line in lines:
-                # Se a linha sozinha estourar o limite, divida de forma bruta (caso extremo)
-                if len(line) > 4096:
-                    continue
-                if len(current_desc) + len(line) + 1 > 4096:
-                    embed = discord.Embed(
-                        title=title,
-                        description=current_desc.strip(),
-                        color=discord.Color.blurple(),
-                    )
-                    pages.append(embed)
-                    current_desc = line + "\n"
-                else:
-                    current_desc += line + "\n"
-            # Última página da categoria
-            if current_desc:
+        # Divide as linhas em páginas
+        pages = []
+        current_desc = ""
+        for line in slash_lines:
+            if len(line) > 4096:  # proteção extrema
+                continue
+            if len(current_desc) + len(line) + 1 > 4096:
                 embed = discord.Embed(
-                    title=title,
+                    title=cat_slash_title,
                     description=current_desc.strip(),
                     color=discord.Color.blurple(),
                 )
                 pages.append(embed)
-            return pages
+                current_desc = line + "\n"
+            else:
+                current_desc += line + "\n"
+        if current_desc:
+            embed = discord.Embed(
+                title=cat_slash_title,
+                description=current_desc.strip(),
+                color=discord.Color.blurple(),
+            )
+            pages.append(embed)
 
-        # Cria páginas para cada categoria (somente se houver conteúdo)
-        slash_pages = make_category_pages(cat_slash_title, slash_lines)
-        prefix_pages = make_category_pages(cat_prefix_title, prefix_lines)
-
-        # Página introdutória (opcional, mas útil)
+        # Página introdutória no início
         intro = discord.Embed(
             title=embed_title,
             description=embed_description,
             color=discord.Color.blurple(),
         )
+        all_pages = [intro] + pages
 
-        # Junta tudo: intro + páginas slash + páginas prefix
-        all_pages = [intro] + slash_pages + prefix_pages
-
-        # Adiciona rodapé com numeração em cada página
+        # Numeração no rodapé
         total = len(all_pages)
         for i, page in enumerate(all_pages):
             page.set_footer(text=embed_footer.format(current=i + 1, total=total))
 
         return all_pages, timeout_text
 
-    @commands.hybrid_command(name="help", description="Abre o menu de ajuda da Saka")
-    async def help_command(self, ctx: commands.Context):
-        """Comando híbrido (!help ou /help)."""
-        pages, timeout_text = await self._build_pages(ctx)
-        view = HelpView(pages, timeout=120.0)
-        view.timeout_text = timeout_text  # guarda para usar no on_timeout
+    @app_commands.command(name="help", description="Mostra o menu de ajuda com todos os comandos disponíveis.")
+    async def help_command(self, interaction: discord.Interaction):
+        """Comando slash /help."""
+        pages, timeout_text = await self._build_pages(interaction)
+        view = HelpView(pages, timeout_text, timeout=120.0)
 
-        # Envia de acordo com o tipo de invocação
-        if ctx.interaction:  # Slash → efêmero
-            await ctx.send(embed=pages[0], view=view, ephemeral=True)
-        else:  # Prefixo → mensagem normal com delete_after
-            message = await ctx.send(embed=pages[0], view=view, delete_after=120.0)
-            view.message = message  # permite edição no timeout
+        # Envia efêmero
+        await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)
+        # Guarda a mensagem original para editar no timeout (opcional)
+        view.message = await interaction.original_response()
 
 
 async def setup(bot: commands.Bot):
