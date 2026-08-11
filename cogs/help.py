@@ -277,7 +277,7 @@ class HelpCog(commands.Cog):
 
     def _get_msgs(self) -> dict:
         # Caminho ajustado para sua estrutura: config/locales/pt_br/help.yml
-        return self.bot.config.get_locale("help", DEFAULT_MSGS)
+        return self.bot.config.get_locale("moderation.help", DEFAULT_MSGS)
 
     @help_slash.error
     async def help_slash_error(
