@@ -19,7 +19,3 @@ prefix_format: "`{prefix}{name}` — {description}"
 # Estados e mensagens
 page_indicator: "Página {current} de {total}"
 timeout: "Este menu expirou. Use o comando novamente para abrir uma nova ajuda."
-
-# Erros
-error_generic: "Ocorreu um erro ao tentar exibir o manual. 😵‍💫"
-no_dm: "Este comando só funciona dentro de servidores, seu plebeu! 😖"
