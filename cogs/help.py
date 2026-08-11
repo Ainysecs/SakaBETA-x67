@@ -119,44 +119,71 @@ class HelpCog(commands.Cog, name="Ajuda"):
 
         return filtered
 
-    async def _build_pages(self, interaction: discord.Interaction) -> tuple[list[discord.Embed], str]:
-        """Constrói as páginas a partir dos comandos slash disponíveis."""
-        msgs = self._get_msgs()
-
-        # Obtém os comandos registrados
-        if interaction.guild:
-            cmds = await self.bot.tree.fetch_commands(guild=interaction.guild)
-        else:
-            cmds = await self.bot.tree.fetch_commands()
-
-        # Filtra por permissão
-        cmds = await self._filter_commands(interaction, cmds)
-
-        # Filtra apenas comandos do tipo chat_input (slash)
-        cmds = [cmd for cmd in cmds if cmd.type == discord.AppCommandType.chat_input]
-
-        if not cmds:
-            embed = discord.Embed(
-                title=msgs["embed_title"],
-                description=msgs["no_commands"],
-                color=discord.Color.red(),
-            )
-            embed.set_footer(text=msgs["embed_footer"].format(current=1, total=1))
-            return [embed], msgs["timeout"]
-
-        # Formata os comandos
-        lines = []
-        for cmd in cmds:
-            name = cmd.name
-            desc = cmd.description or "Sem descrição."
-            lines.append(msgs["slash_format"].format(name=name, description=desc))
-
-        # Paginação
-        pages = []
+async def _build_pages(self, interaction: discord.Interaction) -> tuple[list[discord.Embed], str]:
+    """Constrói as páginas a partir dos comandos disponíveis."""
+    msgs = self._get_msgs()
+    
+    # Obtém comandos slash
+    if interaction.guild:
+        slash_cmds = await self.bot.tree.fetch_commands(guild=interaction.guild)
+    else:
+        slash_cmds = await self.bot.tree.fetch_commands()
+    
+    # Filtra por permissão e tipo
+    slash_cmds = await self._filter_commands(interaction, slash_cmds)
+    slash_cmds = [cmd for cmd in slash_cmds if cmd.type == discord.AppCommandType.chat_input]
+    
+    # Obtém comandos de prefixo (se existirem)
+    prefix_cmds = []
+    if hasattr(self.bot, 'prefix_commands'):
+        prefix = self.bot.command_prefix if hasattr(self.bot, 'command_prefix') else 's!'
+        prefix_cmds = [
+            cmd for cmd in self.bot.prefix_commands 
+            if not cmd.hidden
+        ]
+    
+    # Se não há comandos
+    if not slash_cmds and not prefix_cmds:
+        embed = discord.Embed(
+            title=msgs["embed_title"],
+            description=msgs["no_commands"],
+            color=discord.Color.red(),
+        )
+        embed.set_footer(text=msgs["embed_footer"].format(current=1, total=1))
+        return [embed], msgs["timeout"]
+    
+    # Formata comandos slash
+    slash_lines = []
+    for cmd in slash_cmds:
+        name = cmd.name
+        desc = cmd.description or "Sem descrição."
+        slash_lines.append(msgs["slash_format"].format(name=name, description=desc))
+    
+    # Formata comandos de prefixo
+    prefix_lines = []
+    prefix = getattr(self.bot, 'command_prefix', 's!')
+    for cmd in prefix_cmds:
+        name = cmd.name
+        desc = cmd.description or "Sem descrição."
+        prefix_lines.append(
+            msgs["prefix_format"].format(prefix=prefix, name=name, description=desc)
+        )
+    
+    # Paginação
+    pages = []
+    
+    # Página introdutória
+    intro = discord.Embed(
+        title=msgs["embed_title"],
+        description=msgs["embed_description"],
+        color=discord.Color.blurple(),
+    )
+    pages.append(intro)
+    
+    # Páginas de comandos slash
+    if slash_lines:
         current_desc = ""
-        for line in lines:
-            if len(line) > 4096:
-                continue
+        for line in slash_lines:
             if len(current_desc) + len(line) + 1 > 4096:
                 embed = discord.Embed(
                     title=msgs["category_slash"],
@@ -167,7 +194,7 @@ class HelpCog(commands.Cog, name="Ajuda"):
                 current_desc = line + "\n"
             else:
                 current_desc += line + "\n"
-
+        
         if current_desc:
             embed = discord.Embed(
                 title=msgs["category_slash"],
@@ -175,21 +202,36 @@ class HelpCog(commands.Cog, name="Ajuda"):
                 color=discord.Color.blurple(),
             )
             pages.append(embed)
-
-        # Página introdutória
-        intro = discord.Embed(
-            title=msgs["embed_title"],
-            description=msgs["embed_description"],
-            color=discord.Color.blurple(),
-        )
-        all_pages = [intro] + pages
-
-        # Numeração
-        total = len(all_pages)
-        for i, page in enumerate(all_pages):
-            page.set_footer(text=msgs["embed_footer"].format(current=i + 1, total=total))
-
-        return all_pages, msgs["timeout"]
+    
+    # Páginas de comandos de prefixo
+    if prefix_lines:
+        current_desc = ""
+        for line in prefix_lines:
+            if len(current_desc) + len(line) + 1 > 4096:
+                embed = discord.Embed(
+                    title=msgs["category_prefix"].format(prefix=prefix),
+                    description=current_desc.strip(),
+                    color=discord.Color.blurple(),
+                )
+                pages.append(embed)
+                current_desc = line + "\n"
+            else:
+                current_desc += line + "\n"
+        
+        if current_desc:
+            embed = discord.Embed(
+                title=msgs["category_prefix"].format(prefix=prefix),
+                description=current_desc.strip(),
+                color=discord.Color.blurple(),
+            )
+            pages.append(embed)
+    
+    # Numeração usando page_indicator do YAML
+    total = len(pages)
+    for i, page in enumerate(pages):
+        page.set_footer(text=msgs["page_indicator"].format(current=i + 1, total=total))
+    
+    return pages, msgs["timeout"]
 
     @app_commands.command(name="help", description="Mostra o menu de ajuda com todos os comandos disponíveis.")
     async def help_command(self, interaction: discord.Interaction):
