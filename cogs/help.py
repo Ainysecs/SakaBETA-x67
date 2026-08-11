@@ -1,224 +1,262 @@
 import logging
-import traceback
+from typing import Optional
 
 import discord
 from discord import app_commands
 from discord.ext import commands
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger('saka.cogs.help')
 
-class HelpDropdown(discord.ui.Select):
-    """Menu suspenso interativo para seleção de categorias de ajuda."""
-    
-    def __init__(self, config_help: dict, bot_user: discord.ClientUser):
-        self.config_help = config_help
-        self.categorias = config_help.get("categorias", {})
-        self.bot_user = bot_user
-
-        options = []
-        for key, dados in self.categorias.items():
-            nome_bruto = dados.get("nome", key)
-            
-            # Extração segura de emoji (prioriza o campo 'emoji' na configuração)
-            emoji = dados.get("emoji")
-            label = nome_bruto
-            
-            # Fallback seguro: se não tiver o campo 'emoji', mas tiver um ícone no texto
-            if not emoji and " " in nome_bruto:
-                primeira_parte = nome_bruto.split()[0]
-                # Verifica se a primeira parte não é texto alfanumérico comum
-                if not primeira_parte.isalnum():  
-                    emoji = primeira_parte
-                    label = nome_bruto.replace(emoji, "").strip()
-            
-            # Proteção contra limites do Discord (máximo 100 caracteres)
-            label = label[:100]
-
-            options.append(discord.SelectOption(
-                label=label, 
-                value=key,
-                emoji=emoji, 
-                description=dados.get("descricao", f"Ver comandos de {label}")[:100]
-            ))
-
-        super().__init__(
-            placeholder=self.config_help.get("messages", {}).get("placeholder", "Selecione uma categoria de comandos..."),
-            min_values=1,
-            max_values=1,
-            options=options[:25]
-        )
-
-    async def callback(self, interaction: discord.Interaction):
-        categoria_key = self.values[0]
-        dados_cat = self.categorias.get(categoria_key, {})
-        msgs = self.config_help.get("messages", {})
-
-        embed = discord.Embed(
-            title=dados_cat.get("nome", "Categoria Desconhecida"),
-            description=f"{dados_cat.get('descricao', '')}\n\n{msgs.get('hybrid_note', '')}",
-            color=discord.Color.blurple()
-        )
-
-        comandos_lista = dados_cat.get("comandos", [])
-        if comandos_lista:
-            linhas = [f"**{item.get('cmd', '?')}** - {item.get('desc', 'Sem descrição')}" for item in comandos_lista]
-            embed.add_field(name="Comandos Disponíveis", value="\n".join(linhas), inline=False)
-        else:
-            embed.add_field(name="Comandos Disponíveis", value="Nenhum comando encontrado aqui.", inline=False)
-
-        icone_bot = self.bot_user.display_avatar.url if self.bot_user.display_avatar else None
-        embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"), icon_url=icone_bot)
-
-        await interaction.response.edit_message(embed=embed)
-
-
-class HelpView(discord.ui.View):
-    """View que gerencia o tempo de vida do Dropdown do comando /help."""
-    
-    def __init__(self, config_help: dict, bot_user: discord.ClientUser):
-        super().__init__(timeout=120)
-        self.dropdown = HelpDropdown(config_help, bot_user)
-        self.add_item(self.dropdown)
-        self.message: discord.Message | None = None
-
-    async def on_timeout(self):
-        """Desativa o dropdown visualmente quando o tempo expira."""
-        self.dropdown.disabled = True
-        if self.message:
-            try:
-                await self.message.edit(view=self)
-            except discord.HTTPException:
-                pass
-
-    async def on_error(self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item):
-        logger.error(f"Erro no Dropdown de Ajuda: {error}\n{traceback.format_exc()}")
-        if not interaction.response.is_done():
-            await interaction.response.send_message("❌ Ocorreu um erro interno ao carregar esta categoria.", ephemeral=True)
+# =====================================================================
+#   MENSAGENS PADRÃO (GENÉRICAS E FUNCIONAIS)
+#   A personalidade da Saka vai nos arquivos YAML em config/locales/
+# =====================================================================
+DEFAULT_MSGS = {
+    "embed_title": "Central de Ajuda",
+    "embed_description": "Aqui estão os comandos disponíveis.",
+    "embed_footer": "Use /comando ou o prefixo do servidor.",
+    "field_prefix_name": "Comandos de Prefixo (!)",
+    "field_prefix_value": "Nenhum comando disponível.",
+    "field_slash_name": "Comandos Slash (/)",
+    "field_slash_value": "Nenhum comando disponível.",
+    "command_format": "`{prefix}{name}` — {description}",
+    "slash_format": "`/{name}` — {description}",
+    "dm_title": "Ajuda na sua DM",
+    "dm_description": "A ajuda foi enviada na sua DM.",
+    "dm_error": "Não foi possível enviar a DM. Verifique suas configurações de privacidade.",
+    "error_generic": "Erro ao exibir a ajuda.",
+    "no_dm": "Este comando não pode ser usado em DMs.",
+}
+# =====================================================================
 
 
 class HelpCog(commands.Cog):
-    """Módulo unificado de Ajuda da Saka."""
-    
-    def __init__(self, bot: commands.Bot):
+    """Sistema de ajuda híbrido (prefixo + slash)."""
+
+    def __init__(self, bot: commands.Bot) -> None:
         self.bot = bot
-        # Remoção segura do comando help nativo
-        if self.bot.get_command("help"):
-            self.bot.remove_command("help")
 
-    def _get_help_config(self) -> dict:
-        """Busca dinamicamente a configuração de ajuda com base no idioma atual."""
-        if not hasattr(self.bot, 'config'):
-            return {}
-        
-        # Pega o idioma global do CoreGear (padrão pt_br)
-        idioma = self.bot.config.get("saka.idioma_base", "pt_br")
-        # Normaliza caso você cadastre "pt-BR" em algum lugar, garantindo a chave "pt_br"
-        idioma_normalizado = idioma.replace("-", "_").lower()
-        
-        # Faz a busca dinâmica (ex: locales.pt_br.help)
-        return self.bot.config.get(f"locales.{idioma_normalizado}.help", {})
+    # =====================================================================
+    #   SLASH COMMAND: /help
+    # =====================================================================
+    @app_commands.command(name="help", description="Exibe a ajuda dos comandos.")
+    @app_commands.guild_only()
+    @app_commands.describe(command="Nome do comando para obter ajuda específica (opcional).")
+    async def help_slash(
+        self,
+        interaction: discord.Interaction,
+        command: Optional[str] = None,
+    ) -> None:
+        """Comando /help — envia ajuda na DM ou no canal."""
+        await interaction.response.defer(ephemeral=True)
 
-    def _gerar_embed_categoria(self, config_help: dict, categoria_key: str) -> discord.Embed:
-        """Gera o embed direto para uma categoria específica."""
-        dados_cat = config_help.get("categorias", {}).get(categoria_key, {})
-        msgs = config_help.get("messages", {})
+        msgs = self._get_msgs()
 
-        embed = discord.Embed(
-            title=dados_cat.get("nome", "Categoria"),
-            description=f"{dados_cat.get('descricao', '')}\n\n{msgs.get('hybrid_note', '')}",
-            color=discord.Color.blurple()
-        )
+        embed = self._build_help_embed(interaction, msgs, command)
 
-        comandos_lista = dados_cat.get("comandos", [])
-        if comandos_lista:
-            linhas = [f"**{item.get('cmd', '?')}** - {item.get('desc', 'Sem descrição')}" for item in comandos_lista]
-            embed.add_field(name="Comandos Disponíveis", value="\n".join(linhas), inline=False)
-
-        icone_bot = self.bot.user.display_avatar.url if self.bot.user.display_avatar else None
-        embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"), icon_url=icone_bot)
-        return embed
-
-    # ==========================================
-    # AUTOCOMPLETE DINÂMICO
-    # ==========================================
-    async def categoria_autocomplete(self, interaction: discord.Interaction, current: str) -> list[app_commands.Choice[str]]:
-        config_help = self._get_help_config()
-        categorias = config_help.get("categorias", {})
-
-        choices = []
-        for key, dados in categorias.items():
-            nome = dados.get("nome", key)
-            if current.lower() in nome.lower() or current.lower() in key.lower():
-                
-                # Limpeza elegante para o Autocomplete não ficar poluído com emojis se não houver espaço
-                label_limpo = nome
-                if not dados.get("emoji") and " " in nome and not nome.split()[0].isalnum():
-                    label_limpo = nome.replace(nome.split()[0], "").strip()
-                
-                choices.append(app_commands.Choice(name=label_limpo[:100], value=key))
-
-        return choices[:25]
-
-    # ==========================================
-    # COMANDO HÍBRIDO PRINCIPAL
-    # ==========================================
-    @commands.hybrid_command(name="help", description="Mostra o painel interativo de comandos da Saka.", aliases=["ajuda"])
-    @app_commands.describe(categoria="Deseja ir direto para uma categoria específica?")
-    @app_commands.autocomplete(categoria=categoria_autocomplete)
-    async def help_command(self, ctx: commands.Context, categoria: str | None = None):
-        
-        config_help = self._get_help_config()
-        if not config_help:
-            await ctx.send("❌ As configurações de ajuda não foram encontradas no sistema.", ephemeral=True)
+        try:
+            await interaction.user.send(embed=embed)
+            await interaction.followup.send(msgs["dm_description"], ephemeral=True)
+        except discord.Forbidden:
+            await interaction.followup.send(msgs["dm_error"], ephemeral=True)
             return
 
-        msgs = config_help.get("messages", {})
+        logger.info(f"Ajuda enviada para {interaction.user.name} via /help")
 
-        # Fluxo 1: Usuário pediu uma categoria específica direto via Autocomplete
-        if categoria:
-            categoria_key = categoria.lower()
-            if categoria_key in config_help.get("categorias", {}):
-                embed = self._gerar_embed_categoria(config_help, categoria_key)
+    # =====================================================================
+    #   PREFIX COMMAND: !help
+    # =====================================================================
+    @commands.command(name="help", aliases=["ajuda", "comandos"])
+    @commands.guild_only()
+    async def help_prefix(
+        self,
+        ctx: commands.Context,
+        *,
+        command: Optional[str] = None,
+    ) -> None:
+        """Comando !help — envia ajuda na DM de quem chamou."""
+        msgs = self._get_msgs()
 
-                if ctx.interaction:
-                    await ctx.send(embed=embed, ephemeral=True)
-                else:
-                    msg = await ctx.send(embed=embed, delete_after=120)
-                    try: 
-                        await ctx.message.delete()
-                    except discord.Forbidden: 
-                        pass
-                return
-            else:
-                erro_msg = msgs.get("invalid_category", "❌ Categoria '{cat}' inválida.").replace("{cat}", categoria)
-                await ctx.send(erro_msg, ephemeral=True, delete_after=10)
-                return
+        embed = self._build_help_embed(ctx, msgs, command)
 
-        # Fluxo 2: Menu interativo padrão
-        embed_inicial = discord.Embed(
-            title=msgs.get("main_title", "Central de Ajuda"),
-            description=msgs.get("main_description", "Selecione uma categoria abaixo."),
-            color=discord.Color.blurple()
+        try:
+            await ctx.author.send(embed=embed)
+            if not isinstance(ctx.channel, discord.DMChannel):
+                await ctx.send(msgs["dm_description"], delete_after=10)
+        except discord.Forbidden:
+            await ctx.send(msgs["dm_error"], delete_after=10)
+            return
+
+        logger.info(f"Ajuda enviada para {ctx.author.name} via !help")
+
+    # =====================================================================
+    #   LÓGICA CENTRAL DO EMBED (compartilhada entre prefixo e slash)
+    # =====================================================================
+    def _build_help_embed(
+        self,
+        source: discord.Interaction | commands.Context,
+        msgs: dict,
+        command: Optional[str] = None,
+    ) -> discord.Embed:
+        """Constrói o embed de ajuda com todos os comandos disponíveis."""
+
+        embed = discord.Embed(
+            title=msgs["embed_title"],
+            description=msgs["embed_description"],
+            color=discord.Color.blue(),
         )
-        icone_bot = self.bot.user.display_avatar.url if self.bot.user.display_avatar else None
-        if icone_bot:
-            embed_inicial.set_thumbnail(url=icone_bot)
+        embed.set_footer(text=msgs["embed_footer"])
 
-        view = HelpView(config_help, self.bot.user)
+        # Se um comando específico foi solicitado, mostre detalhes dele
+        if command:
+            self._add_command_detail(embed, source, command)
+            return embed
 
-        if ctx.interaction:
-            await ctx.send(embed=embed_inicial, view=view, ephemeral=True)
-            try:
-                view.message = await ctx.interaction.original_response()
-            except discord.HTTPException:
-                pass 
+        # Caso contrário, liste todos os comandos (prefixo + slash)
+        self._add_prefix_commands(embed, source, msgs)
+        self._add_slash_commands(embed, msgs)
+
+        return embed
+
+    def _add_prefix_commands(
+        self,
+        embed: discord.Embed,
+        source: discord.Interaction | commands.Context,
+        msgs: dict,
+    ) -> None:
+        """Adiciona ao embed a lista de comandos de prefixo (!)."""
+
+        # Obtém o prefixo atual (pode variar por servidor)
+        prefix = self._resolve_prefix(source)
+
+        prefix_cmds = [
+            cmd for cmd in self.bot.commands
+            if not cmd.hidden and cmd.name != "help"
+        ]
+
+        if not prefix_cmds:
+            embed.add_field(
+                name=msgs["field_prefix_name"],
+                value=msgs["field_prefix_value"],
+                inline=False,
+            )
+            return
+
+        lines = []
+        for cmd in sorted(prefix_cmds, key=lambda c: c.name):
+            desc = cmd.short_doc or cmd.help or "Sem descrição."
+            lines.append(
+                msgs["command_format"].format(
+                    prefix=prefix, name=cmd.name, description=desc
+                )
+            )
+
+        embed.add_field(
+            name=msgs["field_prefix_name"],
+            value="\n".join(lines),
+            inline=False,
+        )
+
+    def _add_slash_commands(self, embed: discord.Embed, msgs: dict) -> None:
+        """Adiciona ao embed a lista de comandos slash (/)."""
+
+        slash_cmds = [
+            cmd for cmd in self.bot.tree.get_commands()
+            if not cmd.name.startswith("_")
+        ]
+
+        if not slash_cmds:
+            embed.add_field(
+                name=msgs["field_slash_name"],
+                value=msgs["field_slash_value"],
+                inline=False,
+            )
+            return
+
+        lines = []
+        for cmd in sorted(slash_cmds, key=lambda c: c.name):
+            desc = cmd.description or "Sem descrição."
+            lines.append(
+                msgs["slash_format"].format(name=cmd.name, description=desc)
+            )
+
+        embed.add_field(
+            name=msgs["field_slash_name"],
+            value="\n".join(lines),
+            inline=False,
+        )
+
+    def _add_command_detail(
+        self,
+        embed: discord.Embed,
+        source: discord.Interaction | commands.Context,
+        command_name: str,
+    ) -> None:
+        """Adiciona detalhes de um comando específico (futuro)."""
+        # Por enquanto, apenas altera o título
+        embed.title = f"Ajuda: {command_name}"
+        embed.description = "Detalhes do comando em breve."
+
+    # =====================================================================
+    #   UTILITÁRIOS
+    # =====================================================================
+    def _resolve_prefix(self, source: discord.Interaction | commands.Context) -> str:
+        """Resolve o prefixo do servidor, ou fallback '!'."""
+        if isinstance(source, commands.Context):
+            if source.guild:
+                guild_id = source.guild.id
+                prefixo = self.bot.config.get(f"prefixos.{guild_id}", None)
+                if prefixo:
+                    return prefixo
+        return "!"
+
+    def _get_msgs(self) -> dict:
+        """Retorna as mensagens localizadas via BotConfig."""
+        return self.bot.config.get_locale("help", DEFAULT_MSGS)
+
+    # =====================================================================
+    #   TRATAMENTO DE ERROS (SLASH)
+    # =====================================================================
+    @help_slash.error
+    async def help_slash_error(
+        self,
+        interaction: discord.Interaction,
+        error: app_commands.AppCommandError,
+    ) -> None:
+        """Tratamento de erros do /help."""
+        msgs = self._get_msgs()
+
+        if isinstance(error, app_commands.NoPrivateMessage):
+            msg = msgs["no_dm"]
         else:
-            msg = await ctx.send(embed=embed_inicial, view=view, delete_after=120)
-            view.message = msg
-            try:
-                await ctx.message.delete()
-            except discord.Forbidden:
-                pass
+            logger.error(f"Erro no /help: {error}", exc_info=True)
+            msg = msgs["error_generic"]
 
-async def setup(bot: commands.Bot):
+        if interaction.response.is_done():
+            await interaction.followup.send(msg, ephemeral=True)
+        else:
+            await interaction.response.send_message(msg, ephemeral=True)
+
+    # =====================================================================
+    #   TRATAMENTO DE ERROS (PREFIXO)
+    # =====================================================================
+    @help_prefix.error
+    async def help_prefix_error(
+        self,
+        ctx: commands.Context,
+        error: commands.CommandError,
+    ) -> None:
+        """Tratamento de erros do !help."""
+        msgs = self._get_msgs()
+
+        if isinstance(error, commands.NoPrivateMessage):
+            msg = msgs["no_dm"]
+        else:
+            logger.error(f"Erro no !help: {error}", exc_info=True)
+            msg = msgs["error_generic"]
+
+        await ctx.send(msg, delete_after=15)
+
+
+async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(HelpCog(bot))
