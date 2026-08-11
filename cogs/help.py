@@ -6,16 +6,15 @@ from discord.ext import commands
 logger = logging.getLogger('saka.cogs.help')
 
 DEFAULT_MSGS = {
-    "embed_title": "Central de Ajuda da mana Saka!",
-    "embed_description": "Todos os comandos que você pode usar neste servidor. Não se acostume — sou diva, não manual de instruções. 😵‍💫",
+    "embed_title": "Central de Ajuda",
+    "embed_description": "Lista de comandos disponíveis neste servidor.",
     "embed_footer": "Página {current}/{total}",
     "category_slash": "Comandos Slash (/)",
-    "no_commands": "Você não tem permissão para usar comando nenhum. Peça com \"carinho\" para o admin! 🙄💢",
+    "no_commands": "Nenhum comando disponível para você.",
     "slash_format": "`/{name}` — {description}",
-    "timeout": "Este menu expirou. Use o comando novamente para abrir uma nova ajuda.",
+    "timeout": "Menu expirado. Use /help novamente.",
     "error_generic": "Ocorreu um erro ao exibir a ajuda.",
 }
-
 
 class HelpView(discord.ui.View):
     """View com botões de navegação e timeout."""
