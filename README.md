@@ -51,14 +51,14 @@ docker compose up -d --build
 ```
 > O keep‑alive é ativado automaticamente em ambientes de produção.
 
-### 🔨 Alternativa: Execução local (desenvolvimento)
-#### Linux/macOS
+## 🔨 Alternativa: Execução local (desenvolvimento)
+### Linux/macOS
 ```bash
 python -m venv venv
 source venv/bin/activate
 ```
 
-#### Windows
+### Windows
 ```bash
 python -m venv venv
 venv\Scripts\activate
