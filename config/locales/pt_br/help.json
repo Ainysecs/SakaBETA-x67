@@ -10,36 +10,110 @@
   "categorias": {
     "admin": {
       "nome": "⚙️ Administração",
-      "descricao": "Ferramentas de controle do núcleo. Apenas meu criador pode acessar.",
+      "descricao": "Ferramentas de controle do núcleo. Apenas o MEU criador pode acessar.",
       "comandos": [
-        { "cmd": "/sync", "desc": "Sincroniza ou limpa a árvore de comandos na API do Discord." },
-        { "cmd": "/reload", "desc": "Recarrega meus módulos (cogs) instantaneamente." },
-        { "cmd": "/cogs", "desc": "Painel de monitoramento e gestão dos módulos ativos." },
-        { "cmd": "/stats", "desc": "Exibe meus sinais vitais, ping e status das APIs." }
+        {
+          "cmd": "/sync",
+          "emoji": "🔄",
+          "desc": "Sincroniza ou limpa a árvore de comandos na API do Discord."
+        },
+        {
+          "cmd": "/reload",
+          "emoji": "♻️",
+          "desc": "Recarrega meus módulos (cogs) instantaneamente."
+        },
+        {
+          "cmd": "/cogs",
+          "emoji": "🧩",
+          "desc": "Painel de monitoramento e gestão dos módulos ativos."
+        },
+        {
+          "cmd": "/stats",
+          "emoji": "📊",
+          "desc": "Exibe meus sinais vitais."
+        }
       ]
     },
     "moderação": {
       "nome": "🛡️ Moderação",
       "descricao": "Comandos para manter o servidor limpo e organizado.",
       "comandos": [
-        { "cmd": "/clear", "desc": "Limpa mensagens no chat atual." },
-        { "cmd": "/member", "desc": "Gerencia membros na planilha. Subcomandos: list, add, remove, edit." }
+        {
+          "cmd": "/clear",
+          "emoji": "🧹",
+          "desc": "Limpa a bagunça no chat de forma rápida."
+        },
+        {
+          "cmd": "/member",
+          "emoji": "👥",
+          "desc": "Gerencia membros na planilha do servidor.",
+          "subcomandos": [
+            {
+              "cmd": "/member list",
+              "emoji": "📋",
+              "desc": "Lista todos os membros cadastrados."
+            },
+            {
+              "cmd": "/member add",
+              "emoji": "➕",
+              "desc": "Adiciona um novo membro à planilha."
+            },
+            {
+              "cmd": "/member remove",
+              "emoji": "➖",
+              "desc": "Remove um membro da planilha."
+            },
+            {
+              "cmd": "/member edit",
+              "emoji": "✏️",
+              "desc": "Edita informações de um membro existente."
+            }
+          ]
+        }
       ]
     },
     "utilidades": {
       "nome": "🧩 Extras & Utilidades",
       "descricao": "Sistemas auxiliares, murais e painéis de suporte.",
       "comandos": [
-        { "cmd": "/help", "desc": "Abre este painel interativo de ajuda." },
-        { "cmd": "/support", "desc": "Inicia o painel de atendimento (SAC)." },
-        { "cmd": "/gcmd", "desc": "Gera o mural persistente de comandos gerais." }
+        {
+          "cmd": "/help",
+          "emoji": "❓",
+          "desc": "Abre este painel interativo de ajuda."
+        },
+        {
+          "cmd": "/support",
+          "emoji": "🎫",
+          "desc": "Inicia o painel de atendimento (SAC)."
+        },
+        {
+          "cmd": "/gcmd",
+          "emoji": "📌",
+          "desc": "Gera o mural de comandos gerais."
+        }
       ]
     },
     "publico": {
       "nome": "🌐 Área Pública",
       "descricao": "Recursos interativos e bate-papo inteligente.",
       "comandos": [
-        { "cmd": "/ai", "desc": "Converse comigo! Uso inteligência para responder suas perguntas." }
+        {
+          "cmd": "/ai",
+          "emoji": "🤖",
+          "desc": "Converse comigo! (!ai mescla Imagem e Texto)",
+          "subcomandos": [
+            {
+              "cmd": "/ai ask",
+              "emoji": "💬",
+              "desc": "Bate-papo por texto."
+            },
+            {
+              "cmd": "/ai img",
+              "emoji": "🖼️",
+              "desc": "Eu farei um comentário sobre a imagem em anexo."
+            }
+          ]
+        }
       ]
     }
   }
