@@ -3,6 +3,7 @@
 [![Python](https://img.shields.io/badge/Python-3.14%2B-blue?logo=python)](https://python.org)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](https://docker.com)
 [![Status](https://img.shields.io/badge/deploy-Render-46E3B7?logo=render)](https://render.com)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE).
 
 A **Saka** é um bot para Discord focado em automação, gestão de servidores e ferramentas úteis para a comunidade. Todos os comandos são via **Slash Commands** (`/`).
 
