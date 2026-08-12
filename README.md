@@ -60,13 +60,13 @@ pip install -r requirements.txt
 python saka.py
 ```
 
-# ⚠️ uvloop não possui suporte nativo no Windows – será ignorado automaticamente.
+⚠️ uvloop não possui suporte nativo no Windows – será ignorado automaticamente.
 
-# 📦 Histórico de Versões
+## 📦 Histórico de Versões
 As mudanças de cada versão estão documentadas nas Releases do GitHub.
 
-# ❓ Resolução de Problemas
-Consulte o Guia de Solução de Problemas para ajuda com integrações, variáveis de ambiente e deploy.
+## ❓ Resolução de Problemas
+Consulte o [Guia de Solução de Problemas](TROUBLESHOOTING.md) para ajuda com integrações, variáveis de ambiente, deploy. etc.
 
-# 🤝 Contribuições
+## 🤝 Contribuições
 Sinta‑se à vontade para abrir Issues ou enviar Pull Requests. Toda ajuda é bem‑vinda!
