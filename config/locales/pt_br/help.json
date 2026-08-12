@@ -1,0 +1,46 @@
+{
+  "messages": {
+    "main_title": "Central de Ajuda da Saka",
+    "main_description": "Hmph... Não sei por que você precisa de um manual, mas tudo bem. Selecione uma categoria abaixo para ver o que posso fazer.",
+    "dropdown_placeholder": "Escolha uma categoria...",
+    "no_commands": "Nenhum comando disponível nesta categoria.",
+    "footer": "Saka OS · Sistema de Ajuda",
+    "invalid_category": "❌ Categoria '{cat}' não encontrada. Use o menu para ver as opções."
+  },
+  "categorias": {
+    "admin": {
+      "nome": "⚙️ Administração",
+      "descricao": "Ferramentas de controle do núcleo. Apenas meu criador pode acessar.",
+      "comandos": [
+        { "cmd": "/sync", "desc": "Sincroniza ou limpa a árvore de comandos na API do Discord." },
+        { "cmd": "/reload", "desc": "Recarrega meus módulos (cogs) instantaneamente." },
+        { "cmd": "/cogs", "desc": "Painel de monitoramento e gestão dos módulos ativos." },
+        { "cmd": "/stats", "desc": "Exibe meus sinais vitais, ping e status das APIs." }
+      ]
+    },
+    "moderação": {
+      "nome": "🛡️ Moderação",
+      "descricao": "Comandos para manter o servidor limpo e organizado.",
+      "comandos": [
+        { "cmd": "/clear", "desc": "Limpa mensagens no chat atual." },
+        { "cmd": "/member", "desc": "Gerencia membros na planilha. Subcomandos: list, add, remove, edit." }
+      ]
+    },
+    "utilidades": {
+      "nome": "🧩 Extras & Utilidades",
+      "descricao": "Sistemas auxiliares, murais e painéis de suporte.",
+      "comandos": [
+        { "cmd": "/help", "desc": "Abre este painel interativo de ajuda." },
+        { "cmd": "/support", "desc": "Inicia o painel de atendimento (SAC)." },
+        { "cmd": "/gcmd", "desc": "Gera o mural persistente de comandos gerais." }
+      ]
+    },
+    "publico": {
+      "nome": "🌐 Área Pública",
+      "descricao": "Recursos interativos e bate-papo inteligente.",
+      "comandos": [
+        { "cmd": "/ai", "desc": "Converse comigo! Uso inteligência para responder suas perguntas." }
+      ]
+    }
+  }
+}
