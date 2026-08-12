@@ -39,28 +39,37 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 git clone https://github.com/Ainysecs/SakaBOT.git
 cd SakaBOT
 ```
-2. Configure as variáveis de ambiente
-´´´bash
+### 2. Configure as variáveis de ambiente
+```bash
 cp config/.env.example .env
-# Edite .env com suas credenciais
+```
+> Edite .env com suas credenciais
 
-3. Execute com Docker (recomendado)
+### 3. Execute com Docker (recomendado)
 ```bash
 docker compose up -d --build
 ```
-
-O keep‑alive é ativado automaticamente em ambientes de produção.
+> O keep‑alive é ativado automaticamente em ambientes de produção.
 
 Alternativa: Execução local (desenvolvimento)
 ```bash
 python -m venv venv
-source venv/bin/activate   # Linux/macOS
-venv\Scripts\activate      # Windows
+source venv/bin/activate
+```
+> para Linux/macOS
+
+```bash
+python -m venv venv
+venv\Scripts\activate
+```
+> para Windows
+
+Execução do Bot
+```bash
 pip install -r requirements.txt
 python saka.py
 ```
-
-⚠️ uvloop não possui suporte nativo no Windows – será ignorado automaticamente.
+> ⚠️ uvloop não possui suporte nativo no Windows – será ignorado automaticamente.
 
 ## 📦 Histórico de Versões
 As mudanças de cada versão estão documentadas nas Releases do GitHub.
