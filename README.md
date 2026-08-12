@@ -52,22 +52,24 @@ docker compose up -d --build
 > O keep‑alive é ativado automaticamente em ambientes de produção.
 
 ### Alternativa: Execução local (desenvolvimento)
-```Linux/macOS
+#### Linux/macOS
+```bash
 python -m venv venv
 source venv/bin/activate
 ```
 
-```Windows
+#### Windows
+```bash
 python -m venv venv
 venv\Scripts\activate
 ```
 
-Execução do Bot
+### Execução do Bot
 ```bash
 pip install -r requirements.txt
 python saka.py
 ```
-⚠️ uvloop não possui suporte nativo no Windows – será ignorado automaticamente.
+> ⚠️ uvloop não possui suporte nativo no Windows – será ignorado automaticamente.
 
 ## 📦 Histórico de Versões
 As mudanças de cada versão estão documentadas nas Releases do GitHub.
