@@ -69,7 +69,7 @@ venv\Scripts\activate
 ### Execução do Bot
 ```bash
 pip install -r requirements.txt
-python saka.py
+python3 saka.py
 ```
 > ⚠️ uvloop não possui suporte nativo no Windows – será ignorado automaticamente.
 
