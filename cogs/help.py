@@ -1,275 +1,182 @@
-import logging
 import discord
 from discord import app_commands
 from discord.ext import commands
+import logging
+import traceback
 
-logger = logging.getLogger('saka.cogs.help')
+logger = logging.getLogger(__name__)
 
-DEFAULT_MSGS = {
-    "embed_title": "Central de Ajuda",
-    "embed_description": "Lista de comandos disponíveis neste servidor.",
-    "embed_footer": "Página {current}/{total}",
-    "category_slash": "Comandos Slash (/)",
-    "category_prefix": "Comandos de Prefixo ({prefix})",
-    "no_commands": "Nenhum comando disponível para você.",
-    "slash_format": "`/{name}` — {description}",
-    "prefix_format": "`{prefix}{name}` — {description}",
-    "page_indicator": "Página {current} de {total}",
-    "timeout": "Menu expirado. Use /help novamente.",
-    "error_generic": "Ocorreu um erro ao exibir a ajuda.",
+DEFAULT_HELP_LOCALE = {
+    "categorias": {},
+    "messages": {
+        "main_title": "Central de Ajuda",
+        "main_description": "Use o menu abaixo para navegar pelos comandos.",
+        "footer": "Sistema de Ajuda",
+        "invalid_category": "Categoria '{cat}' não encontrada.",
+        "dropdown_placeholder": "Selecione uma categoria...",
+        "no_commands": "Nenhum comando nesta categoria.",
+        "category_not_found": "Categoria Desconhecida"
+    }
 }
 
+class HelpDropdown(discord.ui.Select):
+    def __init__(self, locale: dict, bot_user: discord.ClientUser):
+        self.locale = locale
+        self.categorias = locale.get("categorias", {})
+        self.bot_user = bot_user
+        msgs = locale.get("messages", {})
 
-class HelpView(discord.ui.View):
-    """View com botões de navegação e timeout."""
+        options = []
+        for key, dados in self.categorias.items():
+            nome_completo = dados.get("nome", key)
+            parts = nome_completo.split(maxsplit=1)
+            emoji = parts[0] if len(parts) > 1 and not parts[0].isascii() else None
+            label = parts[1] if emoji and len(parts) > 1 else nome_completo
+            label = label[:100]
 
-    def __init__(self, pages: list[discord.Embed], timeout_text: str, timeout: float = 120.0):
-        super().__init__(timeout=timeout)
-        self.pages = pages
-        self.current_page = 0
-        self.timeout_text = timeout_text
-        self._update_buttons()
+            options.append(
+                discord.SelectOption(
+                    label=label,
+                    value=key,
+                    emoji=emoji,
+                    description=f"Ver comandos de {label}"[:100],
+                )
+            )
 
-    def _update_buttons(self):
-        self.first_page.disabled = self.current_page == 0
-        self.prev_page.disabled = self.current_page == 0
-        self.next_page.disabled = self.current_page == len(self.pages) - 1
-        self.last_page.disabled = self.current_page == len(self.pages) - 1
-
-    async def _update_message(self, interaction: discord.Interaction):
-        self._update_buttons()
-        await interaction.response.edit_message(
-            embed=self.pages[self.current_page], view=self
+        placeholder = msgs.get("dropdown_placeholder", "Selecione uma categoria...")[:100]
+        super().__init__(
+            placeholder=placeholder,
+            min_values=1,
+            max_values=1,
+            options=options[:25],
         )
 
-    @discord.ui.button(emoji="⏮️", style=discord.ButtonStyle.secondary)
-    async def first_page(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.current_page = 0
-        await self._update_message(interaction)
+    async def callback(self, interaction: discord.Interaction):
+        categoria_key = self.values[0]
+        dados_cat = self.categorias.get(categoria_key, {})
+        msgs = self.locale.get("messages", {})
 
-    @discord.ui.button(emoji="◀️", style=discord.ButtonStyle.secondary)
-    async def prev_page(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.current_page -= 1
-        await self._update_message(interaction)
+        embed = discord.Embed(
+            title=dados_cat.get("nome", msgs.get("category_not_found", "Categoria Desconhecida")),
+            description=dados_cat.get("descricao", ""),
+            color=discord.Color.blurple(),
+        )
 
-    @discord.ui.button(emoji="▶️", style=discord.ButtonStyle.secondary)
-    async def next_page(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.current_page += 1
-        await self._update_message(interaction)
+        comandos_lista = dados_cat.get("comandos", [])
+        if comandos_lista:
+            linhas = [
+                f"**{item.get('cmd', '?')}** - {item.get('desc', 'Sem descrição')}"
+                for item in comandos_lista
+            ]
+            embed.add_field(name="Comandos", value="\n".join(linhas), inline=False)
+        else:
+            embed.add_field(
+                name="Comandos",
+                value=msgs.get("no_commands", "Nenhum comando."),
+                inline=False,
+            )
 
-    @discord.ui.button(emoji="⏭️", style=discord.ButtonStyle.secondary)
-    async def last_page(self, interaction: discord.Interaction, button: discord.ui.Button):
-        self.current_page = len(self.pages) - 1
-        await self._update_message(interaction)
+        icon_url = self.bot_user.display_avatar.url if self.bot_user.display_avatar else None
+        embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"), icon_url=icon_url)
+
+        await interaction.response.edit_message(embed=embed)
+
+class HelpView(discord.ui.View):
+    def __init__(self, locale: dict, bot_user: discord.ClientUser):
+        super().__init__(timeout=120)
+        self.dropdown = HelpDropdown(locale, bot_user)
+        self.add_item(self.dropdown)
+        self.message: discord.Message | None = None
 
     async def on_timeout(self):
-        for item in self.children:
-            item.disabled = True
+        self.dropdown.disabled = True
         if self.message:
-            embed = discord.Embed(
-                title="⏳ Ajuda",
-                description=self.timeout_text,
-                color=discord.Color.orange(),
-            )
             try:
-                await self.message.edit(embed=embed, view=self)
+                await self.message.edit(view=self)
             except discord.HTTPException:
                 pass
 
+    async def on_error(
+        self, interaction: discord.Interaction, error: Exception, item: discord.ui.Item
+    ):
+        logger.error(f"Erro no Dropdown de Ajuda: {error}\n{traceback.format_exc()}")
+        if not interaction.response.is_done():
+            await interaction.response.send_message(
+                "Ocorreu um erro ao carregar esta categoria.", ephemeral=True
+            )
 
-class HelpCog(commands.Cog, name="Ajuda"):
-    """Comando /help com paginação automática."""
-
+class HelpCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    def _get_msgs(self) -> dict:
-        """Retorna as mensagens localizadas para o módulo de ajuda."""
-        try:
-            if hasattr(self.bot, 'config') and hasattr(self.bot.config, 'get_locale'):
-                msgs = self.bot.config.get_locale("help", DEFAULT_MSGS)
-                logger.debug(f"Locale carregado: {list(msgs.keys())}")
-                return msgs
-            else:
-                logger.warning("Sistema de config não encontrado, usando defaults")
-                return DEFAULT_MSGS
-        except Exception as e:
-            logger.error(f"Erro ao carregar locale: {e}", exc_info=True)
-            return DEFAULT_MSGS
+    def _get_locale(self) -> dict:
+        """Obtém o dicionário de locale para o comando de ajuda."""
+        return self.bot.config.get_locale("help", default=DEFAULT_HELP_LOCALE)
 
-    def _user_has_permissions(self, member: discord.Member, permissions: discord.Permissions) -> bool:
-        """
-        Verifica se o membro possui as permissões exigidas por um comando.
-        Leva em conta o dono do bot e administrador.
-        """
-        if member.guild_permissions.administrator:
-            return True
-        # Compara as permissões exigidas com as que o membro tem
-        return (member.guild_permissions.value & permissions.value) == permissions.value
+    async def categoria_autocomplete(
+        self, interaction: discord.Interaction, current: str
+    ) -> list[app_commands.Choice[str]]:
+        locale = self._get_locale()
+        categorias = locale.get("categorias", {})
 
-    async def _filter_commands(self, interaction: discord.Interaction, cmds: list[app_commands.AppCommand]) -> list[app_commands.AppCommand]:
-        """
-        Filtra os comandos com base nas permissões do membro.
-        """
-        if not interaction.guild:
-            return cmds  # Na DM, todos os comandos globais são visíveis
+        choices = []
+        for key, dados in categorias.items():
+            nome = dados.get("nome", key)
+            if current.lower() in nome.lower() or current.lower() in key.lower():
+                label = nome.split(maxsplit=1)[-1] if " " in nome else nome
+                choices.append(app_commands.Choice(name=label[:100], value=key))
+        return choices[:25]
 
-        member = interaction.user
-        # Dono do bot sempre vê tudo
-        if await self.bot.is_owner(member):
-            return cmds
+    @app_commands.command(
+        name="help",
+        description="Mostra o painel interativo de comandos do bot.",
+    )
+    @app_commands.describe(categoria="Vá direto para uma categoria específica.")
+    @app_commands.autocomplete(categoria=categoria_autocomplete)
+    async def help_command(
+        self, interaction: discord.Interaction, categoria: str | None = None
+    ):
+        locale = self._get_locale()
+        msgs = locale.get("messages", {})
 
-        filtered = []
-        for cmd in cmds:
-            # Comandos sem restrição de permissão: todos veem
-            if cmd.default_member_permissions is None:
-                filtered.append(cmd)
-                continue
+        if categoria:
+            dados_cat = locale.get("categorias", {}).get(categoria)
+            if not dados_cat:
+                erro = msgs.get("invalid_category", "Categoria '{cat}' inválida.").replace(
+                    "{cat}", categoria
+                )
+                await interaction.response.send_message(erro, ephemeral=True)
+                return
 
-            # Verifica se o membro tem as permissões exigidas
-            if self._user_has_permissions(member, cmd.default_member_permissions):
-                filtered.append(cmd)
-
-        return filtered
-
-    async def _build_pages(self, interaction: discord.Interaction) -> tuple[list[discord.Embed], str]:
-        """Constrói as páginas a partir dos comandos disponíveis."""
-        msgs = self._get_msgs()
-        
-        # Obtém comandos slash
-        if interaction.guild:
-            slash_cmds = await self.bot.tree.fetch_commands(guild=interaction.guild)
-        else:
-            slash_cmds = await self.bot.tree.fetch_commands()
-        
-        # Filtra por permissão e tipo
-        slash_cmds = await self._filter_commands(interaction, slash_cmds)
-        slash_cmds = [cmd for cmd in slash_cmds if cmd.type == discord.AppCommandType.chat_input]
-        
-        # Obtém comandos de prefixo (se existirem)
-        prefix_cmds = []
-        if hasattr(self.bot, 'prefix_commands'):
-            prefix_cmds = [
-                cmd for cmd in self.bot.prefix_commands 
-                if not cmd.hidden
-            ]
-        
-        # Se não há comandos
-        if not slash_cmds and not prefix_cmds:
             embed = discord.Embed(
-                title=msgs["embed_title"],
-                description=msgs["no_commands"],
-                color=discord.Color.red(),
+                title=dados_cat.get("nome", categoria),
+                description=dados_cat.get("descricao", ""),
+                color=discord.Color.blurple(),
             )
-            embed.set_footer(text=msgs["page_indicator"].format(current=1, total=1))
-            return [embed], msgs["timeout"]
-        
-        # Formata comandos slash
-        slash_lines = []
-        for cmd in slash_cmds:
-            name = cmd.name
-            desc = cmd.description or "Sem descrição."
-            slash_lines.append(msgs["slash_format"].format(name=name, description=desc))
-        
-        # Formata comandos de prefixo
-        prefix_lines = []
-        prefix = getattr(self.bot, 'command_prefix', 's!')
-        for cmd in prefix_cmds:
-            name = cmd.name
-            desc = cmd.description or "Sem descrição."
-            prefix_lines.append(
-                msgs["prefix_format"].format(prefix=prefix, name=name, description=desc)
-            )
-        
-        # Paginação
-        pages = []
-        
-        # Página introdutória
-        intro = discord.Embed(
-            title=msgs["embed_title"],
-            description=msgs["embed_description"],
-            color=discord.Color.blurple(),
-        )
-        pages.append(intro)
-        
-        # Páginas de comandos slash
-        if slash_lines:
-            current_desc = ""
-            for line in slash_lines:
-                if len(current_desc) + len(line) + 1 > 4096:
-                    embed = discord.Embed(
-                        title=msgs["category_slash"],
-                        description=current_desc.strip(),
-                        color=discord.Color.blurple(),
-                    )
-                    pages.append(embed)
-                    current_desc = line + "\n"
-                else:
-                    current_desc += line + "\n"
-            
-            if current_desc:
-                embed = discord.Embed(
-                    title=msgs["category_slash"],
-                    description=current_desc.strip(),
-                    color=discord.Color.blurple(),
-                )
-                pages.append(embed)
-        
-        # Páginas de comandos de prefixo
-        if prefix_lines:
-            current_desc = ""
-            for line in prefix_lines:
-                if len(current_desc) + len(line) + 1 > 4096:
-                    embed = discord.Embed(
-                        title=msgs["category_prefix"].format(prefix=prefix),
-                        description=current_desc.strip(),
-                        color=discord.Color.blurple(),
-                    )
-                    pages.append(embed)
-                    current_desc = line + "\n"
-                else:
-                    current_desc += line + "\n"
-            
-            if current_desc:
-                embed = discord.Embed(
-                    title=msgs["category_prefix"].format(prefix=prefix),
-                    description=current_desc.strip(),
-                    color=discord.Color.blurple(),
-                )
-                pages.append(embed)
-        
-        # Numeração usando page_indicator do YAML
-        total = len(pages)
-        for i, page in enumerate(pages):
-            page.set_footer(text=msgs["page_indicator"].format(current=i + 1, total=total))
-        
-        return pages, msgs["timeout"]
-
-    @app_commands.command(name="help", description="Mostra o menu de ajuda com todos os comandos disponíveis.")
-    async def help_command(self, interaction: discord.Interaction):
-        """Comando /help efêmero e paginado."""
-        try:
-            pages, timeout_text = await self._build_pages(interaction)
-        except Exception as e:
-            logger.error(f"Erro ao construir páginas do help: {e}", exc_info=True)
-            msgs = self._get_msgs()
-            await interaction.response.send_message(msgs["error_generic"], ephemeral=True)
+            comandos = dados_cat.get("comandos", [])
+            if comandos:
+                linhas = [
+                    f"**{item.get('cmd', '?')}** - {item.get('desc', 'Sem descrição')}"
+                    for item in comandos
+                ]
+                embed.add_field(name="Comandos", value="\n".join(linhas), inline=False)
+            icon_url = self.bot.user.display_avatar.url if self.bot.user.display_avatar else None
+            embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"), icon_url=icon_url)
+            await interaction.response.send_message(embed=embed, ephemeral=True)
             return
 
-        view = HelpView(pages, timeout_text, timeout=120.0)
-        await interaction.response.send_message(embed=pages[0], view=view, ephemeral=True)
+        embed_inicial = discord.Embed(
+            title=msgs.get("main_title", "Central de Ajuda"),
+            description=msgs.get("main_description", "Selecione uma categoria abaixo."),
+            color=discord.Color.blurple(),
+        )
+        icon_url = self.bot.user.display_avatar.url if self.bot.user.display_avatar else None
+        embed_inicial.set_thumbnail(url=icon_url)
+
+        view = HelpView(locale, self.bot.user)
+        await interaction.response.send_message(embed=embed_inicial, view=view, ephemeral=True)
         view.message = await interaction.original_response()
 
-    @help_command.error
-    async def help_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        msgs = self._get_msgs()
-        msg_final = msgs["error_generic"]
-        logger.error(f"Erro no /help: {error}", exc_info=True)
-
-        if interaction.response.is_done():
-            await interaction.followup.send(msg_final, ephemeral=True)
-        else:
-            await interaction.response.send_message(msg_final, ephemeral=True)
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(HelpCog(bot))
