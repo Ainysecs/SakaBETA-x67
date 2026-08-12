@@ -1,4 +1,4 @@
-# 🤖 Saka Bot
+# 🌸 Saka Bot
 
 [![Python](https://img.shields.io/badge/Python-3.14%2B-red?logo=python)](https://python.org)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](https://docker.com)
