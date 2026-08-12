@@ -73,6 +73,8 @@ python saka.py
 ```
 > ⚠️ uvloop não possui suporte nativo no Windows – será ignorado automaticamente.
 
+---
+
 ## 📦 Histórico de Versões
 As mudanças de cada versão estão documentadas nas Releases do GitHub.
 
