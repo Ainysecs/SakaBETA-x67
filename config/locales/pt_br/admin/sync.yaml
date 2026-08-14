@@ -1,15 +1,50 @@
-sync:
-  responses:
-    local_success: "✨ Prontinho! Copiei os comandos globais e sincronizei **{count}** comandos locais neste servidor para testes rápidos.\nUse logo os seus comandos com `/` e não me irrite! 💅"
-    global_success: "🌍 Ugh... Sincronizei **{count}** comandos **globalmente**.\nLembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus em outros servidores! 💅"
-    clear_success: "🧹 Faxina completa! Apaguei todos os comandos antigos do cache do Discord.\n\nFique tranquilo, minha memória continua intacta! Se quiser registrar os comandos novamente, basta usar `/sync global` ou `/sync local`. 💅"
-    check_populated: "🔍 **Comandos atualmente registrados na árvore global do Discord:**\n{lista}"
-    check_empty: "🔍 **A árvore global do Discord está 100% vazia!** Nossos comandos limpos foram desativados com sucesso. 🧹"
-    
-  errors:
-    not_in_guild: "❌ B-baka! Eu só posso sincronizar coisas localmente dentro de um servidor!"
-    rate_limit: "⏳ O Discord está me limitando! Você tá fazendo isso rápido demais, b-baka!"
-    internal_error: "💢 Ah, ótimo! Deu um erro interno bizarro na hora de sincronizar. Vai olhar o terminal!"
-    missing_permissions: "💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem! Hmph!!"
-    missing_argument: "💢 B-baka! Você precisa me dizer o que sincronizar! Use `!sync local`, `!sync global`, `!sync clear` ou `!sync check`."
-    generic: "❌ Deu algum problema interno bizarro."
+locales:
+  pt_br:
+    admin:
+      sync:
+        # -------------------------------
+        # RESPOSTAS DE SUCESSO
+        # -------------------------------
+        local_success: "✨ Prontinho! Copiei os comandos globais e sincronizei **{count}** comandos locais neste servidor para testes rápidos.\nUse logo os seus comandos com `/` e não me irrite! 💅"
+        global_success: "🌍 Ugh... Sincronizei **{count}** comandos **globalmente**.\nLembre-se: o Discord pode demorar até 1 hora pra atualizar isso para os plebeus em outros servidores! 💅"
+        clear_success: "🧹 Faxina completa! Apaguei **{count}** comandos antigos do cache do Discord.\n\nFique tranquilo, minha memória continua intacta! Se quiser registrar os comandos novamente, basta usar `/sync global` ou `/sync local`. 💅"
+        
+        # -------------------------------
+        # RESPOSTAS DO DRAIN (LIMPEZA FORÇADA)
+        # -------------------------------
+        drain_start: "⏳ Hmph! Estou fazendo uma **drenagem completa** dos comandos...\nIsso pode levar alguns segundos, então **fique quieto e espere**! 😤"
+        drain_success: "💪 **Drenagem completa!**\nEu **arranquei** todos os comandos do Discord!\n\nAgora a API está mais limpa que meu histórico de buscas!\nAguarde 5-10 minutinhos antes de re-registrar, seu apressado! ⏰"
+        drain_partial: "⚠️ Hmph! **{count}** comandos insistem em ficar na API.\nEles são teimosos que nem você!\n\nTente novamente em alguns minutos, **baka insistente**! 💢"
+        drain_unknown: "⚠️ Não consegui verificar se a drenagem funcionou.\nO Discord deve estar de mau humor, assim como eu fico com você!\n\nUse `/sync check` para ver a situação. 🔍"
+        
+        # -------------------------------
+        # RESPOSTAS DO CHECK (DIAGNÓSTICO)
+        # -------------------------------
+        check_title: "🔍 **Diagnóstico de Comandos**"
+        check_stats: "📊 **Estatísticas**"
+        check_global_count: "• Comandos globais: **{count}**"
+        check_guild_count: "• Comandos da guild: **{count}**"
+        check_ai_found: "⚠️ **ACHEI O COMANDO FANTASMA!**"
+        check_no_ai: "✅ Nenhum comando `/ai` encontrado na API. Esse fantasma já era! 👻"
+        check_global_commands: "📋 **Comandos globais ativos:**"
+        check_guild_commands: "📋 **Comandos da guild ativos:**"
+        check_none: "_(nenhum, que solidão...)_"
+        check_more: "... e mais **{count}** outros comandos. Não vou listar tudo, tenho mais o que fazer! 💅"
+        
+        # -------------------------------
+        # ERROS
+        # -------------------------------
+        not_in_guild: "❌ B-baka! Eu só posso sincronizar coisas localmente dentro de um servidor!\nO que você esperava? Que eu sincronizasse no limbo? 🙄"
+        error_rate_limit: "⏳ O Discord está me limitando! Você tá fazendo isso rápido demais, **b-baka**!\n\nEspera uns minutinhos antes de me encher de novo! 😤"
+        error_http: "💢 O Discord barrou minha requisição!\nEle deve estar de mau humor... assim como eu fico com você!\nTente novamente mais tarde."
+        error_internal: "💢 Ah, ótimo! Deu um erro interno bizarro na hora de sincronizar.\nVai olhar o terminal, seu inútil! 😤"
+        error_missing_permissions: "💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem!\n\n**Hmph!!** Volte quando for um **Administrador** de verdade! 💅"
+        error_missing_argument: "💢 B-baka! Você precisa me dizer o que sincronizar!\n\nUse `/sync local`, `/sync global`, `/sync clear`, `/sync drain` ou `/sync check`.\nNão é tão difícil assim, né? 🙄"
+        error_generic: "❌ Deu algum problema interno bizarro.\nNão é culpa minha... provavelmente! 💢"
+        
+        # -------------------------------
+        # MENSAGENS EXTRAS (FUTURAS)
+        # -------------------------------
+        confirm_clear: "⚠️ Você **realmente** quer apagar todos os comandos da API?\n\nConfirme com `/sync drain` para uma limpeza completa, seu destruidor de comandos! 😱"
+        sync_waiting: "⏳ Aguardando o Discord processar...\nEle é mais lento que você de manhã! ☕"
+        sync_complete_extra: "💡 Dica: Se os comandos não aparecerem imediatamente, culpe o Discord, não eu!\nEle tem um cache mais teimoso que você! 😤"
