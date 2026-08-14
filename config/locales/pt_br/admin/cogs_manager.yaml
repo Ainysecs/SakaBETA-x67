@@ -1,6 +1,4 @@
-locale:
-  admin:
-    cogs_manager:
+cogs_manager:
       status:
         online: "✅ `{modulo}`"
         offline: "❌ `{modulo}`"
