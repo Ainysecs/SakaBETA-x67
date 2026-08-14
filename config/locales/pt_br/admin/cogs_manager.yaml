@@ -1,23 +1,22 @@
-cogs_manager:
-      status:
-        online: "✅ `{modulo}`"
-        offline: "❌ `{modulo}`"
+status:
+  online: "✅ `{modulo}`"
+  offline: "❌ `{modulo}`"
 
-      embeds:
-        title: "📊 Painel de Módulos"
-        folder: "📁 {pasta}"
-        footer: "{online}/{total} módulos carregados"
-        root_folder: "Raiz"
-        part: "Parte {atual}/{total}"
+embeds:
+  title: "📊 Painel de Módulos"
+  folder: "📁 {pasta}"
+  footer: "{online}/{total} módulos carregados"
+  root_folder: "Raiz"
+  part: "Parte {atual}/{total}"
 
-      responses:
-        relatorio_sucesso: "📋 *Ugh*... Tá aí seu relatório chato. Nem sei por que você quer ver isso, baka! 💢"
+responses:
+  relatorio_sucesso: "📋 *Ugh*... Tá aí seu relatório chato. Nem sei por que você quer ver isso, baka! 💢"
 
-      errors:
-        dir_not_found: "❌ B-Baka! O diretório 'cogs' sumiu! Onde você enfiou ele?!"
-        no_categories: "🙄 Não tem nenhum módulo aqui... Que bot mais preguiçoso você criou!"
-        corte_lista: "\n... (lista truncada)"
-        missing_admin: "💢 Quem você pensa que é? Você não tem permissão para me dar ordens! Hmph!!"
-        cooldown: "⏳ Calma lá! Eu acabei de gerar o relatório, espere {tempo:.1f} segundos para pedir novamente!! Baka..."
-        not_owner: "❌ Apenas o dono do bot pode usar este comando."  # reservado para uso futuro
-        generic_error: "❌ Um erro interno e bizarro aconteceu enquanto eu tentava gerar o relatório."
+errors:
+  dir_not_found: "❌ B-Baka! O diretório 'cogs' sumiu! Onde você enfiou ele?!"
+  no_categories: "🙄 Não tem nenhum módulo aqui... Que bot mais preguiçoso você criou!"
+  corte_lista: "\n... (lista truncada)"
+  missing_admin: "💢 Quem você pensa que é? Você não tem permissão para me dar ordens! Hmph!!"
+  cooldown: "⏳ Calma lá! Eu acabei de gerar o relatório, espere {tempo:.1f} segundos para pedir novamente!! Baka..."
+  not_owner: "❌ Apenas o dono do bot pode usar este comando."
+  generic_error: "❌ Um erro interno e bizarro aconteceu enquanto eu tentava gerar o relatório."
