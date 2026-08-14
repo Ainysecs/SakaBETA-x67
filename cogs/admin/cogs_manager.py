@@ -63,12 +63,14 @@ DEFAULT_MSGS = {
     "err.internal": "Ocorreu uma falha no sistema ao tentar executar a operação.",
 }
 
+
 class CogsManager(commands.Cog):
     """Gerenciamento completo de módulos: status, load, unload e reload."""
 
     MAX_EMBED_FIELD_LENGTH = 1024
     MAX_FIELDS_PER_EMBED = 5
 
+    # GRUPO DE COMANDOS
     cogs_group = app_commands.Group(
         name="cogs",
         description="[ADMIN/DEV] Gerenciamento de módulos do bot",
@@ -537,7 +539,6 @@ class CogsManager(commands.Cog):
 
     @cogs_unload.autocomplete("modulo")
     async def unload_autocomplete(self, interaction: discord.Interaction, current: str):
-        # No unload, só listar módulos carregados
         if not await self._is_owner(interaction):
             return []
         choices = []
@@ -561,7 +562,9 @@ class CogsManager(commands.Cog):
         interaction: discord.Interaction,
         error: app_commands.AppCommandError
     ) -> None:
-        msgs = self._get_msgs()
+        """Tratamento de erros do grupo /cogs."""
+        bot = interaction.client
+        msgs = bot.config.get_locale("admin.cogs_manager", DEFAULT_MSGS)
         msg_final = msgs["errors.generic_error"]
 
         if isinstance(error, app_commands.MissingPermissions):
@@ -569,7 +572,7 @@ class CogsManager(commands.Cog):
         elif isinstance(error, app_commands.CommandOnCooldown):
             msg_final = msgs["errors.cooldown"].format(tempo=error.retry_after)
         elif isinstance(error, app_commands.CheckFailure):
-            if not await self._is_owner(interaction):
+            if not await bot.is_owner(interaction.user):
                 msg_final = msgs["errors.not_owner"]
             else:
                 msg_final = msgs["errors.generic_error"]
@@ -673,6 +676,7 @@ class ConfirmView(discord.ui.View):
         self.value = False
         self.stop()
         await interaction.response.defer()
+
 
 # ---------------------------------------------------------------------
 # SETUP
