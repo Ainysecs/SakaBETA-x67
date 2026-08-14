@@ -15,7 +15,6 @@ A **Saka** é um bot para Discord focado em automação, gestão de servidores e
 |---------|------------|
 | `/help` | Menu interativo com todos os comandos disponíveis. |
 | `/sync` | Sincroniza a árvore de comandos com o Discord. |
-| `/reload` | Recarrega módulos (cogs) sem reiniciar o bot. |
 | `/cogs` | Gerencia e monitora módulos ativos. |
 | `/stats` | Exibe métricas de desempenho. |
 
