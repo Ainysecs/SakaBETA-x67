@@ -558,7 +558,6 @@ class CogsManager(commands.Cog):
     # ---------------------------------------------------------------------
     @cogs_group.error
     async def cogs_group_error(
-        self,
         interaction: discord.Interaction,
         error: app_commands.AppCommandError
     ) -> None:
