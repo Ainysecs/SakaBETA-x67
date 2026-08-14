@@ -1,5 +1,4 @@
 import asyncio
-import importlib
 import logging
 import textwrap
 import time
@@ -31,13 +30,12 @@ DEFAULT_MSGS = {
     "errors.not_owner": "❌ Apenas o dono do bot pode usar este comando.",
     "errors.generic_error": "❌ Ocorreu um erro ao gerar o relatório.",
 
-    # Load / Unload / Reload
+    # Reload
     "reload.success_title": "✅ Sucesso",
     "reload.success_desc": "Módulo `{cog_path}` recarregado com sucesso.",
     "reload.all_success": "✅ Módulos recarregados: **{sucessos}**",
     "reload.all_fail_title": "⚠️ Falhas",
     "reload.self_reload": "❌ Não posso me recarregar!",
-    "reload.not_loaded": "❌ O módulo `{cog_path}` não está carregado.",
     "reload.confirm_title": "⚠️ Confirmação necessária",
     "reload.confirm_all": "Deseja realmente recarregar **todos** os módulos?",
     "reload.confirm_unload": "Deseja realmente descarregar o módulo `{cog_path}`?",
@@ -46,7 +44,6 @@ DEFAULT_MSGS = {
     "reload.time_field": "⏱️ Tempo de execução",
     "reload.time_value": "{elapsed:.2f}s",
     "reload.not_loaded_suggest": "❌ O módulo `{cog_path}` não está carregado. Use `/cogs load {cog_path}` para carregá-lo.",
-    "reload.invalid_action": "❌ Ação inválida.",
 
     # Load
     "load.success_title": "✨ Novo Módulo",
@@ -58,7 +55,7 @@ DEFAULT_MSGS = {
     "unload.success_desc": "Módulo `{cog_path}` descarregado com sucesso.",
     "unload.not_loaded": "❌ O módulo `{cog_path}` não está carregado.",
 
-    # Erros comuns de extensão
+    # Erros de extensão
     "err.not_found": "Arquivo para `{cog_path}` não encontrado.",
     "err.no_setup": "Falta a função `setup` em `{cog_path}`.",
     "err.syntax": "Erro de sintaxe em `{cog_path}`.",
@@ -66,25 +63,29 @@ DEFAULT_MSGS = {
     "err.internal": "Ocorreu uma falha no sistema ao tentar executar a operação.",
 }
 
-RELOAD_MSGS = DEFAULT_MSGS
-
-
 class CogsManager(commands.Cog):
     """Gerenciamento completo de módulos: status, load, unload e reload."""
 
     MAX_EMBED_FIELD_LENGTH = 1024
     MAX_FIELDS_PER_EMBED = 5
 
+    cogs_group = app_commands.Group(
+        name="cogs",
+        description="[ADMIN/DEV] Gerenciamento de módulos do bot",
+        guild_only=True,
+        default_permissions=discord.Permissions(administrator=True)
+    )
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
         self.cogs_dir = self._find_cogs_directory()
-        self._reload_lock = asyncio.Lock()  
+        self._reload_lock = asyncio.Lock()
 
     # ---------------------------------------------------------------------
     # MÉTODOS AUXILIARES GERAIS
     # ---------------------------------------------------------------------
     def _find_cogs_directory(self) -> Path:
-        """Localiza a pasta 'cogs'."""
+        """Localiza a pasta 'cogs' de forma robusta."""
         current_file = Path(__file__).resolve()
         base_dir = current_file.parent
 
@@ -106,6 +107,7 @@ class CogsManager(commands.Cog):
         return self.bot.config.get_locale("admin.cogs_manager", DEFAULT_MSGS)
 
     def _truncate_line(self, line: str, max_len: int = 100) -> str:
+        """Trunca uma linha para caber no field sem quebrar o layout."""
         return textwrap.shorten(line, width=max_len, placeholder="...")
 
     def _normalize_cog_name(self, cog_input: str) -> str:
@@ -115,11 +117,9 @@ class CogsManager(commands.Cog):
             if cog.startswith(prefix):
                 cog = cog[len(prefix):]
                 break
-        # Remove extensão .py se presente
         if cog.endswith(".py"):
             cog = cog[:-3]
-        cog = cog.replace("/", ".")
-        cog = cog.replace("\\", ".")
+        cog = cog.replace("/", ".").replace("\\", ".")
         return f"cogs.{cog}"
 
     def _format_traceback(self, erro: Exception) -> str:
@@ -131,13 +131,13 @@ class CogsManager(commands.Cog):
         return tb
 
     async def _is_owner(self, interaction: discord.Interaction) -> bool:
+        """Verifica se o usuário é dono do bot."""
         return await self.bot.is_owner(interaction.user)
 
     # ---------------------------------------------------------------------
-    # GERENCIAMENTO DE MÓDULOS
+    # OPERAÇÕES DE MÓDULOS
     # ---------------------------------------------------------------------
     async def _load_extension(self, cog_path: str) -> tuple[bool, Exception | None]:
-        """Carrega um módulo, retorna (sucesso, erro)."""
         try:
             await self.bot.load_extension(cog_path)
             return True, None
@@ -145,7 +145,6 @@ class CogsManager(commands.Cog):
             return False, e
 
     async def _unload_extension(self, cog_path: str) -> tuple[bool, Exception | None]:
-        """Descarrega um módulo, retorna (sucesso, erro)."""
         try:
             await self.bot.unload_extension(cog_path)
             return True, None
@@ -153,7 +152,6 @@ class CogsManager(commands.Cog):
             return False, e
 
     async def _reload_extension(self, cog_path: str) -> tuple[bool, Exception | None]:
-        """Recarrega um módulo, retorna (sucesso, erro)."""
         try:
             await self.bot.reload_extension(cog_path)
             return True, None
@@ -161,7 +159,6 @@ class CogsManager(commands.Cog):
             return False, e
 
     async def _execute_with_timing(self, operation, *args, **kwargs) -> tuple[bool, Exception | None, float]:
-        """Executa uma operação e mede o tempo."""
         start = time.perf_counter()
         success, error = await operation(*args, **kwargs)
         elapsed = time.perf_counter() - start
@@ -172,11 +169,13 @@ class CogsManager(commands.Cog):
         interaction: discord.Interaction,
         cog_path: str,
         error: Exception,
-        action: str  # 'carregar', 'descarregar', 'recarregar'
+        action: str
     ) -> None:
-        """Trata erros comuns de extensão e envia embed."""
         msgs = self._get_msgs()
-        embed = discord.Embed(title=msgs["reload.success_title"].replace("✅ Sucesso", "❌ Erro"), color=discord.Color.red())
+        embed = discord.Embed(
+            title="❌ Erro",
+            color=discord.Color.red()
+        )
 
         if isinstance(error, commands.ExtensionNotFound):
             embed.description = msgs["err.not_found"].format(cog_path=cog_path)
@@ -197,26 +196,12 @@ class CogsManager(commands.Cog):
         await interaction.followup.send(embed=embed, ephemeral=True)
 
     # ---------------------------------------------------------------------
-    # GRUPO DE COMANDOS
-    # ---------------------------------------------------------------------
-    @app_commands.command(
-        name="cogs",
-        description="[DEV] Gerenciamento de módulos (status, load, unload, reload)"
-    )
-    @app_commands.guild_only()
-    @app_commands.default_permissions(administrator=True)
-    async def cogs(self, interaction: discord.Interaction):
-        """Comando pai, não executável diretamente."""
-        pass
-
-    # =====================================================================
     # SUBCOMANDO: status
-    # =====================================================================
-    @cogs.command(name="status", description="[DEV] Exibe o painel com o status de todos os módulos")
+    # ---------------------------------------------------------------------
+    @cogs_group.command(name="status", description="Exibe o painel com o status de todos os módulos")
     @app_commands.checks.has_permissions(administrator=True)
     @app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
     async def cogs_status(self, interaction: discord.Interaction) -> None:
-        """Mostra o painel de módulos, categorizado por pasta."""
         await interaction.response.defer(ephemeral=True)
 
         msgs = self._get_msgs()
@@ -284,10 +269,10 @@ class CogsManager(commands.Cog):
 
         logger.info("Module report generated by %s", interaction.user)
 
-    # =====================================================================
+    # ---------------------------------------------------------------------
     # SUBCOMANDO: load
-    # =====================================================================
-    @cogs.command(name="load", description="[DEV] Carrega um módulo")
+    # ---------------------------------------------------------------------
+    @cogs_group.command(name="load", description="Carrega um módulo (somente dono)")
     @app_commands.describe(modulo="Nome do módulo (ex: moderation.clear)")
     @app_commands.checks.cooldown(2, 30.0, key=lambda i: i.user.id)
     async def cogs_load(self, interaction: discord.Interaction, modulo: str) -> None:
@@ -304,7 +289,7 @@ class CogsManager(commands.Cog):
         # Verifica se já está carregado
         if cog_path in self.bot.extensions:
             embed = discord.Embed(
-                title=msgs["reload.success_title"].replace("✅ Sucesso", "ℹ️ Aviso"),
+                title="ℹ️ Aviso",
                 description=msgs["load.already_loaded"].format(cog_path=cog_path),
                 color=discord.Color.orange()
             )
@@ -319,16 +304,19 @@ class CogsManager(commands.Cog):
                 description=msgs["load.success_desc"].format(cog_path=cog_path),
                 color=discord.Color.green()
             )
-            embed.add_field(name=msgs["reload.time_field"], value=msgs["reload.time_value"].format(elapsed=elapsed))
+            embed.add_field(
+                name=msgs["reload.time_field"],
+                value=msgs["reload.time_value"].format(elapsed=elapsed)
+            )
             await interaction.followup.send(embed=embed, ephemeral=True)
-            logger.info(f"Module '{cog_path}' loaded by {interaction.user}")
+            logger.info("Module '%s' loaded by %s", cog_path, interaction.user)
         else:
             await self._handle_extension_error(interaction, cog_path, error, "carregar")
 
-    # =====================================================================
+    # ---------------------------------------------------------------------
     # SUBCOMANDO: unload
-    # =====================================================================
-    @cogs.command(name="unload", description="[DEV] Descarrega um módulo")
+    # ---------------------------------------------------------------------
+    @cogs_group.command(name="unload", description="Descarrega um módulo (somente dono)")
     @app_commands.describe(modulo="Nome do módulo (ex: moderation.clear)")
     @app_commands.checks.cooldown(2, 30.0, key=lambda i: i.user.id)
     async def cogs_unload(self, interaction: discord.Interaction, modulo: str) -> None:
@@ -345,7 +333,7 @@ class CogsManager(commands.Cog):
         # Impede descarregar o próprio CogsManager
         if cog_path == self.__module__:
             embed = discord.Embed(
-                title=msgs["reload.success_title"].replace("✅ Sucesso", "❌ Erro"),
+                title="❌ Erro",
                 description=msgs["reload.self_reload"],
                 color=discord.Color.red()
             )
@@ -355,7 +343,7 @@ class CogsManager(commands.Cog):
         # Verifica se está carregado
         if cog_path not in self.bot.extensions:
             embed = discord.Embed(
-                title=msgs["reload.success_title"].replace("✅ Sucesso", "❌ Erro"),
+                title="❌ Erro",
                 description=msgs["unload.not_loaded"].format(cog_path=cog_path),
                 color=discord.Color.red()
             )
@@ -385,16 +373,19 @@ class CogsManager(commands.Cog):
                 description=msgs["unload.success_desc"].format(cog_path=cog_path),
                 color=discord.Color.blue()
             )
-            embed.add_field(name=msgs["reload.time_field"], value=msgs["reload.time_value"].format(elapsed=elapsed))
+            embed.add_field(
+                name=msgs["reload.time_field"],
+                value=msgs["reload.time_value"].format(elapsed=elapsed)
+            )
             await interaction.followup.send(embed=embed, ephemeral=True)
-            logger.info(f"Module '{cog_path}' unloaded by {interaction.user}")
+            logger.info("Module '%s' unloaded by %s", cog_path, interaction.user)
         else:
             await self._handle_extension_error(interaction, cog_path, error, "descarregar")
 
-    # =====================================================================
+    # ---------------------------------------------------------------------
     # SUBCOMANDO: reload
-    # =====================================================================
-    @cogs.command(name="reload", description="[DEV] Recarrega um módulo ou todos")
+    # ---------------------------------------------------------------------
+    @cogs_group.command(name="reload", description="Recarrega um módulo ou todos (somente dono)")
     @app_commands.describe(modulo="Nome do módulo (ou 'all' para todos)")
     @app_commands.checks.cooldown(2, 60.0, key=lambda i: i.user.id)
     async def cogs_reload(self, interaction: discord.Interaction, modulo: str = "all") -> None:
@@ -406,6 +397,7 @@ class CogsManager(commands.Cog):
             return
 
         msgs = self._get_msgs()
+
         if modulo.lower() == "all":
             # Confirmação
             view = ConfirmView(interaction.user.id, msgs)
@@ -427,7 +419,6 @@ class CogsManager(commands.Cog):
                 falhas = []
                 start_all = time.perf_counter()
 
-                # Recarrega todas as extensões, exceto a si mesmo
                 for ext in list(self.bot.extensions.keys()):
                     if ext == self.__module__:
                         continue
@@ -437,7 +428,7 @@ class CogsManager(commands.Cog):
                     except Exception as e:
                         erro_real = getattr(e, 'original', e)
                         falhas.append(f"`{ext}`: {type(erro_real).__name__}")
-                        logger.error(f"Falha ao recarregar '{ext}': {e}", exc_info=True)
+                        logger.error("Falha ao recarregar '%s': %s", ext, e, exc_info=True)
 
                 elapsed_all = time.perf_counter() - start_all
 
@@ -459,7 +450,7 @@ class CogsManager(commands.Cog):
                     inline=False
                 )
                 await interaction.followup.send(embed=embed, ephemeral=True)
-                logger.info(f"Bulk reload by {interaction.user}: {sucessos} success, {len(falhas)} failures")
+                logger.info("Bulk reload by %s: %d success, %d failures", interaction.user, sucessos, len(falhas))
             return
 
         # Recarregamento individual
@@ -467,17 +458,16 @@ class CogsManager(commands.Cog):
 
         if cog_path == self.__module__:
             embed = discord.Embed(
-                title=msgs["reload.success_title"].replace("✅ Sucesso", "❌ Erro"),
+                title="❌ Erro",
                 description=msgs["reload.self_reload"],
                 color=discord.Color.red()
             )
             await interaction.followup.send(embed=embed, ephemeral=True)
             return
 
-        # Se não estiver carregado, sugere load
         if cog_path not in self.bot.extensions:
             embed = discord.Embed(
-                title=msgs["reload.success_title"].replace("✅ Sucesso", "❌ Erro"),
+                title="❌ Erro",
                 description=msgs["reload.not_loaded_suggest"].format(cog_path=cog_path),
                 color=discord.Color.red()
             )
@@ -492,17 +482,25 @@ class CogsManager(commands.Cog):
                 description=msgs["reload.success_desc"].format(cog_path=cog_path),
                 color=discord.Color.green()
             )
-            embed.add_field(name=msgs["reload.time_field"], value=msgs["reload.time_value"].format(elapsed=elapsed))
+            embed.add_field(
+                name=msgs["reload.time_field"],
+                value=msgs["reload.time_value"].format(elapsed=elapsed)
+            )
             await interaction.followup.send(embed=embed, ephemeral=True)
-            logger.info(f"Module '{cog_path}' reloaded by {interaction.user}")
+            logger.info("Module '%s' reloaded by %s", cog_path, interaction.user)
         else:
             await self._handle_extension_error(interaction, cog_path, error, "recarregar")
 
-    # =====================================================================
-    # AUTOCOMPLETE PARA OS SUBCOMANDOS
-    # =====================================================================
-    async def _module_autocomplete(self, interaction: discord.Interaction, current: str, include_all: bool = False):
-        """Autocomplete comum para módulos, mostrando carregados e disponíveis."""
+    # ---------------------------------------------------------------------
+    # AUTOCOMPLETE
+    # ---------------------------------------------------------------------
+    async def _module_autocomplete(
+        self,
+        interaction: discord.Interaction,
+        current: str,
+        include_all: bool = False
+    ) -> list[app_commands.Choice]:
+        """Autocomplete comum para módulos."""
         if not await self._is_owner(interaction):
             return []
 
@@ -518,7 +516,7 @@ class CogsManager(commands.Cog):
             if current.lower() in ext_limpo.lower():
                 choices.append(app_commands.Choice(name=f"✅ {ext_limpo}", value=ext_limpo))
 
-        # Módulos disponíveis no diretório (não carregados)
+        # Módulos disponíveis mas não carregados
         if self.cogs_dir.exists():
             for path in self.cogs_dir.rglob("*.py"):
                 if path.name == "__init__.py" or path.name.startswith("_"):
@@ -539,6 +537,7 @@ class CogsManager(commands.Cog):
 
     @cogs_unload.autocomplete("modulo")
     async def unload_autocomplete(self, interaction: discord.Interaction, current: str):
+        # No unload, só listar módulos carregados
         if not await self._is_owner(interaction):
             return []
         choices = []
@@ -554,11 +553,15 @@ class CogsManager(commands.Cog):
     async def reload_autocomplete(self, interaction: discord.Interaction, current: str):
         return await self._module_autocomplete(interaction, current, include_all=True)
 
-    # =====================================================================
+    # ---------------------------------------------------------------------
     # TRATAMENTO DE ERROS DO GRUPO
-    # =====================================================================
-    @cogs.error
-    async def cogs_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+    # ---------------------------------------------------------------------
+    @cogs_group.error
+    async def cogs_group_error(
+        self,
+        interaction: discord.Interaction,
+        error: app_commands.AppCommandError
+    ) -> None:
         msgs = self._get_msgs()
         msg_final = msgs["errors.generic_error"]
 
@@ -572,16 +575,16 @@ class CogsManager(commands.Cog):
             else:
                 msg_final = msgs["errors.generic_error"]
         else:
-            logger.error(f"Erro não tratado no /cogs: {error}", exc_info=True)
+            logger.error("Erro não tratado no grupo /cogs: %s", error, exc_info=True)
 
         if interaction.response.is_done():
             await interaction.followup.send(msg_final, ephemeral=True)
         else:
             await interaction.response.send_message(msg_final, ephemeral=True)
 
-    # =====================================================================
+    # ---------------------------------------------------------------------
     # BUILD DE EMBEDS PARA STATUS
-    # =====================================================================
+    # ---------------------------------------------------------------------
     def _build_embeds(
         self,
         categorias: dict[str, list[str]],
@@ -644,6 +647,7 @@ class CogsManager(commands.Cog):
 
         return embeds
 
+
 # ---------------------------------------------------------------------
 # VIEW DE CONFIRMAÇÃO
 # ---------------------------------------------------------------------
@@ -671,6 +675,11 @@ class ConfirmView(discord.ui.View):
         self.stop()
         await interaction.response.defer()
 
-
+# ---------------------------------------------------------------------
+# SETUP
+# ---------------------------------------------------------------------
 async def setup(bot: commands.Bot) -> None:
-    await bot.add_cog(CogsManager(bot))
+    """Registra o cog e o grupo de comandos."""
+    cog = CogsManager(bot)
+    await bot.add_cog(cog)
+    bot.tree.add_command(cog.cogs_group)
