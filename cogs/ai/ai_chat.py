@@ -7,30 +7,77 @@ import os
 import logging
 import traceback
 import asyncio
-from typing import Optional
+import copy
+from typing import Optional, Dict
 
-from config.config import bot_config 
+from config.config import bot_config
 
 logger = logging.getLogger(__name__)
 
+# =================================================================
+#                      CONSTANTES PADRÃO
+# =================================================================
 MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024  # 8MB
 MAX_DISCORD_MSG_LEN = 1950
+MAX_ASK_LENGTH = 2000
+IMAGE_READ_TIMEOUT = 10.0
+DEFAULT_COOLDOWN_SECONDS = 30.0
+
+# =================================================================
+#                  LOCALE PADRÃO DO MÓDULO IA
+# =================================================================
+DEFAULT_AI_LOCALE = {
+    "messages": {
+        "api_key_missing": "❌ A chave da API não está configurada.",
+        "wrong_channel": "❌ Use o canal <#{channel_id}>.",
+        "empty_prompt": "❌ Envie um texto ou uma imagem.",
+        "ask_too_long": "❌ O texto é muito longo (máx. {max_length} caracteres).",
+        "invalid_image": "❌ Imagem inválida ou muito grande (máx. {max_mb} MB).",
+        "image_read_timeout": "❌ Tempo esgotado ao baixar a imagem.",
+        "internal_error": "❌ Erro interno: {error}",
+        "ignored": "Sem resposta da IA.",
+        "cooldown": "⏳ Aguarde {retry_after}s antes de usar novamente.",
+        "unexpected_error": "❌ Ocorreu um erro inesperado."
+    },
+    "prompts": {
+        "default_image_analysis": "Descreva esta imagem em detalhes.",
+        "system_injection_template": "Avatar: {avatar_url}\nDescrição: {desc_foto}"
+    },
+    "limits": {
+        "max_image_size_bytes": MAX_IMAGE_SIZE_BYTES,
+        "max_message_length": MAX_DISCORD_MSG_LEN,
+        "cooldown_seconds": DEFAULT_COOLDOWN_SECONDS
+    },
+    "bot_avatar_desc": ""
+}
 
 # =================================================================
 #                      COOLDOWN DINÂMICO
 # =================================================================
+def _get_ai_locale_for_cooldown(locale: str) -> dict:
+    """Retorna o locale da IA (com fallback) para uso no cooldown."""
+    custom = bot_config.get(f"locales.{locale}.ai", {})
+    if not isinstance(custom, dict):
+        custom = {}
+    merged = copy.deepcopy(DEFAULT_AI_LOCALE)
+    for section in ("messages", "prompts", "limits"):
+        if section in custom and isinstance(custom[section], dict):
+            merged[section].update(custom[section])
+    if "bot_avatar_desc" in custom:
+        merged["bot_avatar_desc"] = custom["bot_avatar_desc"]
+    return merged
+
 def _get_dynamic_cooldown_time(guild_id: Optional[int]) -> float:
     guild_id_str = str(guild_id) if guild_id else "dm"
     guild_configs = bot_config.get("guild_configs", {})
-    
+
     locale = guild_configs.get(
-        guild_id_str, 
+        guild_id_str,
         {"locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower()}
     ).get("locale", "pt_br").lower()
-    
-    config_ai = bot_config.get(f"locales.{locale}.ai", {})
-    
-    return float(config_ai.get("limits", {}).get("cooldown_seconds", 30.0))
+
+    config_ai = _get_ai_locale_for_cooldown(locale)
+    return float(config_ai.get("limits", {}).get("cooldown_seconds", DEFAULT_COOLDOWN_SECONDS))
 
 def slash_cooldown_factory(interaction: discord.Interaction) -> Optional[app_commands.Cooldown]:
     tempo = _get_dynamic_cooldown_time(interaction.guild_id)
@@ -53,22 +100,32 @@ class ChatAI(commands.Cog):
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
+        # Cache para persona e locks para evitar race condition
+        self._persona_cache: Dict[str, str] = {}
+        self._persona_locks: Dict[str, asyncio.Lock] = {}
+
     # =================================================================
-    #                               config
+    #                          CONFIG / LOCALE
     # =================================================================
     def _get_guild_data(self, guild_id: str) -> dict:
+        """Retorna dados do servidor (locale e modelo), com fallback."""
         guild_configs = bot_config.get("guild_configs", {})
         return guild_configs.get(
-            guild_id, 
+            guild_id,
             {
                 "locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower(),
                 "model_name": os.getenv("AI_MODEL_NAME", "gemini-2.5-flash")
             }
         )
 
+    def _get_ai_locale(self, locale: str) -> dict:
+        """Retorna o dicionário completo de configurações da IA para o locale, com fallback."""
+        return _get_ai_locale_for_cooldown(locale)
+
     def _get_translation(self, locale: str, section: str, key: str, **kwargs) -> str:
-        locale_data = bot_config.get(f"locales.{locale}.ai", {})
-        text = locale_data.get(section, {}).get(key, f"[Missing: {section}.{key} for {locale}]")
+        """Obtém uma mensagem ou prompt traduzido, com interpolação."""
+        locale_data = self._get_ai_locale(locale)
+        text = locale_data.get(section, {}).get(key, f"[Missing: {section}.{key}]")
         return text.format(**kwargs) if kwargs else text
 
     # =================================================================
@@ -90,6 +147,27 @@ class ChatAI(commands.Cog):
             chunks.append(text)
         return chunks
 
+    async def _load_persona(self, locale: str) -> str:
+        """Carrega (ou retorna do cache) o conteúdo da persona para o locale."""
+        if locale in self._persona_cache:
+            return self._persona_cache[locale]
+
+        lock = self._persona_locks.setdefault(locale, asyncio.Lock())
+        async with lock:
+            if locale in self._persona_cache:
+                return self._persona_cache[locale]
+
+            caminho_persona = os.path.join("locales", locale, "persona.txt")
+            try:
+                with open(caminho_persona, "r", encoding="utf-8") as f:
+                    persona = f.read()
+            except FileNotFoundError:
+                logger.warning(f"Arquivo de persona não encontrado em: {caminho_persona}")
+                persona = "Você é uma assistente virtual útil."
+
+            self._persona_cache[locale] = persona
+            return persona
+
     # =================================================================
     #                    MOTOR PRINCIPAL DA IA
     # =================================================================
@@ -110,16 +188,26 @@ class ChatAI(commands.Cog):
             await enviar_mensagem_func(msg("wrong_channel", channel_id=self.canal_permitido_id))
             return
 
+        # Limpa o texto
+        if ask is not None:
+            ask = ask.strip()
         if not ask and not img:
             await enviar_mensagem_func(msg("empty_prompt"))
             return
 
-        config_ai = bot_config.get(f"locales.{current_locale}.ai", {})
-        limits = config_ai.get("limits", {"max_image_size_bytes": MAX_IMAGE_SIZE_BYTES})
+        # Obtém configurações (limites, bot_avatar_desc etc.)
+        config_ai = self._get_ai_locale(current_locale)
+        limits = config_ai.get("limits", {})
 
+        # Validação do tamanho do texto
+        if ask and len(ask) > MAX_ASK_LENGTH:
+            await enviar_mensagem_func(msg("ask_too_long", max_length=MAX_ASK_LENGTH))
+            return
+
+        # Validação da imagem
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
-            max_size = limits.get("max_image_size_bytes", MAX_IMAGE_SIZE_BYTES) 
+            max_size = limits.get("max_image_size_bytes", MAX_IMAGE_SIZE_BYTES)
 
             if not is_valid_type or img.size > max_size:
                 max_mb = f"{max_size / (1024*1024):.0f}"
@@ -127,47 +215,59 @@ class ChatAI(commands.Cog):
                 return
 
         try:
-            conteudo_para_enviar = []
+            # =================================================================
+            #  CONSTRUÇÃO DO CONTEÚDO PARA A API (multimodal)
+            # =================================================================
+            parts = []
 
             if ask:
-                conteudo_para_enviar.append(ask)
-            elif img and not ask:
-                conteudo_para_enviar.append(prompt("default_image_analysis"))
+                parts.append(types.Part(text=ask))
+            elif img:
+                parts.append(types.Part(text=prompt("default_image_analysis")))
 
             if img:
-                bytes_image = await img.read()
-                dados_image = types.Part.from_bytes(data=bytes_image, mime_type=img.content_type or "image/png")
-                conteudo_para_enviar.append(dados_image)
+                try:
+                    bytes_image = await asyncio.wait_for(img.read(), timeout=IMAGE_READ_TIMEOUT)
+                except asyncio.TimeoutError:
+                    await enviar_mensagem_func(msg("image_read_timeout"))
+                    return
+
+                image_blob = types.Blob(
+                    mime_type=img.content_type or "image/png",
+                    data=bytes_image
+                )
+                parts.append(types.Part(inline_data=image_blob))
+
+            conteudo_para_enviar = types.Content(role="user", parts=parts)
 
             avatar_url = self.bot.user.display_avatar.url if self.bot.user and self.bot.user.display_avatar else "Nenhuma URL"
             desc_foto = config_ai.get("bot_avatar_desc", "")
 
             # =================================================================
-            #                    CARREGAMENTO DA PERSONA
+            #                    CARREGAMENTO DA PERSONA (com cache)
             # =================================================================
-            caminho_persona = os.path.join("locales", current_locale, "persona.txt")
-            
-            try:
-                with open(caminho_persona, "r", encoding="utf-8") as f:
-                    instrucao_dinamica = f.read()
-            except FileNotFoundError:
-                logger.warning(f"Arquivo de persona não encontrado em: {caminho_persona}")
-                instrucao_dinamica = "Você é uma assistente virtual útil." # Fallback de segurança
-            
-            template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
+            instrucao_dinamica = await self._load_persona(current_locale)
 
+            template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
             if template_injecao and not template_injecao.startswith("[Missing"):
                 instrucao_dinamica += f"\n\n{template_injecao}"
 
             api_config = types.GenerateContentConfig(system_instruction=instrucao_dinamica)
 
+            # =================================================================
+            #                    CHAMADA À API
+            # =================================================================
             response = await self.client.aio.models.generate_content(
                 model=current_model,
                 contents=conteudo_para_enviar,
                 config=api_config
             )
 
-            texto_resposta = response.text if response.text else msg("ignored")
+            try:
+                texto_resposta = response.text if response.text else msg("ignored")
+            except (AttributeError, IndexError):
+                texto_resposta = msg("ignored")
+
             tamanho_maximo = limits.get("max_message_length", MAX_DISCORD_MSG_LEN)
 
             if len(texto_resposta) > tamanho_maximo:
@@ -179,7 +279,7 @@ class ChatAI(commands.Cog):
 
         except Exception as e:
             logger.error(f"Erro ao gerar resposta da API: {e}\n{traceback.format_exc()}")
-            await enviar_mensagem_func(msg("internal_error", error=str(e))) 
+            await enviar_mensagem_func(msg("internal_error", error=str(e)))
 
     # =================================================================
     #               COMANDOS DE CONFIGURAÇÃO VIA SLASH
@@ -201,7 +301,7 @@ class ChatAI(commands.Cog):
             await interaction.response.send_message(
                 f"🔧 **Configuração Atual da IA:**\n"
                 f"🧠 Modelo: `{config_atual['model_name']}`\n"
-                f"*(O idioma do servidor é gerenciado separadamente)*", 
+                f"*(O idioma do servidor é gerenciado separadamente)*",
                 ephemeral=True
             )
             return
@@ -211,13 +311,20 @@ class ChatAI(commands.Cog):
         todas_configs[guild_id_str] = config_atual
 
         bot_config.set("guild_configs", todas_configs)
-        
-        sucesso = await bot_config.save("guild_configs")
+
+        # Ajuste para caso save() seja síncrono ou assíncrono
+        try:
+            sucesso = bot_config.save("guild_configs")
+            if asyncio.iscoroutine(sucesso):
+                sucesso = await sucesso
+        except Exception as e:
+            logger.error(f"Erro ao salvar config: {e}")
+            sucesso = False
 
         if sucesso:
             await interaction.response.send_message(
                 f"✅ **Modelo atualizado com sucesso!**\n"
-                f"🧠 Novo modelo definido para: `{model_name}`", 
+                f"🧠 Novo modelo definido para: `{model_name}`",
                 ephemeral=True
             )
         else:
@@ -260,10 +367,18 @@ class ChatAI(commands.Cog):
             logger.error(f"Erro no comando /ai: {error}")
             msg = self._get_translation(locale, "messages", "unexpected_error")
 
-        if interaction.response.is_done():
-            await interaction.followup.send(msg, ephemeral=True)
-        else:
-            await interaction.response.send_message(msg, ephemeral=True)
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send(msg, ephemeral=True)
+            else:
+                await interaction.response.send_message(msg, ephemeral=True)
+        except discord.InteractionResponded:
+            try:
+                await interaction.followup.send(msg, ephemeral=True)
+            except discord.HTTPException:
+                logger.error("Não foi possível enviar mensagem de erro ao usuário.")
+        except discord.HTTPException:
+            logger.error("Falha ao enviar mensagem de erro.")
 
 async def setup(bot):
     await bot.add_cog(ChatAI(bot))
