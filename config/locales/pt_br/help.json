@@ -5,7 +5,8 @@
     "dropdown_placeholder": "Escolha uma categoria...",
     "no_commands": "Nenhum comando disponível nesta categoria.",
     "footer": "Saka OS · Sistema de Ajuda",
-    "invalid_category": "❌ Categoria '{cat}' não encontrada. Use o menu para ver as opções."
+    "invalid_category": "❌ Categoria '{cat}' não encontrada. Use o menu para ver as opções.",
+    "error_message": "❌ Ocorreu um erro ao processar sua solicitação. Tente novamente mais tarde."
   },
   "categorias": {
     "admin": {
@@ -34,7 +35,7 @@
         }
       ]
     },
-    "moderação": {
+    "moderacao": {
       "nome": "🛡️ Moderação",
       "descricao": "Comandos para manter o servidor limpo e organizado.",
       "comandos": [
@@ -100,17 +101,17 @@
         {
           "cmd": "/ai",
           "emoji": "🤖",
-          "desc": "Converse comigo! (!ai mescla Imagem e Texto)",
+          "desc": "Converse comigo! Sistema de IA multimodal.",
           "subcomandos": [
             {
               "cmd": "/ai ask",
               "emoji": "💬",
-              "desc": "Bate-papo por texto."
+              "desc": "Bate-papo por texto com a IA."
             },
             {
               "cmd": "/ai img",
               "emoji": "🖼️",
-              "desc": "Eu farei um comentário sobre a imagem em anexo."
+              "desc": "Análise de imagens com comentários da IA."
             }
           ]
         }
