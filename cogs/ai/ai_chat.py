@@ -284,8 +284,14 @@ class ChatAI(commands.Cog):
     # =================================================================
     #               COMANDOS DE CONFIGURAÇÃO VIA SLASH
     # =================================================================
-    @app_commands.command(name="ai_config", description="Altera o modelo da Inteligência Artificial.")
-    @app_commands.guild_only()
+    # Grupo principal /ai
+    ai_group = app_commands.Group(
+        name="ai",
+        description="Comandos relacionados à Inteligência Artificial",
+        guild_only=True
+    )
+
+    @ai_group.command(name="config", description="Altera o modelo da Inteligência Artificial.")
     @app_commands.default_permissions(administrator=True)
     @app_commands.choices(
         model_name=[
@@ -330,10 +336,55 @@ class ChatAI(commands.Cog):
         else:
             await interaction.response.send_message("❌ Houve um erro ao salvar a configuração.", ephemeral=True)
 
+    @ai_group.command(name="img", description="Envie uma imagem para a IA analisar.")
+    async def ai_img(self, interaction: discord.Interaction, img: discord.Attachment):
+        """Comando específico para análise de imagem."""
+        await interaction.response.defer(thinking=True)
+        await self._gerar_resposta(
+            interaction.guild_id,
+            interaction.channel_id,
+            None,  # Sem texto
+            img,
+            interaction.followup.send
+        )
+
+    @ai_img.error
+    async def ai_img_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        await self._handle_slash_error(interaction, error)
+
+    @ai_config.error
+    async def ai_config_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        await self._handle_slash_error(interaction, error)
+
+    async def _handle_slash_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        """Handler genérico para erros de comandos slash."""
+        guild_id_str = str(interaction.guild_id) if interaction.guild_id else "dm"
+        guild_data = self._get_guild_data(guild_id_str)
+        locale = guild_data["locale"]
+
+        if isinstance(error, app_commands.CommandOnCooldown):
+            msg = self._get_translation(locale, "messages", "cooldown", retry_after=f"{error.retry_after:.1f}")
+        else:
+            logger.error(f"Erro no comando slash: {error}")
+            msg = self._get_translation(locale, "messages", "unexpected_error")
+
+        try:
+            if interaction.response.is_done():
+                await interaction.followup.send(msg, ephemeral=True)
+            else:
+                await interaction.response.send_message(msg, ephemeral=True)
+        except discord.InteractionResponded:
+            try:
+                await interaction.followup.send(msg, ephemeral=True)
+            except discord.HTTPException:
+                logger.error("Não foi possível enviar mensagem de erro ao usuário.")
+        except discord.HTTPException:
+            logger.error("Falha ao enviar mensagem de erro.")
+
     # =================================================================
     #                        COMANDOS DA IA
     # =================================================================
-    @commands.command(name="ai", aliases=["ia"])
+    @commands.command(name="ai")
     @commands.dynamic_cooldown(prefix_cooldown_factory, commands.BucketType.user)
     async def prefix_ai(self, ctx: commands.Context, *, ask: str = None):
         img = ctx.message.attachments[0] if ctx.message.attachments else None
@@ -357,28 +408,7 @@ class ChatAI(commands.Cog):
 
     @slash_ai.error
     async def slash_ai_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        guild_id_str = str(interaction.guild_id) if interaction.guild_id else "dm"
-        guild_data = self._get_guild_data(guild_id_str)
-        locale = guild_data["locale"]
-
-        if isinstance(error, app_commands.CommandOnCooldown):
-            msg = self._get_translation(locale, "messages", "cooldown", retry_after=f"{error.retry_after:.1f}")
-        else:
-            logger.error(f"Erro no comando /ai: {error}")
-            msg = self._get_translation(locale, "messages", "unexpected_error")
-
-        try:
-            if interaction.response.is_done():
-                await interaction.followup.send(msg, ephemeral=True)
-            else:
-                await interaction.response.send_message(msg, ephemeral=True)
-        except discord.InteractionResponded:
-            try:
-                await interaction.followup.send(msg, ephemeral=True)
-            except discord.HTTPException:
-                logger.error("Não foi possível enviar mensagem de erro ao usuário.")
-        except discord.HTTPException:
-            logger.error("Falha ao enviar mensagem de erro.")
+        await self._handle_slash_error(interaction, error)
 
 async def setup(bot):
     await bot.add_cog(ChatAI(bot))
