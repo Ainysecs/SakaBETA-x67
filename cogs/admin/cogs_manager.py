@@ -7,33 +7,54 @@ from collections import defaultdict
 
 logger = logging.getLogger('saka.cogs.cogs_manager')
 
+DEFAULT_MSGS = {
+    "status.online": "✅ `{modulo}`",
+    "status.offline": "❌ `{modulo}`",
+    "embeds.title": "📊 Painel de Módulos",
+    "embeds.folder": "📁 {pasta}",
+    "embeds.footer": "{online}/{total} módulos carregados",
+    "responses.relatorio_sucesso": "📋 Relatório gerado com sucesso!",
+    "errors.dir_not_found": "❌ O diretório 'cogs' não foi encontrado.",
+    "errors.no_categories": "Nenhum módulo encontrado.",
+    "errors.corte_lista": "\n... (lista truncada)",
+    "errors.not_owner": "❌ Apenas o dono do bot pode usar este comando.",
+    "errors.generic_error": "❌ Ocorreu um erro ao gerar o relatório."
+}
+
 class CogsManager(commands.Cog):
+    """Módulo de Gerenciamento e Monitoramento de Cogs."""
+    
     MAX_EMBED_FIELD_LENGTH = 1024
 
-    def __init__(self, bot: commands.Bot) -> None:
+    def __init__(self, bot: commands.Bot):
         self.bot = bot
         self.cogs_dir = Path("cogs")
 
-    def _get_msg(self, path: str) -> str:
-        caminho_completo = f"locales.pt_br.admin.cogs_manager.{path}"
-        
-        dados = self.bot.config.get(caminho_completo)
+    # =====================================================================
+    # MÉTODO AUXILIAR
+    # =====================================================================
+    def _get_msgs(self) -> dict:
+        """
+        Retorna as mensagens localizadas para o módulo de gerenciamento de cogs.
+        """
+        return self.bot.config.get_locale("admin.cogs_manager", DEFAULT_MSGS)
 
-        if not dados:
-            logger.warning(f"⚠️ Tradução não encontrada para: '{caminho_completo}'")
-            return f"❌ [Erro de Localização: {path}]"
-            
-        return str(dados)
-
-    @commands.hybrid_command(name="cogs", hidden=True, description="[DEV] Painel detalhado com o status de todos os módulos")
+    # =====================================================================
+    # COMANDO: /cogs
+    # =====================================================================
+    @app_commands.command(name="cogs", description="[DEV] Painel detalhado com o status de todos os módulos")
+    @app_commands.guild_only()
     @app_commands.default_permissions(administrator=True)
-    @commands.is_owner()
-    async def cogs(self, ctx: commands.Context) -> None:
-        await ctx.defer(ephemeral=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    @app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
+    async def cogs(self, interaction: discord.Interaction):
+        await interaction.response.defer(ephemeral=True)
+
+        msgs = self._get_msgs()
 
         if not self.cogs_dir.exists() or not self.cogs_dir.is_dir():
             logger.warning("O diretório 'cogs' não foi encontrado durante a execução do comando /cogs.")
-            await ctx.send(self._get_msg("errors.dir_not_found"), ephemeral=True)
+            await interaction.followup.send(msgs["errors.dir_not_found"], ephemeral=True)
             return
 
         carregados = set(self.bot.extensions.keys())
@@ -50,21 +71,21 @@ class CogsManager(commands.Cog):
 
             total_encontrados += 1
             if modulo in carregados:
-                categorias[nome_pasta].append(self._get_msg("status.online").format(modulo=modulo))
+                categorias[nome_pasta].append(msgs["status.online"].format(modulo=modulo))
                 total_online += 1
             else:
-                categorias[nome_pasta].append(self._get_msg("status.offline").format(modulo=modulo))
+                categorias[nome_pasta].append(msgs["status.offline"].format(modulo=modulo))
 
         embed = discord.Embed(
-            title=self._get_msg("embeds.title"),
+            title=msgs["embeds.title"],
             color=discord.Color.blurple(),
             timestamp=discord.utils.utcnow()
         )
 
         if not categorias:
-            embed.description = self._get_msg("errors.no_categories")
+            embed.description = msgs["errors.no_categories"]
         else:
-            mensagem_corte = self._get_msg("errors.corte_lista")
+            mensagem_corte = msgs["errors.corte_lista"]
             for pasta, modulos in categorias.items():
                 valor_field = ""
 
@@ -74,30 +95,39 @@ class CogsManager(commands.Cog):
                         break
                     valor_field += f"{mod}\n"
 
-                nome_field = self._get_msg("embeds.folder").format(pasta=pasta)
+                nome_field = msgs["embeds.folder"].format(pasta=pasta)
                 embed.add_field(name=nome_field, value=valor_field.strip(), inline=False)
 
-        footer_text = self._get_msg("embeds.footer").format(online=total_online, total=total_encontrados)
+        footer_text = msgs["embeds.footer"].format(online=total_online, total=total_encontrados)
         embed.set_footer(text=footer_text)
 
-        await ctx.send(
-            content=self._get_msg("responses.relatorio_sucesso"),
+        logger.info(f"📊 Relatório de módulos gerado por {interaction.user.name}")
+
+        await interaction.followup.send(
+            content=msgs["responses.relatorio_sucesso"],
             embed=embed,
             ephemeral=True
         )
 
+    # ==========================================
+    # TRATAMENTO DE ERROS
+    # ==========================================
     @cogs.error
-    async def cogs_error(self, ctx: commands.Context, error: commands.CommandError) -> None:
-        if isinstance(error, commands.NotOwner):
-            await ctx.send(self._get_msg("errors.not_owner"), ephemeral=True)
+    async def cogs_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
+        msgs = self._get_msgs()
+        msg_final = msgs["errors.generic_error"]
+
+        if isinstance(error, app_commands.MissingPermissions):
+            msg_final = msgs["errors.not_owner"]
+        elif isinstance(error, app_commands.CommandOnCooldown):
+            msg_final = msgs["errors.not_owner"]  # Ou crie uma mensagem específica para cooldown
         else:
-            logger.error(f"Erro inesperado no comando /cogs disparado por {ctx.author}: {error}", exc_info=True)
+            logger.error(f"Erro não tratado no /cogs: {error}", exc_info=True)
 
-            err_msg = self._get_msg("errors.generic_error")
-            if ctx.interaction and ctx.interaction.response.is_done():
-                await ctx.interaction.followup.send(err_msg, ephemeral=True)
-            else:
-                await ctx.send(err_msg, ephemeral=True)
+        if interaction.response.is_done():
+            await interaction.followup.send(msg_final, ephemeral=True)
+        else:
+            await interaction.response.send_message(msg_final, ephemeral=True)
 
-async def setup(bot: commands.Bot) -> None:
+async def setup(bot: commands.Bot):
     await bot.add_cog(CogsManager(bot))
