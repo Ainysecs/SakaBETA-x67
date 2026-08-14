@@ -104,14 +104,14 @@
           "desc": "Converse comigo! Sistema de IA multimodal.",
           "subcomandos": [
             {
-              "cmd": "/ai ask",
-              "emoji": "💬",
-              "desc": "Bate-papo por texto com a IA."
-            },
-            {
               "cmd": "/ai img",
               "emoji": "🖼️",
               "desc": "Análise de imagens com comentários da IA."
+            },
+            {
+              "cmd": "/ai config",
+              "emoji": "⚙️",
+              "desc": "Configure o modelo que você deseja usar para a IA."
             }
           ]
         }
