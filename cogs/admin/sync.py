@@ -11,19 +11,19 @@ logger = logging.getLogger('saka.cogs.admin')
 # TEXTOS PADRÃO
 # =================================================================
 DEFAULT_TEXTS = {
-    "no_guild": "❌ Este comando só pode ser usado dentro de um servidor.",
-    "local_success": "✨ Comandos globais copiados e sincronizados localmente: **{count}** comandos.",
-    "global_success": "🌍 Sincronização global concluída: **{count}** comandos.",
+    "no_guild": "Este comando só pode ser usado dentro de um servidor.",
+    "local_success": "Comandos globais copiados e sincronizados localmente: **{count}** comandos.",
+    "global_success": "Sincronização global concluída: **{count}** comandos.",
     "global_note": "O Discord pode levar até 1 hora para propagar as alterações.",
-    "clear_success": "🧹 Todos os comandos foram removidos do cache do Discord.",
-    "clear_warning": "⚠️ Agora é necessário recarregar os comandos (`!reload all`) para reconstruir a árvore.",
-    "check_header": "🔍 Comandos registrados na árvore global:",
-    "check_empty": "🔍 A árvore global está vazia.",
-    "http_error": "⏳ O Discord está limitando as requisições. Aguarde um momento e tente novamente.",
-    "internal_error": "💢 Ocorreu um erro interno durante a sincronização.",
-    "missing_permissions": "💢 Você não tem permissão de administrador para usar este comando.",
-    "missing_argument": "💢 Informe o escopo: `local`, `global`, `clear` ou `check`.",
-    "unexpected_error": "❌ Ocorreu um erro inesperado.",
+    "clear_success": "Todos os comandos foram removidos do cache do Discord.",
+    "clear_warning": "Agora é necessário recarregar os comandos (`!reload all`) para reconstruir a árvore.",
+    "check_header": "Comandos registrados na árvore global:",
+    "check_empty": "A árvore global está vazia.",
+    "http_error": "O Discord está limitando as requisições. Aguarde um momento e tente novamente.",
+    "internal_error": "Ocorreu um erro interno durante a sincronização.",
+    "missing_permissions": "Você não tem permissão de administrador para usar este comando.",
+    "missing_argument": "Informe o escopo: `local`, `global`, `clear` ou `check`.",
+    "unexpected_error": "Ocorreu um erro inesperado.",
 }
 
 class SakaCoreAdmin(commands.Cog):
