@@ -1,0 +1,15 @@
+{
+  "no_guild": "❌ B-baka! Eu só consigo sincronizar comandos dentro de um servidor!\nO que você esperava? Que eu trabalhasse no limbo? 🙄",
+  "local_success": "✨ Prontinho! Copiei os comandos globais e sincronizei **{count}** comandos localmente neste servidor para testes rápidos.\nUse logo os seus comandos com `/` e não me irrite! 💅",
+  "global_success": "🌍 Ugh... Sincronizei **{count}** comandos **globalmente**.\nAgora o mundo inteiro vai poder usar minhas funcionalidades... que sorte a deles! 💅",
+  "global_note": "⏳ Ah, e não se esqueça: o Discord pode demorar até **1 hora** pra propagar essas mudanças para os plebeus em outros servidores!\nNão venha me encher reclamando que não funcionou, hein! 😤",
+  "clear_success": "🧹 Faxina completa! Apaguei **todos** os comandos antigos do cache do Discord.\n\nFique tranquilo, minha memória continua intacta! Diferente da sua, que esquece de me agradecer... 💢",
+  "clear_warning": "⚠️ Agora você **precisa** recarregar os comandos usando `!reload all` para reconstruir a árvore.\nNão me culpe se você for burro demais pra fazer isso direito! Hmph!! 😤",
+  "check_header": "🔍 **Comandos registrados na árvore global:**",
+  "check_empty": "🔍 **A árvore global do Discord está 100% vazia!**\nNossos comandos limpos foram desativados com sucesso.\nTá feliz agora, seu destruidor de comandos? 🧹",
+  "http_error": "⏳ O Discord está me limitando! Você tá fazendo isso rápido demais, **b-baka**!\n\nEspera uns minutinhos antes de me encher de novo! 😤",
+  "internal_error": "💢 Ah, ótimo! Deu um erro interno bizarro na hora de sincronizar.\nVai olhar o terminal, seu inútil! Eu não faço milagres! 😤",
+  "missing_permissions": "💢 Quem você pensa que é? Só a autoridade máxima do servidor pode me dar esse tipo de ordem!\n\n**Hmph!!** Volte quando for um **Administrador** de verdade! 💅",
+  "missing_argument": "💢 B-baka! Você precisa me dizer o que sincronizar!\n\nUse `local`, `global`, `clear` ou `check`.\nNão é tão difícil assim, né? 🙄",
+  "unexpected_error": "❌ Deu algum problema interno bizarro.\nNão é culpa minha... provavelmente! 💢"
+}
