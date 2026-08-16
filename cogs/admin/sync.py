@@ -4,7 +4,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-from ..config import bot_config
+from config.config import bot_config
 logger = logging.getLogger('saka.cogs.admin')
 
 # =================================================================
