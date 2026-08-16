@@ -6,50 +6,26 @@ from discord import app_commands
 from discord.ext import commands
 from discord.http import Route
 
-from config.config import bot_config
+from core.cog_base import SakaCog
 logger = logging.getLogger('saka.cogs.admin')
 
-class SakaCoreAdmin(commands.Cog):
+class SakaCoreAdmin(SakaCog):
     """Comando administrativo para gerenciar a árvore de comandos slash da Saka."""
 
     def __init__(self, bot: commands.Bot):
-        self.bot = bot
-        self.texts = bot_config.get_locale("sync", default={})
-
-        required_keys = [
-            "no_guild", "local_success", "global_success", "global_note",
-            "clear_success", "clear_warning", "check_header", "check_empty",
-            "http_error", "internal_error", "missing_permissions",
-            "missing_argument", "unexpected_error", "clear_confirmation_required"
-        ]
-
-        missing = [k for k in required_keys if k not in self.texts]
-        if missing:
-            raise RuntimeError(
-                f"❌ Arquivo de localização 'sync' está incompleto. "
-                f"Chaves faltando: {', '.join(missing)}"
-            )
-
-        logger.info("✅ Textos do módulo 'sync' carregados com sucesso.")
-
-    def _text(self, key: str, **kwargs) -> str:
-        """Busca uma mensagem no dicionário carregado."""
-        msg = self.texts.get(key)
-        if msg is None:
-            logger.error(f"⚠️ Chave de texto '{key}' não encontrada no locale 'sync'.")
-            return f"⚠️ [FALTA TEXTO: {key}]"
-
-        try:
-            return msg.format(**kwargs)
-        except KeyError as e:
-            logger.error(
-                f"⚠️ Placeholder '{{{e}}}' faltando no texto '{key}'. "
-                f"Texto original: {msg}"
-            )
-            return f"⚠️ [Erro interno de formatação: {key}]"
+        super().__init__(
+            bot,
+            cog_name="sync",
+            required_keys=[
+                "no_guild", "local_success", "global_success", "global_note",
+                "clear_success", "clear_warning", "check_header", "check_empty",
+                "http_error", "internal_error", "missing_permissions",
+                "missing_argument", "unexpected_error", "clear_confirmation_required"
+            ]
+        )
 
     async def _responder(self, ctx: commands.Context, mensagem: str, ephemeral: bool = True):
-        """Envia resposta de forma híbrida, com tratamento de interações e prefixo."""
+        """Envia resposta híbrida com tratamento de interações e prefixo."""
         if len(mensagem) > 2000:
             mensagem = mensagem[:1990] + "..."
 
@@ -67,8 +43,15 @@ class SakaCoreAdmin(commands.Cog):
                 else:
                     raise
 
-    @commands.hybrid_command(name="sync",hidden=True,description="[DEV] Painel de controle da árvore de comandos da Saka.")
-    @app_commands.describe(escopo="Escolha o modo de manutenção da árvore de comandos",confirmacao="Digite -y para confirmar a faxina total (apenas para escopo='clear')")
+    @commands.hybrid_command(
+        name="sync",
+        hidden=True,
+        description="[DEV] Painel de controle da árvore de comandos da Saka."
+    )
+    @app_commands.describe(
+        escopo="Escolha o modo de manutenção da árvore de comandos",
+        confirmacao="Digite -y para confirmar a faxina total (apenas para escopo='clear')"
+    )
     @app_commands.default_permissions(administrator=True)
     @app_commands.checks.has_permissions(administrator=True)
     @commands.has_permissions(administrator=True)
@@ -85,8 +68,7 @@ class SakaCoreAdmin(commands.Cog):
         else:
             await ctx.typing()
 
-        executor = ctx.author.name
-        logger.info(f"[SYNC] Comando disparado por {executor} com escopo: '{escopo}'")
+        logger.info(f"[SYNC] Comando disparado por {ctx.author.name} com escopo: '{escopo}'")
 
         if escopo == "clear" and confirmacao != "-y":
             return await self._responder(ctx, self._text("clear_confirmation_required"))
@@ -104,19 +86,17 @@ class SakaCoreAdmin(commands.Cog):
             await self._handle_sync_error(ctx, e, escopo)
 
     async def _sync_local(self, ctx: commands.Context):
-        """Copia comandos globais para a guilda atual e sincroniza localmente."""
         guild = ctx.guild
         if not guild:
             return await self._responder(ctx, self._text("no_guild"))
 
-        logger.info(f"[SYNC LOCAL] Copiando comandos globais temporariamente para a guilda: {guild.name} ({guild.id})")
+        logger.info(f"[SYNC LOCAL] Copiando comandos globais para a guilda: {guild.name} ({guild.id})")
         self.bot.tree.copy_global_to(guild=guild)
         synced = await self.bot.tree.sync(guild=guild)
         logger.info(f"[SYNC LOCAL SUCESSO] {len(synced)} comandos sincronizados localmente no servidor {guild.id}.")
         await self._responder(ctx, self._text("local_success", count=len(synced)))
 
     async def _sync_global(self, ctx: commands.Context):
-        """Sincroniza todos os comandos globais na API do Discord."""
         logger.info("[SYNC GLOBAL] Iniciando sincronização na árvore global do Discord.")
         synced = await self.bot.tree.sync()
         logger.info(f"[SYNC GLOBAL SUCESSO] {len(synced)} comandos sincronizados globalmente.")
@@ -124,14 +104,10 @@ class SakaCoreAdmin(commands.Cog):
         await self._responder(ctx, msg)
 
     async def _sync_clear(self, ctx: commands.Context):
-        """Remove todos os comandos da API do Discord sem afetar a árvore interna.
-
-        Dessa forma, os comandos podem ser restaurados com um simples `sync local`
-        ou `sync global`, sem necessidade de reiniciar o bot.
-        """
         guild = ctx.guild
         executor = ctx.author.name
         logger.warning(f"[SYNC CLEAR] Faxina total iniciada por {executor}.")
+
         app_id = self.bot.application_id or (await self.bot.application_info()).id
         deleted_global = 0
         deleted_guild = 0
@@ -180,7 +156,6 @@ class SakaCoreAdmin(commands.Cog):
         await self._responder(ctx, msg)
 
     async def _delete_command(self, route: Route) -> bool:
-        """Deleta um comando via requisição HTTP direta. Retorna True se sucesso."""
         try:
             await self.bot.http.request(route)
             return True
@@ -189,7 +164,6 @@ class SakaCoreAdmin(commands.Cog):
             return False
 
     async def _sync_check(self, ctx: commands.Context):
-        """Lista os comandos globais registrados na API do Discord."""
         logger.info("[SYNC CHECK] Verificando comandos globais na API do Discord.")
         tree_commands = await self.bot.tree.fetch_commands(guild=None)
         nomes = [f"`/{cmd.name}`" for cmd in tree_commands]
@@ -202,7 +176,6 @@ class SakaCoreAdmin(commands.Cog):
         await self._responder(ctx, msg)
 
     async def _handle_sync_error(self, ctx: commands.Context, error: Exception, escopo: str):
-        """Trata erros durante as operações de sincronização."""
         if isinstance(error, discord.HTTPException):
             logger.warning(f"[SYNC HTTP ERROR] O Discord barrou a requisição ({escopo}): {error}")
             await self._responder(ctx, self._text("http_error"))
@@ -212,10 +185,8 @@ class SakaCoreAdmin(commands.Cog):
 
     @sync.error
     async def sync_error(self, ctx: commands.Context, error: commands.CommandError):
-        """Handler de erros do comando sync."""
-        executor = ctx.author.name
         if isinstance(error, commands.MissingPermissions):
-            logger.warning(f"[SYNC NEGADO] {executor} tentou usar o comando sem permissões de administrador.")
+            logger.warning(f"[SYNC NEGADO] {ctx.author.name} tentou usar o comando sem permissões de administrador.")
             await self._responder(ctx, self._text("missing_permissions"))
         elif isinstance(error, commands.MissingRequiredArgument):
             await self._responder(ctx, self._text("missing_argument"))
