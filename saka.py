@@ -1,10 +1,8 @@
 import asyncio
 import logging
 import os
-from keep_alive import keep_alive
 import sys
 from pathlib import Path
-
 import aiohttp
 import discord
 import gspread
@@ -19,36 +17,48 @@ try:
 except ImportError:
     SENTRY_AVAILABLE = False
 
-load_dotenv()
+try:
+    from keep_alive import keep_alive
+except ImportError:
+    keep_alive = None
 
+load_dotenv()
 logger = logging.getLogger('saka.core')
 
 class SakaBot(commands.Bot):
     def __init__(self, config: BotConfig) -> None:
         self.config: BotConfig = config
-
         super().__init__(
             command_prefix=self._get_prefix,
             intents=self._setup_intents(),
             help_command=None
         )
 
+        # Versões
         self.versao_bot: str = self.config.get("version.version_bot", "vDesconhecida")
         self.versao_config: str = self.config.get("version.version_config", "vDesconhecida")
         self.versao: str = self.versao_bot
 
+        # Idioma e configurações por servidor
         self.idioma_base: str = self.config.get("config_geral.idioma_padrao", "pt_br")
-        self.idiomas_servidores: dict[int, str] = {} 
+        self.idiomas_servidores: dict[int, str] = {}
 
+        # Sessão web e planilhas
         self.web_session: aiohttp.ClientSession | None = None
         self.planilhas: gspread.Client | None = None
 
+    # =================================================================
+    #                     CONFIGURAÇÃO DE INTENTS
+    # =================================================================
     @staticmethod
     def _setup_intents() -> discord.Intents:
         intents = discord.Intents.default()
         intents.message_content = True
         return intents
 
+    # =================================================================
+    #                     PREFIXO E FILTROS
+    # =================================================================
     async def _get_prefix(self, bot: commands.Bot, message: discord.Message) -> list[str] | str:
         if not message.guild:
             return "!"
@@ -79,14 +89,28 @@ class SakaBot(commands.Bot):
         if SENTRY_AVAILABLE and os.getenv("SENTRY_DSN"):
             sentry_sdk.capture_exception(error)
 
+    # =================================================================
+    #                     MÉTODOS AUXILIARES PARA COGS
+    # =================================================================
+    def get_cog_config(self, cog_name: str, default: dict | None = None) -> dict:
+        """
+        Retorna o bloco de configuração de um cog específico.
+        Exemplo: bot.get_cog_config("sync") retorna os dados do arquivo sync.json.
+        """
+        return self.config.get(cog_name, default if default is not None else {})
+
+    # =================================================================
+    #                     SETUP E CARREGAMENTO DE COGS
+    # =================================================================
     async def setup_hook(self) -> None:
         logger.info(f"⚙️ Iniciando a Saka {self.versao} (CoreGear {self.versao_config})...")
 
         self.config.start_watchdog()
+        logger.info("👀 Watchdog de configurações iniciado.")
 
         self.web_session = aiohttp.ClientSession()
         logger.info("🌐 Sessão web global iniciada.")
-        
+
         self.add_check(self._bloquear_dms_prefixo)
         self.tree.interaction_check = self._bloquear_dms_slash
         self.tree.on_error = self._on_tree_error
@@ -96,7 +120,7 @@ class SakaBot(commands.Bot):
         cogs_dir.mkdir(exist_ok=True)
 
         for py_file in cogs_dir.rglob("*.py"):
-            if py_file.name.startswith("_"): 
+            if py_file.name.startswith("_"):
                 continue
 
             cog_path = ".".join(py_file.with_suffix("").parts)
@@ -127,6 +151,7 @@ class SakaBot(commands.Bot):
         if hasattr(self, 'config'):
             if hasattr(self.config, 'stop_watchdog'):
                 self.config.stop_watchdog()
+                logger.info("👀 Watchdog parado.")
 
             logger.info("💾 Salvando configurações pendentes...")
             await self.config.save_all()
@@ -150,7 +175,7 @@ async def run_bot() -> None:
         )
         logger.info("🛡️ Sentry ativado! Vigiando erros críticos na nuvem.")
 
-    if os.getenv("RENDER"):
+    if os.getenv("RENDER") and keep_alive is not None:
         try:
             keep_alive()
             logger.info("🌐 Ambiente de produção detectado. Keep_alive ativado.")
@@ -158,7 +183,6 @@ async def run_bot() -> None:
             logger.error("❌ Erro crítico ao iniciar o servidor keep_alive:", exc_info=e)
 
     logger.info("⚙️ Conectando com a configuração central...")
-
     bot = SakaBot(config=bot_config)
 
     token = os.getenv('DISCORD_TOKEN')
