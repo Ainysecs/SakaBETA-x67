@@ -1,6 +1,7 @@
 import asyncio
 import logging
 from typing import Literal, Optional
+
 import discord
 from discord import app_commands
 from discord.ext import commands
@@ -12,26 +13,28 @@ logger = logging.getLogger('saka.cogs.admin')
 class SakaCoreAdmin(commands.Cog):
     """Comando administrativo para gerenciar a árvore de comandos slash da Saka."""
 
+    REQUIRED_KEYS = [
+        "no_guild", "local_success", "global_success", "global_note",
+        "clear_success", "clear_warning", "check_header", "check_empty",
+        "http_error", "internal_error", "missing_permissions",
+        "missing_argument", "unexpected_error", "clear_confirmation_required",
+        "cooldown_message"
+    ]
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        # Carrega as mensagens localizadas usando o novo sistema
-        self.messages = self.bot.config.get_locale("sync", default={
-            "no_guild": "Este comando só pode ser usado em um servidor.",
-            "local_success": "{count} comandos sincronizados localmente neste servidor.",
-            "global_success": "{count} comandos sincronizados globalmente.",
-            "global_note": "A propagação global pode levar até 1 hora.",
-            "clear_success": "Limpeza concluída!\n\nComandos globais removidos: {global_count}\nComandos locais removidos: {guild_count}",
-            "clear_warning": "Os comandos slash podem levar até 1 hora para sumir dos servidores. Considere usar `/sync global` ou `/sync local` novamente para recriar a árvore.",
-            "check_header": "Comandos globais atualmente registrados:",
-            "check_empty": "Nenhum comando global registrado.",
-            "http_error": "O Discord rejeitou a solicitação. Tente novamente mais tarde.",
-            "internal_error": "Ocorreu um erro interno ao processar a sincronização.",
-            "missing_permissions": "Você precisa de permissão de Administrador para usar este comando.",
-            "missing_argument": "Você precisa especificar um escopo válido: `local`, `global`, `clear` ou `check`.",
-            "unexpected_error": "Erro inesperado ao executar o comando.",
-            "clear_confirmation_required": "Para confirmar a faxina total, use `confirmacao:-y` (ex: `/sync clear confirmacao:-y` ou `!sync clear -y`).",
-            "cooldown_message": "Aguarde {seconds} segundos antes de usar o comando novamente."
-        })
+        # Carrega as mensagens do locale ativo (ex: locales/pt_br/sync.json)
+        self.messages = self.bot.config.get_locale("sync")
+
+        # Valida chaves obrigatórias e preenche com placeholder se faltar
+        missing = [key for key in self.REQUIRED_KEYS if key not in self.messages]
+        if missing:
+            logger.error(
+                "Chaves de locale ausentes para o cog 'sync': %s",
+                ", ".join(missing)
+            )
+            for key in missing:
+                self.messages[key] = f"<{key}>"
 
     async def _responder(self, ctx: commands.Context, mensagem: str, ephemeral: bool = True):
         """Envia resposta híbrida com tratamento de interações e prefixo."""
@@ -39,11 +42,9 @@ class SakaCoreAdmin(commands.Cog):
             mensagem = mensagem[:1990] + "..."
 
         if ctx.interaction:
-            # Se já houve defer, usamos followup
             if ctx.interaction.response.is_done():
                 await ctx.interaction.followup.send(mensagem, ephemeral=ephemeral)
             else:
-                # Se não deferimos ainda, fazemos defer e depois followup
                 await ctx.interaction.response.defer(ephemeral=ephemeral)
                 await ctx.interaction.followup.send(mensagem, ephemeral=ephemeral)
         else:
@@ -213,7 +214,6 @@ class SakaCoreAdmin(commands.Cog):
         else:
             logger.error(f"[SYNC ERROR HANDLER] Erro não tratado: {error}", exc_info=True)
             await self._responder(ctx, self.messages["unexpected_error"])
-
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(SakaCoreAdmin(bot))
