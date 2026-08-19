@@ -6,23 +6,32 @@ from discord import app_commands
 from discord.ext import commands
 from discord.http import Route
 
-from core.cog_base import SakaCog
 logger = logging.getLogger('saka.cogs.admin')
 
-class SakaCoreAdmin(SakaCog):
+
+class SakaCoreAdmin(commands.Cog):
     """Comando administrativo para gerenciar a árvore de comandos slash da Saka."""
 
     def __init__(self, bot: commands.Bot):
-        super().__init__(
-            bot,
-            cog_name="sync",
-            required_keys=[
-                "no_guild", "local_success", "global_success", "global_note",
-                "clear_success", "clear_warning", "check_header", "check_empty",
-                "http_error", "internal_error", "missing_permissions",
-                "missing_argument", "unexpected_error", "clear_confirmation_required"
-            ]
-        )
+        self.bot = bot
+        # Carrega as mensagens localizadas usando o novo sistema
+        self.messages = self.bot.config.get_locale("sync", default={
+            "no_guild": "Este comando só pode ser usado em um servidor.",
+            "local_success": "{count} comandos sincronizados localmente neste servidor.",
+            "global_success": "{count} comandos sincronizados globalmente.",
+            "global_note": "A propagação global pode levar até 1 hora.",
+            "clear_success": "Limpeza concluída!\n\nComandos globais removidos: {global_count}\nComandos locais removidos: {guild_count}",
+            "clear_warning": "Os comandos slash podem levar até 1 hora para sumir dos servidores. Considere usar `/sync global` ou `/sync local` novamente para recriar a árvore.",
+            "check_header": "Comandos globais atualmente registrados:",
+            "check_empty": "Nenhum comando global registrado.",
+            "http_error": "O Discord rejeitou a solicitação. Tente novamente mais tarde.",
+            "internal_error": "Ocorreu um erro interno ao processar a sincronização.",
+            "missing_permissions": "Você precisa de permissão de Administrador para usar este comando.",
+            "missing_argument": "Você precisa especificar um escopo válido: `local`, `global`, `clear` ou `check`.",
+            "unexpected_error": "Erro inesperado ao executar o comando.",
+            "clear_confirmation_required": "Para confirmar a faxina total, use `confirmacao:-y` (ex: `/sync clear confirmacao:-y` ou `!sync clear -y`).",
+            "cooldown_message": "Aguarde {seconds} segundos antes de usar o comando novamente."
+        })
 
     async def _responder(self, ctx: commands.Context, mensagem: str, ephemeral: bool = True):
         """Envia resposta híbrida com tratamento de interações e prefixo."""
@@ -30,10 +39,13 @@ class SakaCoreAdmin(SakaCog):
             mensagem = mensagem[:1990] + "..."
 
         if ctx.interaction:
+            # Se já houve defer, usamos followup
             if ctx.interaction.response.is_done():
                 await ctx.interaction.followup.send(mensagem, ephemeral=ephemeral)
             else:
-                await ctx.interaction.response.send_message(mensagem, ephemeral=ephemeral)
+                # Se não deferimos ainda, fazemos defer e depois followup
+                await ctx.interaction.response.defer(ephemeral=ephemeral)
+                await ctx.interaction.followup.send(mensagem, ephemeral=ephemeral)
         else:
             try:
                 await ctx.reply(mensagem)
@@ -66,12 +78,12 @@ class SakaCoreAdmin(SakaCog):
         if ctx.interaction:
             await ctx.interaction.response.defer(ephemeral=True)
         else:
-            await ctx.typing()
+            await ctx.trigger_typing()
 
         logger.info(f"[SYNC] Comando disparado por {ctx.author.name} com escopo: '{escopo}'")
 
         if escopo == "clear" and confirmacao != "-y":
-            return await self._responder(ctx, self._text("clear_confirmation_required"))
+            return await self._responder(ctx, self.messages["clear_confirmation_required"])
 
         try:
             if escopo == "local":
@@ -88,19 +100,19 @@ class SakaCoreAdmin(SakaCog):
     async def _sync_local(self, ctx: commands.Context):
         guild = ctx.guild
         if not guild:
-            return await self._responder(ctx, self._text("no_guild"))
+            return await self._responder(ctx, self.messages["no_guild"])
 
         logger.info(f"[SYNC LOCAL] Copiando comandos globais para a guilda: {guild.name} ({guild.id})")
         self.bot.tree.copy_global_to(guild=guild)
         synced = await self.bot.tree.sync(guild=guild)
         logger.info(f"[SYNC LOCAL SUCESSO] {len(synced)} comandos sincronizados localmente no servidor {guild.id}.")
-        await self._responder(ctx, self._text("local_success", count=len(synced)))
+        await self._responder(ctx, self.messages["local_success"].format(count=len(synced)))
 
     async def _sync_global(self, ctx: commands.Context):
         logger.info("[SYNC GLOBAL] Iniciando sincronização na árvore global do Discord.")
         synced = await self.bot.tree.sync()
         logger.info(f"[SYNC GLOBAL SUCESSO] {len(synced)} comandos sincronizados globalmente.")
-        msg = self._text("global_success", count=len(synced)) + "\n" + self._text("global_note")
+        msg = self.messages["global_success"].format(count=len(synced)) + "\n" + self.messages["global_note"]
         await self._responder(ctx, msg)
 
     async def _sync_clear(self, ctx: commands.Context):
@@ -148,11 +160,10 @@ class SakaCoreAdmin(SakaCog):
         deleted_global = sum(1 for r in results if r is True)
         logger.info(f"[SYNC CLEAR] {deleted_global} comandos globais apagados com sucesso da API do Discord.")
 
-        msg = self._text(
-            "clear_success",
+        msg = self.messages["clear_success"].format(
             global_count=deleted_global,
             guild_count=deleted_guild
-        ) + "\n\n" + self._text("clear_warning")
+        ) + "\n\n" + self.messages["clear_warning"]
         await self._responder(ctx, msg)
 
     async def _delete_command(self, route: Route) -> bool:
@@ -169,32 +180,40 @@ class SakaCoreAdmin(SakaCog):
         nomes = [f"`/{cmd.name}`" for cmd in tree_commands]
 
         if nomes:
-            msg = self._text("check_header") + " " + ", ".join(nomes)
+            msg = self.messages["check_header"] + " " + ", ".join(nomes)
         else:
-            msg = self._text("check_empty")
+            msg = self.messages["check_empty"]
 
         await self._responder(ctx, msg)
 
     async def _handle_sync_error(self, ctx: commands.Context, error: Exception, escopo: str):
-        if isinstance(error, discord.HTTPException):
+        if isinstance(error, discord.Forbidden):
+            logger.warning(f"[SYNC FORBIDDEN] Permissões insuficientes para '{escopo}': {error}")
+            await self._responder(ctx, self.messages["http_error"])
+        elif isinstance(error, discord.NotFound):
+            logger.warning(f"[SYNC NOT FOUND] Recurso não encontrado para '{escopo}': {error}")
+            await self._responder(ctx, self.messages["http_error"])
+        elif isinstance(error, discord.HTTPException):
             logger.warning(f"[SYNC HTTP ERROR] O Discord barrou a requisição ({escopo}): {error}")
-            await self._responder(ctx, self._text("http_error"))
+            await self._responder(ctx, self.messages["http_error"])
         else:
             logger.error(f"[SYNC CRITICAL ERROR] Falha na operação '{escopo}': {error}", exc_info=True)
-            await self._responder(ctx, self._text("internal_error"))
+            await self._responder(ctx, self.messages["internal_error"])
 
     @sync.error
     async def sync_error(self, ctx: commands.Context, error: commands.CommandError):
         if isinstance(error, commands.MissingPermissions):
             logger.warning(f"[SYNC NEGADO] {ctx.author.name} tentou usar o comando sem permissões de administrador.")
-            await self._responder(ctx, self._text("missing_permissions"))
+            await self._responder(ctx, self.messages["missing_permissions"])
         elif isinstance(error, commands.MissingRequiredArgument):
-            await self._responder(ctx, self._text("missing_argument"))
+            await self._responder(ctx, self.messages["missing_argument"])
         elif isinstance(error, commands.CommandOnCooldown):
-            await self._responder(ctx, f"⏳ Aguarde {error.retry_after:.0f} segundos antes de usar novamente.")
+            retry_after = getattr(error, "retry_after", 0)
+            await self._responder(ctx, self.messages["cooldown_message"].format(seconds=int(retry_after)))
         else:
             logger.error(f"[SYNC ERROR HANDLER] Erro não tratado: {error}", exc_info=True)
-            await self._responder(ctx, self._text("unexpected_error"))
+            await self._responder(ctx, self.messages["unexpected_error"])
+
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(SakaCoreAdmin(bot))
