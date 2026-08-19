@@ -10,7 +10,6 @@ logger = logging.getLogger('saka.cogs.admin')
 
 class SakaCoreAdmin(commands.Cog):
     """Comando administrativo para gerenciar a árvore de comandos slash da Saka."""
-
     REQUIRED_KEYS = [
         "no_guild", "local_success", "global_success", "global_note",
         "clear_success", "clear_warning", "check_header", "check_empty",
@@ -66,7 +65,7 @@ class SakaCoreAdmin(commands.Cog):
 @commands.cooldown(1, 30, commands.BucketType.guild)
 async def sync(
     self,
-    ctx: commands.Context,
+    ctx,
     escopo: Literal["local", "global", "clear", "check"],
     confirmacao: Optional[str] = None
 ):
