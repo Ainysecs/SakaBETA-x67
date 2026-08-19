@@ -1,0 +1,17 @@
+{
+    "no_guild": "Este comando só pode ser usado em um servidor.",
+    "local_success": "✅ {count} comandos sincronizados localmente neste servidor.",
+    "global_success": "✅ {count} comandos sincronizados globalmente.",
+    "global_note": "⏳ A propagação global pode levar até 1 hora.",
+    "clear_success": "🧹 Faxina concluída!\n\nComandos globais removidos: {global_count}\nComandos locais removidos: {guild_count}",
+    "clear_warning": "⚠️ Os comandos slash podem levar até 1 hora para sumir dos servidores. Considere usar `/sync global` ou `/sync local` novamente para recriar a árvore.",
+    "check_header": "📋 Comandos globais atualmente registrados:",
+    "check_empty": "📭 Nenhum comando global registrado.",
+    "http_error": "❌ O Discord rejeitou a solicitação. Tente novamente mais tarde.",
+    "internal_error": "⚠️ Ocorreu um erro interno ao processar a sincronização.",
+    "missing_permissions": "❌ Você precisa de permissão de Administrador para usar este comando.",
+    "missing_argument": "❌ Você precisa especificar um escopo válido: `local`, `global`, `clear` ou `check`.",
+    "unexpected_error": "❌ Erro inesperado ao executar o comando.",
+    "clear_confirmation_required": "⚠️ Para confirmar a faxina total, use `confirmacao:-y` (ex: `/sync clear confirmacao:-y` ou `!sync clear -y`).",
+    "cooldown_message": "⏳ Aguarde {seconds} segundos antes de usar o comando novamente."
+}
