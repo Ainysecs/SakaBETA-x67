@@ -56,61 +56,49 @@ class SakaCoreAdmin(commands.Cog):
                 else:
                     raise
 
-# -----
-@commands.hybrid_command(
-    name="sync",
-    hidden=True,
-    description="[DEV] Painel de controle da árvore de comandos da Saka."
-)
-@app_commands.describe(
-    escopo="Escolha o modo de manutenção da árvore de comandos",
-    confirmacao="Digite -y para confirmar a faxina total (apenas para escopo='clear')"
-)
-@app_commands.default_permissions(administrator=True)
-@app_commands.checks.has_permissions(administrator=True)
-@commands.has_permissions(administrator=True)
-@commands.cooldown(1, 30, commands.BucketType.guild)
-async def sync(
-    self,
-    ctx: commands.Context,
-    escopo: Literal["local", "global", "clear", "check"],
-    confirmacao: Optional[str] = None
-):
-    """Gerencia a árvore de comandos do bot."""
-    if ctx.interaction:
-        # Para slash commands, fazemos defer para evitar timeout
-        await ctx.interaction.response.defer(ephemeral=True)
-        await self._execute_sync(ctx, escopo, confirmacao)
-    else:
-        # Para comandos de prefixo, mantemos o typing indicator ativo
-        async with ctx.typing():
+    @commands.hybrid_command(
+        name="sync",
+        hidden=True,
+        description="[DEV] Painel de controle da árvore de comandos da Saka."
+    )
+    @app_commands.describe(
+        escopo="Escolha o modo de manutenção da árvore de comandos",
+        confirmacao="Digite -y para confirmar a faxina total (apenas para escopo='clear')"
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    @commands.has_permissions(administrator=True)
+    @commands.cooldown(1, 30, commands.BucketType.guild)
+    async def sync(
+        self,
+        ctx: commands.Context,
+        escopo: Literal["local", "global", "clear", "check"],
+        confirmacao: Optional[str] = None
+    ):
+        """Gerencia a árvore de comandos do bot."""
+        if ctx.interaction:
+            await ctx.interaction.response.defer(ephemeral=True)
             await self._execute_sync(ctx, escopo, confirmacao)
+        else:
+            async with ctx.typing():
+             await self._execute_sync(ctx, escopo, confirmacao)
 
-async def _execute_sync(
-    self,
-    ctx: commands.Context,
-    escopo: str,
-    confirmacao: Optional[str]
-):
-    """Lógica central do comando sync, separada para reuso."""
-    logger.info(f"[SYNC] Comando disparado por {ctx.author.name} com escopo: '{escopo}'")
+        logger.info(f"[SYNC] Comando disparado por {ctx.author.name} com escopo: '{escopo}'")
 
-    if escopo == "clear" and confirmacao != "-y":
-        return await self._responder(ctx, self.messages["clear_confirmation_required"])
+        if escopo == "clear" and confirmacao != "-y":
+            return await self._responder(ctx, self.messages["clear_confirmation_required"])
 
-    try:
-        if escopo == "local":
-            await self._sync_local(ctx)
-        elif escopo == "global":
-            await self._sync_global(ctx)
-        elif escopo == "clear":
-            await self._sync_clear(ctx)
-        elif escopo == "check":
-            await self._sync_check(ctx)
-    except Exception as e:
-        await self._handle_sync_error(ctx, e, escopo)
-
-# -----
+        try:
+            if escopo == "local":
+                await self._sync_local(ctx)
+            elif escopo == "global":
+                await self._sync_global(ctx)
+            elif escopo == "clear":
+                await self._sync_clear(ctx)
+            elif escopo == "check":
+                await self._sync_check(ctx)
+        except Exception as e:
+            await self._handle_sync_error(ctx, e, escopo)
 
     async def _sync_local(self, ctx: commands.Context):
         guild = ctx.guild
