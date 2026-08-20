@@ -9,7 +9,7 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
-logger = logging.getLogger('saka.cogs.cogs_manager')
+logger = logging.getLogger('saka.cogs.nexus')
 
 class CogsManager(commands.Cog):
     """Gerenciamento completo de módulos: status, load, unload e reload."""
@@ -47,7 +47,7 @@ class CogsManager(commands.Cog):
         missing = [key for key in self.REQUIRED_KEYS if key not in self.messages]
         if missing:
             logger.error(
-                "Chaves de locale ausentes para o cog 'cogs_manager': %s",
+                "Chaves de locale ausentes para o cog 'nexus': %s",
                 ", ".join(missing)
             )
             for key in missing:
