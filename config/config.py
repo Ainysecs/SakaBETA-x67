@@ -1,7 +1,7 @@
 """"
 <<< gerenciador de configuracoes >>>
 
-Suporta multiplos formatos (JSON, YAML, TOML, TXT), carregamento recursivo,
+Suporta multiplos formatos (JSON, YAML, TOML e TXT), carregamento recursivo,
 acesso via dot notation, validacoes com Pydantic,hot-reload com watchdog,
 escrita atomica, bloqueio entre processos e notificacoes de mudancas.
 
@@ -11,7 +11,6 @@ Requer Python 3.11+. Dependencias opcionais:
     - tomli_w
     - filelock
 """
-
 import asyncio
 import copy
 import hashlib
@@ -36,7 +35,7 @@ except ImportError:
 
 try:
     import tomllib
-except ImportError:  # Python < 3.11
+except ImportError:
     tomllib = None
 
 try:
@@ -69,7 +68,6 @@ logger = logging.getLogger(__name__)
 T = TypeVar("T")
 M = TypeVar("M", bound=BaseModel)
 
-
 class BotConfig:
     """
     Gerenciador central de configuracoes.
@@ -84,7 +82,7 @@ class BotConfig:
         cfg.set("saka.idioma_base", "en")
         await cfg.save("saka")
 
-        # ValidaÃ§Ã£o com Pydantic
+        # Validação com Pydantic
         model = cfg.get_as("saka", MeuModelo)
 
         # Hot reload
@@ -109,7 +107,7 @@ class BotConfig:
 
         # Controle de concorrencia
         self._locks: Dict[str, asyncio.Lock] = {}
-        self._thread_lock = threading.RLock()  # protege _data e _file_map
+        self._thread_lock = threading.RLock()
 
         # Watchdog
         self._observer: Optional[Observer] = None
@@ -119,9 +117,8 @@ class BotConfig:
         self._listeners: List[Callable[[str, Any], None]] = []
 
         if not self._config_dir.exists() or not self._config_dir.is_dir():
-            logger.error("DiretÃ³rio de configuraÃ§Ã£o nÃ£o encontrado: %s", self._config_dir)
+            logger.error("Diretório de configuração não encontrado: %s", self._config_dir)
             self._config_dir.mkdir(parents=True, exist_ok=True)
-
         self._load_all_configs()
 
     # -------------------------------------------------------------------------
@@ -134,7 +131,6 @@ class BotConfig:
             file_key = ".".join(parts[:i])
             if file_key in self._data:
                 return file_key, ".".join(parts[i:])
-        # Se nenhum prefixo for encontrado, assume o primeiro segmento como chave
         return parts[0], ".".join(parts[1:])
 
     @overload
@@ -142,14 +138,7 @@ class BotConfig:
 
     @overload
     def get(self, dot_path: str, default: T) -> T: ...
-
     def get(self, dot_path: str, default: Any = None) -> Any:
-        """
-        Retorna o valor associado ao dot_path.
-
-        Se o valor for dict, list ou set, retorna uma cÃ³pia profunda para
-        evitar alteraÃ§Ãµes acidentais no estado interno.
-        """
         file_key, inner_path = self._resolve_path(dot_path)
         with self._thread_lock:
             if file_key not in self._data:
@@ -171,9 +160,9 @@ class BotConfig:
         return value
 
     def get_as(self, dot_path: str, model_class: type[M]) -> Optional[M]:
-        """Valida e retorna um modelo Pydantic a partir da configuraÃ§Ã£o."""
+        """Valida e retorna um modelo Pydantic a partir da configuração."""
         if not PYDANTIC_AVAILABLE:
-            logger.error("Pydantic nÃ£o estÃ¡ instalado.")
+            logger.error("Pydantic nío está instalado.")
             return None
         data = self.get(dot_path)
         if data is None:
@@ -181,15 +170,13 @@ class BotConfig:
         try:
             return model_class.model_validate(data)
         except ValidationError as e:
-            logger.error("Erro de validaÃ§Ã£o Pydantic em '%s':\n%s", dot_path, e)
+            logger.error("Erro de validação Pydantic em '%s':\n%s", dot_path, e)
             return None
 
     def get_locale(self, module_path: str, default: Optional[Dict[str, str]] = None) -> Dict[str, str]:
         """
-        Retorna as mensagens para um mÃ³dulo no idioma atual.
-
-        A configuraÃ§Ã£o customizada em `locales.<idioma>.<module_path>` Ã© mesclada
-        sobre o dicionÃ¡rio `default`.
+        A configuração customizada em `locales.<idioma>.<module_path>` são mescladas
+        sobre o dicionário `default`.
         """
         idioma = self.get("saka.idioma_base", "pt_br")
         custom = self.get(f"locales.{idioma}.{module_path}", {})
@@ -200,7 +187,6 @@ class BotConfig:
         return base
 
     def get_all(self) -> Dict[str, Any]:
-        """Retorna uma cÃ³pia profunda de toda a configuraÃ§Ã£o."""
         with self._thread_lock:
             return copy.deepcopy(self._data)
 
@@ -210,20 +196,20 @@ class BotConfig:
     def __getattr__(self, item: str) -> Any:
         value = self.get(item)
         if value is None:
-            raise AttributeError(f"ConfiguraÃ§Ã£o raiz '{item}' nÃ£o existe ou falhou ao carregar.")
+            raise AttributeError(f"Configuração raiz '{item}' não existe ou falhou ao carregar.")
         return value
 
     def __getitem__(self, key: str) -> Any:
         value = self.get(key)
         if value is None:
-            raise KeyError(f"Chave de configuraÃ§Ã£o '{key}' nÃ£o encontrada.")
+            raise KeyError(f"Chave de configuraçao '{key}' não encontrada.")
         return value
 
     # -------------------------------------------------------------------------
     # Modificacao e salvamento
     # -------------------------------------------------------------------------
     def set(self, dot_path: str, value: Any) -> None:
-        """Define um valor na configuraÃ§Ã£o (em memÃ³ria)."""
+        """Define um valor na configuração (em memória)."""
         file_key, inner_path = self._resolve_path(dot_path)
         with self._thread_lock:
             if file_key not in self._data:
@@ -245,8 +231,7 @@ class BotConfig:
         self.set(key, value)
 
     async def save(self, file_dot_path: str) -> bool:
-        """Salva um arquivo de configuraÃ§Ã£o de forma assÃ­ncrona."""
-        # Se a chave nÃ£o estiver mapeada, cria um caminho padrÃ£o
+        """Salva um arquivo de configuração de forma assíncrona."""
         if file_dot_path not in self._file_map:
             parts = file_dot_path.split(".")
             new_path = self._config_dir.joinpath(*parts).with_suffix(".json")
@@ -254,24 +239,21 @@ class BotConfig:
 
         if file_dot_path not in self._locks:
             self._locks[file_dot_path] = asyncio.Lock()
-
         async with self._locks[file_dot_path]:
             return await asyncio.to_thread(self._sync_save, file_dot_path)
 
     def _sync_save(self, file_dot_path: str) -> bool:
-        """Executa a gravaÃ§Ã£o em disco com escrita atÃ´mica e lock entre processos."""
+        """Executa a gravação em disco com escrita e lock entre processos."""
         file_path = self._file_map[file_dot_path]
         data = self.get(file_dot_path)
         current_hash = self._generate_hash(data)
 
-        # Se nada mudou, nÃ£o grava
+        # Se nada mudou, nío grava
         if self._content_hashes.get(file_dot_path) == current_hash:
             return True
 
         suffix = file_path.suffix.lower()
         file_path.parent.mkdir(parents=True, exist_ok=True)
-
-        # Lock entre processos (opcional)
         lock = None
         if FILELOCK_AVAILABLE:
             lock_path = str(file_path) + ".lock"
@@ -295,7 +277,7 @@ class BotConfig:
 
     @staticmethod
     def _atomic_write(file_path: Path, data: Any, suffix: str) -> None:
-        """Escreve dados em arquivo temporÃ¡rio e substitui atomicamente."""
+        """Escreve dados em arquivo temporário e substitui."""
         fd, tmp_path = tempfile.mkstemp(dir=file_path.parent, suffix=suffix)
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:
@@ -305,8 +287,7 @@ class BotConfig:
                     yaml.dump(data, f, allow_unicode=True, default_flow_style=False)
                 elif suffix == ".toml":
                     if tomli_w is None:
-                        raise RuntimeError("tomli_w nÃ£o estÃ¡ instalado para salvar TOML.")
-                    # tomli_w exige modo binÃ¡rio
+                        raise RuntimeError("tomli_w não está instalado para salvar TOML.")
                     with os.fdopen(fd, "wb") as fb:
                         tomli_w.dump(data, fb)
                 elif suffix == ".txt":
@@ -315,16 +296,16 @@ class BotConfig:
                     else:
                         f.write(str(data))
                 else:
-                    raise ValueError(f"Formato nÃ£o suportado: {suffix}")
+                    raise ValueError(f"Formato não suportado: {suffix}")
             os.replace(tmp_path, file_path)
         except Exception:
-            # Remove o temporÃ¡rio em caso de erro
+            # Remove o temporário em caso de erro
             if os.path.exists(tmp_path):
                 os.unlink(tmp_path)
             raise
 
     async def save_all(self) -> None:
-        """Salva todas as configuraÃ§Ãµes mapeadas."""
+        """Salva todas as configurações mapeadas."""
         tasks = [self.save(key) for key in self._file_map]
         if tasks:
             await asyncio.gather(*tasks)
@@ -333,7 +314,7 @@ class BotConfig:
     # Watchdog / Hot reload
     # -------------------------------------------------------------------------
     def start_watchdog(self) -> None:
-        """Inicia o monitoramento de alteraÃ§Ãµes nos arquivos de configuraÃ§Ã£o."""
+        """Inicia o monitoramento de alterações nos arquivos."""
         if not WATCHDOG_AVAILABLE or self._observer is not None:
             return
 
@@ -349,7 +330,6 @@ class BotConfig:
                 self.loop = loop
 
             def _schedule(self, file_path: Path) -> None:
-                # Debounce: cancela timer anterior e agenda novo
                 key = str(file_path)
                 if key in self.bot_config._watchdog_timers:
                     self.bot_config._watchdog_timers[key].cancel()
@@ -392,7 +372,6 @@ class BotConfig:
             self._observer.stop()
             self._observer.join()
             self._observer = None
-            # Cancela timers pendentes
             for timer in self._watchdog_timers.values():
                 timer.cancel()
             self._watchdog_timers.clear()
@@ -401,7 +380,7 @@ class BotConfig:
     # Recarregamento
     # -------------------------------------------------------------------------
     async def reload(self) -> None:
-        """Recarrega toda a configuraÃ§Ã£o do disco."""
+        """Recarrega toda a configuração do disco."""
         with self._thread_lock:
             self._data.clear()
             self._file_map.clear()
@@ -409,13 +388,12 @@ class BotConfig:
         await asyncio.to_thread(self._load_all_configs)
 
     # -------------------------------------------------------------------------
-    # Listeners (notificaÃ§Ãµes de mudanÃ§a)
+    # Listeners (notificações)
     # -------------------------------------------------------------------------
     def subscribe(self, callback: Callable[[str, Any], None]) -> None:
         """
-        Registra uma funÃ§Ã£o para ser chamada quando uma configuraÃ§Ã£o Ã© alterada.
-        A funÃ§Ã£o recebe (dot_key, novo_valor). Se o arquivo for removido,
-        novo_valor serÃ¡ None.
+        Registra uma função para ser chamada quando uma configuração for alterada.
+        A função recebe (dot_key, novo_valor). Se o arquivo for removido, novo_valor será None.
         """
         self._listeners.append(callback)
 
@@ -429,14 +407,14 @@ class BotConfig:
             try:
                 cb(dot_key, value)
             except Exception:
-                logger.exception("Erro em listener de configuraÃ§Ã£o para %s", dot_key)
+                logger.exception("Erro em listener de configuração para %s", dot_key)
 
 # -------------------------------------------------------------------------
-    # Motor interno
-    # -------------------------------------------------------------------------
+# Motor interno
+# -------------------------------------------------------------------------
     @staticmethod
     def _generate_hash(data: Any) -> str:
-        """Gera um hash determinÃ­stico para detecÃ§Ã£o de mudanÃ§as."""
+        """Gera um hash para detecção de mudanças."""
         try:
             stable_str = json.dumps(data, sort_keys=True, ensure_ascii=True, default=str)
             return hashlib.md5(stable_str.encode()).hexdigest()
@@ -445,7 +423,7 @@ class BotConfig:
 
     @staticmethod
     def _sanitize_name(name: str) -> str:
-        """Normaliza um nome de arquivo/diretÃ³rio para uso como chave."""
+        """Normaliza um nome de arquivo/diretório para uso como chave."""
         base_name = re.sub(r"[^a-z0-9_]", "", re.sub(r"[\s\-]+", "_", name.lower()))
         if not base_name:
             base_name = "unnamed"
@@ -461,7 +439,7 @@ class BotConfig:
         return [p for p in parts if p]
 
     def _load_all_configs(self) -> None:
-        """Varre o diretÃ³rio e carrega todos os arquivos suportados."""
+        """Varre o diretório e carrega todos os arquivos suportados."""
         supported_extensions = {".txt", ".json", ".yaml", ".yml", ".toml"}
 
         for root, dirs, files in os.walk(self._config_dir):
@@ -478,7 +456,7 @@ class BotConfig:
                 self._process_file(file_path)
 
     def _process_file(self, file_path: Path) -> None:
-        """Carrega ou atualiza um Ãºnico arquivo de configuraÃ§Ã£o."""
+        """Carrega ou atualiza um arquivo de configuração."""
         try:
             raw_content = file_path.read_text(encoding="utf-8").strip()
             if not raw_content:
@@ -494,24 +472,23 @@ class BotConfig:
                 content_data = yaml.safe_load(raw_content)
             elif suffix == ".toml":
                 if tomllib is None:
-                    logger.error("tomllib nÃ£o disponÃ­vel para ler TOML.")
+                    logger.error("tomllib não disponí­vel para ler TOML.")
                     return
                 content_data = tomllib.loads(raw_content)
             else:
                 return
 
-            # Gera chave Ãºnica
+            # Gera uma chave
             parts = self._get_path_parts(file_path)
             dot_key = ".".join(parts)
 
-            # Detecta colisÃ£o e ajusta se necessÃ¡rio
+            # Detecta colisão e ajusta se necessário
             with self._thread_lock:
                 if dot_key in self._data and self._file_map.get(dot_key) != file_path:
-                    # ColisÃ£o: adiciona hash curto do caminho relativo
                     rel_str = str(file_path.relative_to(self._config_dir))
                     hash_suffix = hashlib.md5(rel_str.encode()).hexdigest()[:6]
                     dot_key = f"{dot_key}_{hash_suffix}"
-                    logger.warning("ColisÃ£o de chave para %s. Usando chave alternativa: %s", file_path, dot_key)
+                    logger.warning("Colisão de chave para %s. Usando chave alternativa: %s", file_path, dot_key)
 
                 new_hash = self._generate_hash(content_data)
                 if self._content_hashes.get(dot_key) == new_hash:
@@ -521,23 +498,23 @@ class BotConfig:
                 self._file_map[dot_key] = file_path
                 self._content_hashes[dot_key] = new_hash
 
-            logger.debug("ConfiguraÃ§Ã£o atualizada: '%s'", dot_key)
+            logger.debug("Configuração atualizada: '%s'", dot_key)
             self._notify_listeners(dot_key, content_data)
 
         except (json.JSONDecodeError, yaml.YAMLError) as e:
-            logger.error("Erro de sintaxe no arquivo %s (versÃ£o anterior mantida): %s", file_path.name, e)
+            logger.error("Erro de sintaxe no arquivo %s (versão anterior mantida): %s", file_path.name, e)
         except Exception as e:
-            logger.error("Erro crÃ­tico ao ler %s: %s", file_path, e)
+            logger.error("Erro crí­tico ao ler %s: %s", file_path, e)
 
     def _remove_file(self, file_path: Path) -> None:
-        """Remove um arquivo da configuraÃ§Ã£o em memÃ³ria quando ele Ã© apagado."""
+        """Remove um arquivo da configuração em memória quando ele for apagado."""
         with self._thread_lock:
             for key, mapped_path in list(self._file_map.items()):
                 if mapped_path == file_path:
                     del self._file_map[key]
                     del self._data[key]
                     self._content_hashes.pop(key, None)
-                    logger.debug("ConfiguraÃ§Ã£o removida: '%s'", key)
+                    logger.debug("Configuração removida: '%s'", key)
                     self._notify_listeners(key, None)
                     break
 
