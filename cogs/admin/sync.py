@@ -20,7 +20,7 @@ class SakaCoreAdmin(commands.Cog):
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self.messages = self.bot.config.get_locale("sync")
+        self.messages = self.bot.config.get_locale("admin.sync")
         missing = [key for key in self.REQUIRED_KEYS if key not in self.messages]
         if missing:
             logger.error(
