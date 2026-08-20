@@ -10,6 +10,7 @@ logger = logging.getLogger('saka.cogs.admin')
 
 class SakaCoreAdmin(commands.Cog):
     """Comando administrativo para gerenciar a árvore de comandos slash da Saka."""
+
     REQUIRED_KEYS = [
         "no_guild", "local_success", "global_success", "global_note",
         "clear_success", "clear_warning", "check_header", "check_empty",
@@ -22,6 +23,7 @@ class SakaCoreAdmin(commands.Cog):
         self.bot = bot
         self.messages = self.bot.config.get_locale("admin.sync")
         missing = [key for key in self.REQUIRED_KEYS if key not in self.messages]
+
         if missing:
             logger.error(
                 "Chaves de locale ausentes para o cog 'sync': %s",
@@ -50,56 +52,56 @@ class SakaCoreAdmin(commands.Cog):
                 else:
                     raise
 
-@commands.hybrid_command(
-    name="sync",
-    hidden=True,
-    description="[DEV] Painel de controle da árvore de comandos da Saka."
-)
-@app_commands.describe(
-    escopo="Escolha o modo de manutenção da árvore de comandos",
-    confirmacao="Digite -y para confirmar a faxina total (apenas para escopo='clear')"
-)
-@app_commands.default_permissions(administrator=True)
-@app_commands.checks.has_permissions(administrator=True)
-@commands.has_permissions(administrator=True)
-@commands.cooldown(1, 30, commands.BucketType.guild)
-async def sync(
-    self,
-    ctx,
-    escopo: Literal["local", "global", "clear", "check"],
-    confirmacao: Optional[str] = None
-):
-    """Gerencia a árvore de comandos do bot."""
-    if ctx.interaction:
-        await ctx.interaction.response.defer(ephemeral=True)
-        await self._execute_sync(ctx, escopo, confirmacao)
-    else:
-        async with ctx.typing():
+    @commands.hybrid_command(
+        name="sync",
+        hidden=True,
+        description="[DEV] Painel de controle da árvore de comandos da Saka."
+    )
+    @app_commands.describe(
+        escopo="Escolha o modo de manutenção da árvore de comandos",
+        confirmacao="Digite -y para confirmar a faxina total (apenas para escopo='clear')"
+    )
+    @app_commands.default_permissions(administrator=True)
+    @app_commands.checks.has_permissions(administrator=True)
+    @commands.has_permissions(administrator=True)
+    @commands.cooldown(1, 30, commands.BucketType.guild)
+    async def sync(
+        self,
+        ctx: commands.Context,
+        escopo: Literal["local", "global", "clear", "check"],
+        confirmacao: Optional[str] = None
+    ):
+        """Gerencia a árvore de comandos do bot."""
+        if ctx.interaction:
+            await ctx.interaction.response.defer(ephemeral=True)
             await self._execute_sync(ctx, escopo, confirmacao)
+        else:
+            async with ctx.typing():
+                await self._execute_sync(ctx, escopo, confirmacao)
 
-async def _execute_sync(
-    self,
-    ctx: commands.Context,
-    escopo: str,
-    confirmacao: Optional[str]
-):
-    """Lógica central do comando sync, separada para reuso."""
-    logger.info(f"[SYNC] Comando disparado por {ctx.author.name} com escopo: '{escopo}'")
+    async def _execute_sync(
+        self,
+        ctx: commands.Context,
+        escopo: str,
+        confirmacao: Optional[str]
+    ):
+        """Lógica central do comando sync, separada para reuso."""
+        logger.info(f"[SYNC] Comando disparado por {ctx.author.name} com escopo: '{escopo}'")
 
-    if escopo == "clear" and confirmacao != "-y":
-        return await self._responder(ctx, self.messages["clear_confirmation_required"])
+        if escopo == "clear" and confirmacao != "-y":
+            return await self._responder(ctx, self.messages["clear_confirmation_required"])
 
-    try:
-        if escopo == "local":
-            await self._sync_local(ctx)
-        elif escopo == "global":
-            await self._sync_global(ctx)
-        elif escopo == "clear":
-            await self._sync_clear(ctx)
-        elif escopo == "check":
-            await self._sync_check(ctx)
-    except Exception as e:
-        await self._handle_sync_error(ctx, e, escopo)
+        try:
+            if escopo == "local":
+                await self._sync_local(ctx)
+            elif escopo == "global":
+                await self._sync_global(ctx)
+            elif escopo == "clear":
+                await self._sync_clear(ctx)
+            elif escopo == "check":
+                await self._sync_check(ctx)
+        except Exception as e:
+            await self._handle_sync_error(ctx, e, escopo)
 
     async def _sync_local(self, ctx: commands.Context):
         guild = ctx.guild
@@ -109,12 +111,14 @@ async def _execute_sync(
         logger.info(f"[SYNC LOCAL] Copiando comandos globais para a guilda: {guild.name} ({guild.id})")
         self.bot.tree.copy_global_to(guild=guild)
         synced = await self.bot.tree.sync(guild=guild)
+
         logger.info(f"[SYNC LOCAL SUCESSO] {len(synced)} comandos sincronizados localmente no servidor {guild.id}.")
         await self._responder(ctx, self.messages["local_success"].format(count=len(synced)))
 
     async def _sync_global(self, ctx: commands.Context):
         logger.info("[SYNC GLOBAL] Iniciando sincronização na árvore global do Discord.")
         synced = await self.bot.tree.sync()
+
         logger.info(f"[SYNC GLOBAL SUCESSO] {len(synced)} comandos sincronizados globalmente.")
         msg = self.messages["global_success"].format(count=len(synced)) + "\n" + self.messages["global_note"]
         await self._responder(ctx, msg)
@@ -140,6 +144,7 @@ async def _execute_sync(
                 )
                 for cmd in guild_commands
             ]
+
             results = await asyncio.gather(
                 *[self._delete_command(route) for route in routes],
                 return_exceptions=True
@@ -157,6 +162,7 @@ async def _execute_sync(
             )
             for cmd in global_commands
         ]
+
         results = await asyncio.gather(
             *[self._delete_command(route) for route in routes],
             return_exceptions=True
