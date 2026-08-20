@@ -43,7 +43,7 @@ class CogsManager(commands.Cog):
         self.bot = bot
         self.cogs_dir = self._find_cogs_directory()
         self._reload_lock = asyncio.Lock()
-        self.messages = self.bot.config.get_locale("admin.cogs_manager")
+        self.messages = self.bot.config.get_locale("admin.nexus")
         missing = [key for key in self.REQUIRED_KEYS if key not in self.messages]
         if missing:
             logger.error(
