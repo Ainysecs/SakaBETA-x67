@@ -24,8 +24,6 @@ logger = logging.getLogger('saka.core')
 class SakaBot(commands.Bot):
     def __init__(self, config: BotConfig) -> None:
         self.config: BotConfig = config
-
-        # Carrega valores iniciais
         self._load_config_values()
 
         super().__init__(
@@ -36,8 +34,6 @@ class SakaBot(commands.Bot):
 
         self.web_session: aiohttp.ClientSession | None = None
         self.planilhas: gspread.Client | None = None
-
-        # Reage a mudanças na configuração em tempo real
         self.config.subscribe(self._on_config_change)
 
     # ------------------------------------------------------------------
@@ -57,7 +53,7 @@ class SakaBot(commands.Bot):
         if dot_key.startswith("version.") or dot_key.startswith("config_geral."):
             logger.info("Configuração alterada: %s. Atualizando atributos...", dot_key)
             self._load_config_values()
-            # Atualiza presença se o status mudou
+            
             if dot_key == "config_geral.status_texto":
                 asyncio.create_task(self._update_presence())
 
@@ -147,16 +143,14 @@ class SakaBot(commands.Bot):
             await self.web_session.close()
             logger.info("Sessão web encerrada.")
 
-        # Para o watchdog antes de salvar para evitar conflitos
         if hasattr(self.config, 'stop_watchdog'):
             self.config.stop_watchdog()
 
         logger.info("Salvando configurações pendentes...")
         await self.config.save_all()
 
-        logger.info("Bot desligado com sucesso.")
+        logger.info("Bot desligado.")
         await super().close()
-
 
 # ----------------------------------------------------------------------
 # Entry point
@@ -181,8 +175,7 @@ async def run_bot() -> None:
         except Exception as e:
             logger.error("Erro ao iniciar keep_alive: %s", e, exc_info=True)
 
-    # Instancia a configuração localmente (evita estado global)
-    config = BotConfig()  # pode passar caminho se quiser: BotConfig("./config")
+    config = BotConfig()
     bot = SakaBot(config=config)
 
     token = os.getenv('DISCORD_TOKEN')
