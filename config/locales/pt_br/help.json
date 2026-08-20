@@ -19,11 +19,6 @@
           "desc": "Sincroniza ou limpa a árvore de comandos na API do Discord."
         },
         {
-          "cmd": "/reload",
-          "emoji": "♻️",
-          "desc": "Recarrega meus módulos (cogs) instantaneamente."
-        },
-        {
           "cmd": "/cogs",
           "emoji": "🧩",
           "desc": "Painel de monitoramento e gestão dos módulos ativos."
