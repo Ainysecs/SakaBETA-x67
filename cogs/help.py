@@ -8,25 +8,10 @@ from typing import Optional
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_HELP_LOCALE = {
-    "categorias": {},
-    "messages": {
-        "main_title": "Central de Ajuda",
-        "main_description": "Use o menu abaixo para navegar pelos comandos.",
-        "footer": "Sistema de Ajuda",
-        "invalid_category": "Categoria '{cat}' não encontrada.",
-        "dropdown_placeholder": "Selecione uma categoria...",
-        "no_commands": "Nenhum comando nesta categoria.",
-        "category_not_found": "Categoria Desconhecida",
-        "error_message": "Ocorreu um erro ao processar sua solicitação.",
-    },
-}
-
 GITHUB_REPO_URL = "https://github.com/Ainysecs/SakaBOT"
 INLINE_SPLIT_THRESHOLD = 6
 MAX_CATEGORIES_IN_DROPDOWN = 25
 MAX_FIELD_LENGTH = 1024
-
 
 def build_category_embed(
     bot_user: Optional[discord.ClientUser],
@@ -34,7 +19,6 @@ def build_category_embed(
     dados_cat: dict,
     msgs: dict
 ) -> discord.Embed:
-    """Monta o embed de uma categoria, com suporte a subcomandos, emoji e campos inline."""
     nome_cat = dados_cat.get("nome", key)
     desc_cat = dados_cat.get("descricao", "")
     embed = discord.Embed(
@@ -77,13 +61,12 @@ def build_category_embed(
             inline=False,
         )
     else:
-        # Divide em campos de no máximo 1024 caracteres
         campos = []
         campo_atual = []
         tamanho_atual = 0
-        
+
         for linha in linhas_formatadas:
-            tamanho_linha = len(linha) + 1  # +1 para o \n
+            tamanho_linha = len(linha) + 1
             if tamanho_atual + tamanho_linha > MAX_FIELD_LENGTH and campo_atual:
                 campos.append("\n".join(campo_atual))
                 campo_atual = [linha]
@@ -91,11 +74,10 @@ def build_category_embed(
             else:
                 campo_atual.append(linha)
                 tamanho_atual += tamanho_linha
-        
+
         if campo_atual:
             campos.append("\n".join(campo_atual))
 
-        # Distribui os campos em pares inline
         for i, campo in enumerate(campos):
             if len(campos) > 1:
                 nome_campo = f"Comandos ({i + 1}/{len(campos)})"
@@ -115,13 +97,10 @@ def build_category_embed(
             embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"))
     else:
         embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"))
-    
+
     return embed
 
 
-# ------------------------------------------------------------
-# Dropdown com autocomplete
-# ------------------------------------------------------------
 class HelpDropdown(discord.ui.Select):
     def __init__(self, locale: dict, bot_user: Optional[discord.ClientUser]):
         self.locale = locale
@@ -134,8 +113,7 @@ class HelpDropdown(discord.ui.Select):
             if not isinstance(dados, dict):
                 continue
             nome_completo = dados.get("nome", key)
-            
-            # Extrai emoji se presente no início
+
             emoji_match = re.match(r'^(\S+)\s+(.*)', nome_completo)
             if emoji_match and not emoji_match.group(1).isascii():
                 emoji = emoji_match.group(1)
@@ -143,7 +121,7 @@ class HelpDropdown(discord.ui.Select):
             else:
                 emoji = None
                 label = nome_completo
-            
+
             label = label[:100]
             if not label:
                 label = key[:100]
@@ -178,9 +156,6 @@ class HelpDropdown(discord.ui.Select):
         await interaction.response.edit_message(embed=embed, view=view)
 
 
-# ------------------------------------------------------------
-# View com botões e dropdown
-# ------------------------------------------------------------
 class HelpView(discord.ui.View):
     def __init__(self, locale: dict, bot_user: Optional[discord.ClientUser]):
         super().__init__(timeout=300)
@@ -189,7 +164,7 @@ class HelpView(discord.ui.View):
         self.msgs = locale.get("messages", {})
 
         categorias = locale.get("categorias", {})
-        if isinstance(categorias, dict) and categorias:  
+        if isinstance(categorias, dict) and categorias:
             self.dropdown = HelpDropdown(locale, bot_user)
             self.add_item(self.dropdown)
 
@@ -213,13 +188,11 @@ class HelpView(discord.ui.View):
         self.message: Optional[discord.Message] = None
 
     async def back_callback(self, interaction: discord.Interaction):
-        """Restaura o embed inicial e desabilita o botão Voltar."""
         embed_inicial = self._build_main_embed()
         self.back_button.disabled = True
         await interaction.response.edit_message(embed=embed_inicial, view=self)
 
     def _build_main_embed(self) -> discord.Embed:
-        """Constrói o embed inicial com contadores de categorias/comandos."""
         msgs = self.msgs
         categorias = self.locale.get("categorias", {})
         if not isinstance(categorias, dict):
@@ -228,7 +201,7 @@ class HelpView(discord.ui.View):
         num_categorias = len(categorias)
         num_comandos = 0
         num_subcomandos = 0
-        
+
         for dados in categorias.values():
             if isinstance(dados, dict):
                 cmds = dados.get("comandos", [])
@@ -251,20 +224,19 @@ class HelpView(discord.ui.View):
             description=desc,
             color=discord.Color.blurple(),
         )
-        
+
         if self.bot_user:
             icon_url = self.bot_user.display_avatar.url if self.bot_user.display_avatar else None
             if icon_url:
                 embed.set_thumbnail(url=icon_url)
                 embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"), icon_url=icon_url)
                 return embed
-        
+
         embed.set_footer(text=msgs.get("footer", "Sistema de Ajuda"))
         return embed
 
     async def on_timeout(self):
         for child in self.children:
-            # Não desabilita botões de link
             if isinstance(child, discord.ui.Button) and child.style == discord.ButtonStyle.link:
                 continue
             child.disabled = True
@@ -285,53 +257,40 @@ class HelpView(discord.ui.View):
             )
 
 
-# ------------------------------------------------------------
-# Cog principal
-# ------------------------------------------------------------
 class HelpCog(commands.Cog):
+    REQUIRED_KEYS = [
+        "main_title", "main_description", "footer",
+        "dropdown_placeholder", "no_commands", "error_message",
+        "invalid_category", "category_not_found"
+    ]
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
-        self._cached_locale = None
-
-    def _get_locale(self) -> dict:
-        """Obtém e cacheia o locale de ajuda. Retorna um dicionário válido mesmo se falhar."""
-        if self._cached_locale is not None:
-            return self._cached_locale
-
-        try:
-            locale = self.bot.config.get_locale("help", default=DEFAULT_HELP_LOCALE)
-        except Exception as e:
-            logger.error(f"Falha ao obter locale de ajuda: {e}")
-            locale = DEFAULT_HELP_LOCALE
-
+        locale = self.bot.config.get_locale("help")
         if not isinstance(locale, dict):
-            locale = DEFAULT_HELP_LOCALE
+            locale = {}
 
-        if not isinstance(locale.get("categorias"), dict):
-            locale["categorias"] = {}
+        self.categorias = locale.get("categorias", {})
+        self.messages = locale.get("messages", {})
 
-        if not isinstance(locale.get("messages"), dict):
-            locale["messages"] = {}
-
-        self._cached_locale = locale
-        return locale
-
-    def invalidate_locale_cache(self):
-        """Limpa o cache do locale, forçando uma nova leitura na próxima chamada."""
-        self._cached_locale = None
+        missing = [key for key in self.REQUIRED_KEYS if key not in self.messages]
+        if missing:
+            logger.error(
+                "Chaves de locale ausentes para o cog 'help': %s",
+                ", ".join(missing)
+            )
+            for key in missing:
+                self.messages[key] = f"<{key}>"
 
     @app_commands.command(
         name="help",
         description="Mostra o painel interativo de comandos do bot.",
     )
     async def help_command(self, interaction: discord.Interaction):
-        """Comando principal de ajuda. Mostra categorias interativas."""
         try:
-            locale = self._get_locale()
-            msgs = locale.get("messages", {})
-            categorias = locale.get("categorias", {})
+            msgs = self.messages
+            categorias = self.categorias
 
-            # Verifica se há categorias disponíveis
             if not isinstance(categorias, dict) or not categorias:
                 embed = discord.Embed(
                     title=msgs.get("main_title", "Central de Ajuda"),
@@ -345,22 +304,23 @@ class HelpCog(commands.Cog):
                 await interaction.response.send_message(embed=embed, ephemeral=True)
                 return
 
-            # Cria a view interativa com dropdown
+            locale = {
+                "categorias": categorias,
+                "messages": msgs
+            }
             view = HelpView(locale, self.bot.user)
             embed_inicial = view._build_main_embed()
             await interaction.response.send_message(embed=embed_inicial, view=view, ephemeral=True)
-            
-            # Salva a mensagem para permitir edição futura (timeout)
+
             view.message = await interaction.original_response()
-            
+
         except Exception as e:
             logger.error(f"Erro no comando help: {e}\n{traceback.format_exc()}")
             if not interaction.response.is_done():
                 await interaction.response.send_message(
-                    msgs.get("error_message", "Ocorreu um erro ao processar sua solicitação."),
+                    self.messages.get("error_message", "Ocorreu um erro ao processar sua solicitação."),
                     ephemeral=True
                 )
-
 
 async def setup(bot: commands.Bot):
     await bot.add_cog(HelpCog(bot))
