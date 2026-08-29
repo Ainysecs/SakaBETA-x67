@@ -7,15 +7,12 @@ import os
 import logging
 import traceback
 import asyncio
-import copy
 from typing import Optional, Dict
-
-from config.config import bot_config
 
 logger = logging.getLogger(__name__)
 
 # =================================================================
-#                      CONSTANTES PADRÃO
+#                      CONSTANTES TÉCNICAS
 # =================================================================
 MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024  # 8MB
 MAX_DISCORD_MSG_LEN = 1950
@@ -24,73 +21,87 @@ IMAGE_READ_TIMEOUT = 10.0
 DEFAULT_COOLDOWN_SECONDS = 30.0
 
 # =================================================================
-#                  LOCALE PADRÃO DO MÓDULO IA
+#                          REQUIRED KEYS
 # =================================================================
-DEFAULT_AI_LOCALE = {
-    "messages": {
-        "api_key_missing": "❌ A chave da API não está configurada.",
-        "wrong_channel": "❌ Use o canal <#{channel_id}>.",
-        "empty_prompt": "❌ Envie um texto ou uma imagem.",
-        "ask_too_long": "❌ O texto é muito longo (máx. {max_length} caracteres).",
-        "invalid_image": "❌ Imagem inválida ou muito grande (máx. {max_mb} MB).",
-        "image_read_timeout": "❌ Tempo esgotado ao baixar a imagem.",
-        "internal_error": "❌ Erro interno: {error}",
-        "ignored": "Sem resposta da IA.",
-        "cooldown": "⏳ Aguarde {retry_after}s antes de usar novamente.",
-        "unexpected_error": "❌ Ocorreu um erro inesperado."
-    },
-    "prompts": {
-        "default_image_analysis": "Descreva esta imagem em detalhes.",
-        "system_injection_template": "Avatar: {avatar_url}\nDescrição: {desc_foto}"
-    },
-    "limits": {
-        "max_image_size_bytes": MAX_IMAGE_SIZE_BYTES,
-        "max_message_length": MAX_DISCORD_MSG_LEN,
-        "cooldown_seconds": DEFAULT_COOLDOWN_SECONDS
-    },
-    "bot_avatar_desc": ""
-}
+REQUIRED_KEYS = [
+    "messages.api_key_missing",
+    "messages.wrong_channel",
+    "messages.empty_prompt",
+    "messages.ask_too_long",
+    "messages.invalid_image",
+    "messages.image_read_timeout",
+    "messages.internal_error",
+    "messages.ignored",
+    "messages.cooldown",
+    "messages.unexpected_error",
+    "prompts.default_image_analysis",
+    "prompts.system_injection_template",
+    "limits.max_image_size_bytes",
+    "limits.max_message_length",
+    "limits.cooldown_seconds",
+    "bot_avatar_desc"
+]
+
+# Variável global para acesso às configurações nas funções de cooldown
+_global_config = None
 
 # =================================================================
 #                      COOLDOWN DINÂMICO
 # =================================================================
-def _get_ai_locale_for_cooldown(locale: str) -> dict:
-    """Retorna o locale da IA (com fallback) para uso no cooldown."""
-    custom = bot_config.get(f"locales.{locale}.ai", {})
-    if not isinstance(custom, dict):
-        custom = {}
-    merged = copy.deepcopy(DEFAULT_AI_LOCALE)
-    for section in ("messages", "prompts", "limits"):
-        if section in custom and isinstance(custom[section], dict):
-            merged[section].update(custom[section])
-    if "bot_avatar_desc" in custom:
-        merged["bot_avatar_desc"] = custom["bot_avatar_desc"]
-    return merged
-
 def _get_dynamic_cooldown_time(guild_id: Optional[int]) -> float:
-    guild_id_str = str(guild_id) if guild_id else "dm"
-    guild_configs = bot_config.get("guild_configs", {})
+    """Obtém o tempo de cooldown a partir da config do bot."""
+    if _global_config is None:
+        return DEFAULT_COOLDOWN_SECONDS
 
+    guild_id_str = str(guild_id) if guild_id else "dm"
+    guild_configs = _global_config.get("guild_configs", {})
     locale = guild_configs.get(
         guild_id_str,
         {"locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower()}
     ).get("locale", "pt_br").lower()
+    ai_locale = _global_config.get(f"locales.{locale}.ai", {})
+    if not isinstance(ai_locale, dict):
+        ai_locale = {}
 
-    config_ai = _get_ai_locale_for_cooldown(locale)
-    return float(config_ai.get("limits", {}).get("cooldown_seconds", DEFAULT_COOLDOWN_SECONDS))
+    limits = ai_locale.get("limits", {})
+    try:
+        return float(limits.get("cooldown_seconds", DEFAULT_COOLDOWN_SECONDS))
+    except (TypeError, ValueError):
+        return DEFAULT_COOLDOWN_SECONDS
 
 def slash_cooldown_factory(interaction: discord.Interaction) -> Optional[app_commands.Cooldown]:
     tempo = _get_dynamic_cooldown_time(interaction.guild_id)
     return app_commands.Cooldown(1, tempo)
 
-def prefix_cooldown_factory(message: discord.Message) -> Optional[commands.Cooldown]:
-    guild_id = message.guild.id if message.guild else None
-    tempo = _get_dynamic_cooldown_time(guild_id)
-    return commands.Cooldown(1, tempo)
-
 class ChatAI(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+        global _global_config
+        _global_config = bot.config
+        default_locale = os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower()
+        ai_locale = self.bot.config.get(f"locales.{default_locale}.ai", {})
+        if not isinstance(ai_locale, dict):
+            ai_locale = {}
+
+        missing = []
+        for key in REQUIRED_KEYS:
+            parts = key.split(".")
+            current = ai_locale
+            valid = True
+            for part in parts:
+                if isinstance(current, dict) and part in current:
+                    current = current[part]
+                else:
+                    valid = False
+                    break
+            if not valid:
+                missing.append(key)
+
+        if missing:
+            logger.error(
+                "Chaves de locale ausentes para o módulo IA: %s",
+                ", ".join(missing)
+            )
 
         api_key = os.getenv("AI_API_KEY")
         if not api_key:
@@ -100,16 +111,16 @@ class ChatAI(commands.Cog):
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
 
-        # Cache para persona e locks para evitar race condition
+        # Cache para persona e locks
         self._persona_cache: Dict[str, str] = {}
         self._persona_locks: Dict[str, asyncio.Lock] = {}
+        self._mention_cooldowns: Dict[str, float] = {}
 
     # =================================================================
     #                          CONFIG / LOCALE
     # =================================================================
     def _get_guild_data(self, guild_id: str) -> dict:
-        """Retorna dados do servidor (locale e modelo), com fallback."""
-        guild_configs = bot_config.get("guild_configs", {})
+        guild_configs = self.bot.config.get("guild_configs", {})
         return guild_configs.get(
             guild_id,
             {
@@ -119,14 +130,20 @@ class ChatAI(commands.Cog):
         )
 
     def _get_ai_locale(self, locale: str) -> dict:
-        """Retorna o dicionário completo de configurações da IA para o locale, com fallback."""
-        return _get_ai_locale_for_cooldown(locale)
+        """Retorna o dicionário de configurações da IA para o locale."""
+        ai_locale = self.bot.config.get(f"locales.{locale}.ai", {})
+        return ai_locale if isinstance(ai_locale, dict) else {}
 
     def _get_translation(self, locale: str, section: str, key: str, **kwargs) -> str:
         """Obtém uma mensagem ou prompt traduzido, com interpolação."""
         locale_data = self._get_ai_locale(locale)
-        text = locale_data.get(section, {}).get(key, f"[Missing: {section}.{key}]")
-        return text.format(**kwargs) if kwargs else text
+        section_data = locale_data.get(section, {})
+        if not isinstance(section_data, dict):
+            section_data = {}
+        text = section_data.get(key, f"[Missing: {section}.{key}]")
+        if isinstance(text, str) and kwargs:
+            return text.format(**kwargs)
+        return str(text)
 
     # =================================================================
     #                        UTILITÁRIOS
@@ -148,7 +165,6 @@ class ChatAI(commands.Cog):
         return chunks
 
     async def _load_persona(self, locale: str) -> str:
-        """Carrega (ou retorna do cache) o conteúdo da persona para o locale."""
         if locale in self._persona_cache:
             return self._persona_cache[locale]
 
@@ -188,23 +204,21 @@ class ChatAI(commands.Cog):
             await enviar_mensagem_func(msg("wrong_channel", channel_id=self.canal_permitido_id))
             return
 
-        # Limpa o texto
         if ask is not None:
             ask = ask.strip()
         if not ask and not img:
             await enviar_mensagem_func(msg("empty_prompt"))
             return
 
-        # Obtém configurações (limites, bot_avatar_desc etc.)
         config_ai = self._get_ai_locale(current_locale)
         limits = config_ai.get("limits", {})
+        if not isinstance(limits, dict):
+            limits = {}
 
-        # Validação do tamanho do texto
         if ask and len(ask) > MAX_ASK_LENGTH:
             await enviar_mensagem_func(msg("ask_too_long", max_length=MAX_ASK_LENGTH))
             return
 
-        # Validação da imagem
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
             max_size = limits.get("max_image_size_bytes", MAX_IMAGE_SIZE_BYTES)
@@ -215,9 +229,6 @@ class ChatAI(commands.Cog):
                 return
 
         try:
-            # =================================================================
-            #  CONSTRUÇÃO DO CONTEÚDO PARA A API (multimodal)
-            # =================================================================
             parts = []
 
             if ask:
@@ -239,24 +250,14 @@ class ChatAI(commands.Cog):
                 parts.append(types.Part(inline_data=image_blob))
 
             conteudo_para_enviar = types.Content(role="user", parts=parts)
-
             avatar_url = self.bot.user.display_avatar.url if self.bot.user and self.bot.user.display_avatar else "Nenhuma URL"
             desc_foto = config_ai.get("bot_avatar_desc", "")
-
-            # =================================================================
-            #                    CARREGAMENTO DA PERSONA (com cache)
-            # =================================================================
             instrucao_dinamica = await self._load_persona(current_locale)
-
             template_injecao = prompt("system_injection_template", avatar_url=avatar_url, desc_foto=desc_foto)
             if template_injecao and not template_injecao.startswith("[Missing"):
                 instrucao_dinamica += f"\n\n{template_injecao}"
 
             api_config = types.GenerateContentConfig(system_instruction=instrucao_dinamica)
-
-            # =================================================================
-            #                    CHAMADA À API
-            # =================================================================
             response = await self.client.aio.models.generate_content(
                 model=current_model,
                 contents=conteudo_para_enviar,
@@ -282,9 +283,48 @@ class ChatAI(commands.Cog):
             await enviar_mensagem_func(msg("internal_error", error=str(e)))
 
     # =================================================================
+    #                       HANDLER DE MENÇÃO
+    # =================================================================
+    @commands.Cog.listener()
+    async def on_message(self, message: discord.Message):
+        if message.author.bot:
+            return
+        if self.bot.user not in message.mentions:
+            return
+
+        content = message.content
+        for mention in message.mentions:
+            if mention.id == self.bot.user.id:
+                content = content.replace(f"<@{self.bot.user.id}>", "")
+                content = content.replace(f"<@!{self.bot.user.id}>", "")
+                break
+        ask = content.strip() if content.strip() else None
+        img = message.attachments[0] if message.attachments else None
+        user_id = str(message.author.id)
+        now = asyncio.get_event_loop().time()
+        last_used = self._mention_cooldowns.get(user_id, 0)
+        cooldown_time = _get_dynamic_cooldown_time(message.guild.id if message.guild else None)
+        if now - last_used < cooldown_time:
+            retry_after = cooldown_time - (now - last_used)
+            guild_id_str = str(message.guild.id) if message.guild else "dm"
+            guild_data = self._get_guild_data(guild_id_str)
+            msg_cooldown = self._get_translation(guild_data["locale"], "messages", "cooldown", retry_after=f"{retry_after:.1f}")
+            await message.reply(msg_cooldown)
+            return
+        self._mention_cooldowns[user_id] = now
+
+        async with message.channel.typing():
+            await self._gerar_resposta(
+                message.guild.id if message.guild else None,
+                message.channel.id,
+                ask,
+                img,
+                message.reply
+            )
+
+    # =================================================================
     #               COMANDOS DE CONFIGURAÇÃO VIA SLASH
     # =================================================================
-    # Grupo principal /ai
     ai_group = app_commands.Group(
         name="ai",
         description="Comandos relacionados à Inteligência Artificial",
@@ -312,15 +352,13 @@ class ChatAI(commands.Cog):
             )
             return
 
-        todas_configs = bot_config.get("guild_configs", {})
+        todas_configs = self.bot.config.get("guild_configs", {})
         config_atual["model_name"] = model_name
         todas_configs[guild_id_str] = config_atual
+        self.bot.config.set("guild_configs", todas_configs)
 
-        bot_config.set("guild_configs", todas_configs)
-
-        # Ajuste para caso save() seja síncrono ou assíncrono
         try:
-            sucesso = bot_config.save("guild_configs")
+            sucesso = self.bot.config.save("guild_configs")
             if asyncio.iscoroutine(sucesso):
                 sucesso = await sucesso
         except Exception as e:
@@ -338,12 +376,11 @@ class ChatAI(commands.Cog):
 
     @ai_group.command(name="img", description="Envie uma imagem para a IA analisar.")
     async def ai_img(self, interaction: discord.Interaction, img: discord.Attachment):
-        """Comando específico para análise de imagem."""
         await interaction.response.defer(thinking=True)
         await self._gerar_resposta(
             interaction.guild_id,
             interaction.channel_id,
-            None,  # Sem texto
+            None,
             img,
             interaction.followup.send
         )
@@ -357,7 +394,6 @@ class ChatAI(commands.Cog):
         await self._handle_slash_error(interaction, error)
 
     async def _handle_slash_error(self, interaction: discord.Interaction, error: app_commands.AppCommandError):
-        """Handler genérico para erros de comandos slash."""
         guild_id_str = str(interaction.guild_id) if interaction.guild_id else "dm"
         guild_data = self._get_guild_data(guild_id_str)
         locale = guild_data["locale"]
@@ -382,23 +418,8 @@ class ChatAI(commands.Cog):
             logger.error("Falha ao enviar mensagem de erro.")
 
     # =================================================================
-    #                        COMANDOS DA IA
+    #                        COMANDO SLASH /ai
     # =================================================================
-    @commands.command(name="ai")
-    @commands.dynamic_cooldown(prefix_cooldown_factory, commands.BucketType.user)
-    async def prefix_ai(self, ctx: commands.Context, *, ask: str = None):
-        img = ctx.message.attachments[0] if ctx.message.attachments else None
-        async with ctx.typing():
-            await self._gerar_resposta(ctx.guild.id if ctx.guild else None, ctx.channel.id, ask, img, ctx.reply)
-
-    @prefix_ai.error
-    async def prefix_ai_error(self, ctx: commands.Context, error):
-        if isinstance(error, commands.CommandOnCooldown):
-            guild_id_str = str(ctx.guild.id) if ctx.guild else "dm"
-            guild_data = self._get_guild_data(guild_id_str)
-            msg_cooldown = self._get_translation(guild_data["locale"], "messages", "cooldown", retry_after=f"{error.retry_after:.1f}")
-            await ctx.reply(msg_cooldown)
-
     @app_commands.command(name="ai", description="Converse com a IA. Envie texto, imagem, ou os dois!")
     @app_commands.guild_only()
     @app_commands.checks.dynamic_cooldown(slash_cooldown_factory, key=lambda i: i.user.id)
