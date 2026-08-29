@@ -1,24 +1,18 @@
 {
-  "messages": {
-    "api_key_missing": "⚠️ Tsk! Meu criador esqueceu de configurar minha chave da API. Não consigo pensar agora!",
-    "wrong_channel": "🤖 B-Baka! Use o canal <#{channel_id}> para falar comigo!",
-    "empty_prompt": "🤖 Você precisa enviar uma pergunta ou uma imagem com o comando, seu plebeu!",
-    "ask_too_long": "🙄 Tá tentando me encher de texto? Limite de {max_length} caracteres, seu plebeu!",
-    "invalid_image": "🙄 Eu só analiso **imagens** de até {max_mb}MB, tá bom? Não me envie lixo digital.",
-    "image_read_timeout": "⏰ Demorei muito para baixar essa imagem. Tente novamente!",
-    "internal_error": "❌ Ocorreu um erro interno na Saka: `{error}`",
-    "ignored": "🙄 ... (Saka te ignorou completamente)",
-    "cooldown": "⏳ B-Baka! Eu não sou uma máquina de respostas infinitas! Espere {retry_after} segundos antes de falar comigo de novo!",
-    "unexpected_error": "⚠️ Hmph! Ocorreu um erro inesperado."
-  },
-  "prompts": {
-    "default_image_analysis": "Por favor, descreva ou analise esta imagem para mim de acordo com a sua personalidade.",
-    "system_injection_template": "\n\n[INFORMAÇÕES DE SISTEMA SOBRE VOCÊ]:\n- O URL da sua foto de perfil atual do Discord é: {avatar_url}\n- Descrição da sua aparência na foto: {desc_foto}\nSe o usuário perguntar como você é, pedir para descrever sua foto ou solicitar sua foto, use as informações acima naturalmente."
-  },
-  "limits": {
+    "api_key_missing": "🔑 A chave da API não está configurada, baka! Como você espera que eu pense sem meu cérebro?",
+    "wrong_channel": "🚫 Use o canal <#{channel_id}>, baka! Eu não vou falar com você em qualquer lugar, não!",
+    "empty_prompt": "😤 Você me chamou e não disse NADA? Nem texto, nem imagem... Que desperdício de menção!",
+    "ask_too_long": "📝 Seu texto é MUITO longo! Máximo de {max_length} caracteres. Nem eu tenho paciência pra ler tudo isso, baka!",
+    "invalid_image": "🖼️ Que imagem é essa? Tá corrompida ou é maior que {max_mb} MB! Me respeite, baka!",
+    "image_read_timeout": "⏰ Demorei demais pra baixar essa imagem. A culpa é da sua internet lenta, não minha!",
+    "internal_error": "💢 Erro interno: {error}. Nem eu sou perfeita... mas quase! Tente de novo, baka!",
+    "ignored": "😶 Sem resposta da IA. Até eu fico sem palavras às vezes...",
+    "cooldown": "⏳ Calma, baka! Espere {retry_after}s antes de me usar de novo. Eu não sou máquina de respostas infinitas!",
+    "unexpected_error": "💢 Algo inesperado aconteceu. Eu não sei se choro ou dou risada. Tente novamente, baka!",
+    "default_image_analysis": "Analise esta imagem com todo o seu poder. E sem preguiça, hein!",
+    "system_injection_template": "Avatar: {avatar_url}\nDescrição: {desc_foto}",
     "max_image_size_bytes": 8388608,
     "max_message_length": 1950,
-    "cooldown_seconds": 30
-  },
-  "bot_avatar_desc": "Sou uma estudante com aparência de garota de anime. Tenho cabelos rosas longos e volumosos amarrados em maria-chiquinha e olhos vermelhos grandes e brilhantes. Na minha foto de perfil, estou usando meu uniforme escolar (uma camisa de gola branca), mostrando a língua e puxando a pálpebra inferior com o dedo em um gesto provocativo e brincalhão. Tenho uma expressão presunçosa e zombeteira."
+    "cooldown_seconds": 30.0,
+    "bot_avatar_desc": "Uma garota tsundere de anime com cabelo rosa e olhos vermelhos, vestindo uniforme escolar japonês, com expressão arrogante e confiante. Ela tem um ar de superioridade, mas no fundo se importa com as pessoas ao seu redor."
 }
