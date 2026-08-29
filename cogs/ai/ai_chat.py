@@ -12,16 +12,15 @@ from typing import Optional, Dict
 logger = logging.getLogger(__name__)
 
 # =================================================================
-#                      CONSTANTES TÉCNICAS
+#                  CONSTANTES TÉCNICAS
 # =================================================================
-MAX_IMAGE_SIZE_BYTES = 8 * 1024 * 1024  # 8MB
-MAX_DISCORD_MSG_LEN = 1950
+CONFIG_SECTION = "config-ai"
 MAX_ASK_LENGTH = 2000
 IMAGE_READ_TIMEOUT = 10.0
 DEFAULT_COOLDOWN_SECONDS = 30.0
 
 # =================================================================
-#                          REQUIRED KEYS
+#                  REQUIRED KEYS (LOCALE OBRIGATÓRIO)
 # =================================================================
 REQUIRED_KEYS = [
     "messages.api_key_missing",
@@ -55,11 +54,13 @@ def _get_dynamic_cooldown_time(guild_id: Optional[int]) -> float:
 
     guild_id_str = str(guild_id) if guild_id else "dm"
     guild_configs = _global_config.get("guild_configs", {})
+
     locale = guild_configs.get(
         guild_id_str,
         {"locale": os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower()}
-    ).get("locale", "pt_br").lower()
-    ai_locale = _global_config.get(f"locales.{locale}.ai", {})
+    ).get("locale", os.getenv("BOT_DEFAULT_LOCALE", "pt_br")).lower()
+
+    ai_locale = _global_config.get(f"locales.{locale}.{CONFIG_SECTION}", {})
     if not isinstance(ai_locale, dict):
         ai_locale = {}
 
@@ -79,7 +80,7 @@ class ChatAI(commands.Cog):
         global _global_config
         _global_config = bot.config
         default_locale = os.getenv("BOT_DEFAULT_LOCALE", "pt_br").lower()
-        ai_locale = self.bot.config.get(f"locales.{default_locale}.ai", {})
+        ai_locale = self.bot.config.get(f"locales.{default_locale}.{CONFIG_SECTION}", {})
         if not isinstance(ai_locale, dict):
             ai_locale = {}
 
@@ -110,8 +111,6 @@ class ChatAI(commands.Cog):
 
         canal_id = os.getenv("AI_CHANNEL_ID")
         self.canal_permitido_id = int(canal_id) if canal_id and canal_id.strip() else None
-
-        # Cache para persona e locks
         self._persona_cache: Dict[str, str] = {}
         self._persona_locks: Dict[str, asyncio.Lock] = {}
         self._mention_cooldowns: Dict[str, float] = {}
@@ -131,7 +130,7 @@ class ChatAI(commands.Cog):
 
     def _get_ai_locale(self, locale: str) -> dict:
         """Retorna o dicionário de configurações da IA para o locale."""
-        ai_locale = self.bot.config.get(f"locales.{locale}.ai", {})
+        ai_locale = self.bot.config.get(f"locales.{locale}.{CONFIG_SECTION}", {})
         return ai_locale if isinstance(ai_locale, dict) else {}
 
     def _get_translation(self, locale: str, section: str, key: str, **kwargs) -> str:
@@ -221,7 +220,7 @@ class ChatAI(commands.Cog):
 
         if img:
             is_valid_type = img.content_type and img.content_type.startswith('image/')
-            max_size = limits.get("max_image_size_bytes", MAX_IMAGE_SIZE_BYTES)
+            max_size = limits.get("max_image_size_bytes", 8 * 1024 * 1024)
 
             if not is_valid_type or img.size > max_size:
                 max_mb = f"{max_size / (1024*1024):.0f}"
@@ -269,7 +268,7 @@ class ChatAI(commands.Cog):
             except (AttributeError, IndexError):
                 texto_resposta = msg("ignored")
 
-            tamanho_maximo = limits.get("max_message_length", MAX_DISCORD_MSG_LEN)
+            tamanho_maximo = limits.get("max_message_length", 1950)
 
             if len(texto_resposta) > tamanho_maximo:
                 chunks = self._chunk_text(texto_resposta, tamanho_maximo)
@@ -283,7 +282,7 @@ class ChatAI(commands.Cog):
             await enviar_mensagem_func(msg("internal_error", error=str(e)))
 
     # =================================================================
-    #                       HANDLER DE MENÇÃO
+    #               HANDLER DE MENÇÃO (on_message)
     # =================================================================
     @commands.Cog.listener()
     async def on_message(self, message: discord.Message):
@@ -300,6 +299,7 @@ class ChatAI(commands.Cog):
                 break
         ask = content.strip() if content.strip() else None
         img = message.attachments[0] if message.attachments else None
+
         user_id = str(message.author.id)
         now = asyncio.get_event_loop().time()
         last_used = self._mention_cooldowns.get(user_id, 0)
@@ -355,6 +355,7 @@ class ChatAI(commands.Cog):
         todas_configs = self.bot.config.get("guild_configs", {})
         config_atual["model_name"] = model_name
         todas_configs[guild_id_str] = config_atual
+
         self.bot.config.set("guild_configs", todas_configs)
 
         try:
