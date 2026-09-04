@@ -4,7 +4,6 @@ from typing import Literal, Optional
 import discord
 from discord import app_commands
 from discord.ext import commands
-from discord.http import Route
 
 logger = logging.getLogger('saka.cogs.admin')
 
@@ -128,61 +127,61 @@ class SakaCoreAdmin(commands.Cog):
         executor = ctx.author.name
         logger.warning(f"[SYNC CLEAR] Faxina total iniciada por {executor}.")
 
-        app_id = self.bot.application_id or (await self.bot.application_info()).id
         deleted_global = 0
         deleted_guild = 0
+        errors = []
 
-        if guild:
-            guild_commands = await self.bot.tree.fetch_commands(guild=guild)
-            routes = [
-                Route(
-                    'DELETE',
-                    '/applications/{app_id}/guilds/{guild_id}/commands/{cmd_id}',
-                    app_id=app_id,
-                    guild_id=guild.id,
-                    cmd_id=cmd.id
-                )
-                for cmd in guild_commands
-            ]
-
-            results = await asyncio.gather(
-                *[self._delete_command(route) for route in routes],
-                return_exceptions=True
-            )
-            deleted_guild = sum(1 for r in results if r is True)
-            logger.info(f"[SYNC CLEAR] {deleted_guild} comandos locais da guilda {guild.id} apagados.")
-
-        global_commands = await self.bot.tree.fetch_commands(guild=None)
-        routes = [
-            Route(
-                'DELETE',
-                '/applications/{app_id}/commands/{cmd_id}',
-                app_id=app_id,
-                cmd_id=cmd.id
-            )
-            for cmd in global_commands
-        ]
-
-        results = await asyncio.gather(
-            *[self._delete_command(route) for route in routes],
-            return_exceptions=True
-        )
-        deleted_global = sum(1 for r in results if r is True)
-        logger.info(f"[SYNC CLEAR] {deleted_global} comandos globais apagados com sucesso da API do Discord.")
-
-        msg = self.messages["clear_success"].format(
-            global_count=deleted_global,
-            guild_count=deleted_guild
-        ) + "\n\n" + self.messages["clear_warning"]
-        await self._responder(ctx, msg)
-
-    async def _delete_command(self, route: Route) -> bool:
+        # Deletar comandos globais
         try:
-            await self.bot.http.request(route)
-            return True
+            global_commands = await self.bot.tree.fetch_commands(guild=None)
+            logger.info(f"[SYNC CLEAR] Encontrados {len(global_commands)} comandos globais.")
+            for cmd in global_commands:
+                try:
+                    await cmd.delete()
+                    deleted_global += 1
+                    logger.info(f"[SYNC CLEAR] Comando global '{cmd.name}' deletado.")
+                except discord.HTTPException as e:
+                    errors.append(f"Global/{cmd.name}: {e}")
         except discord.HTTPException as e:
-            logger.warning(f"[SYNC CLEAR] Falha ao deletar comando via {route.method} {route.path}: {e}")
-            return False
+            logger.error(f"[SYNC CLEAR] Falha ao listar comandos globais: {e}")
+            errors.append(f"Listar globais: {e}")
+
+        # Deletar comandos da guilda (se houver)
+        if guild:
+            try:
+                guild_commands = await self.bot.tree.fetch_commands(guild=guild)
+                logger.info(f"[SYNC CLEAR] Encontrados {len(guild_commands)} comandos na guilda {guild.id}.")
+                for cmd in guild_commands:
+                    try:
+                        await cmd.delete(guild=guild)
+                        deleted_guild += 1
+                        logger.info(f"[SYNC CLEAR] Comando de guilda '{cmd.name}' deletado.")
+                    except discord.HTTPException as e:
+                        errors.append(f"Guild/{cmd.name}: {e}")
+            except discord.HTTPException as e:
+                logger.error(f"[SYNC CLEAR] Falha ao listar comandos da guilda: {e}")
+                errors.append(f"Listar guilda: {e}")
+
+        # Limpar a árvore local para evitar ressincronização acidental
+        self.bot.tree.clear_commands(guild=None)          # Remove todos os comandos globais da memória
+        if guild:
+            self.bot.tree.clear_commands(guild=guild)     # Remove os da guilda
+
+        # Montar mensagem de resposta
+        if errors:
+            logger.warning(f"[SYNC CLEAR] {len(errors)} erros durante a limpeza: {errors}")
+            error_msg = "\n".join(f"⚠️ {err}" for err in errors[:5])  # Mostra até 5 erros
+            msg = self.messages["clear_success"].format(
+                global_count=deleted_global,
+                guild_count=deleted_guild
+            ) + "\n\n" + self.messages["clear_warning"] + f"\n\n⚠️ **Erros:**\n{error_msg}"
+        else:
+            msg = self.messages["clear_success"].format(
+                global_count=deleted_global,
+                guild_count=deleted_guild
+            ) + "\n\n" + self.messages["clear_warning"]
+
+        await self._responder(ctx, msg)
 
     async def _sync_check(self, ctx: commands.Context):
         logger.info("[SYNC CHECK] Verificando comandos globais na API do Discord.")
