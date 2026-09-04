@@ -127,6 +127,12 @@ class SakaCoreAdmin(commands.Cog):
         executor = ctx.author.name
         logger.warning(f"[SYNC CLEAR] Faxina total iniciada por {executor}.")
 
+        # Obter o ID da aplicação de forma segura
+        app_id = self.bot.application_id
+        if app_id is None:
+            app_info = await self.bot.application_info()
+            app_id = app_info.id
+
         deleted_global = 0
         deleted_guild = 0
         errors = []
@@ -137,7 +143,8 @@ class SakaCoreAdmin(commands.Cog):
             logger.info(f"[SYNC CLEAR] Encontrados {len(global_commands)} comandos globais.")
             for cmd in global_commands:
                 try:
-                    await cmd.delete()
+                    # Usar o método HTTP direto para deletar comando global
+                    await self.bot.http.delete_global_command(app_id, cmd.id)
                     deleted_global += 1
                     logger.info(f"[SYNC CLEAR] Comando global '{cmd.name}' deletado.")
                 except discord.HTTPException as e:
@@ -153,7 +160,8 @@ class SakaCoreAdmin(commands.Cog):
                 logger.info(f"[SYNC CLEAR] Encontrados {len(guild_commands)} comandos na guilda {guild.id}.")
                 for cmd in guild_commands:
                     try:
-                        await cmd.delete(guild=guild)
+                        # Usar o método HTTP direto para deletar comando de guilda
+                        await self.bot.http.delete_guild_command(app_id, guild.id, cmd.id)
                         deleted_guild += 1
                         logger.info(f"[SYNC CLEAR] Comando de guilda '{cmd.name}' deletado.")
                     except discord.HTTPException as e:
